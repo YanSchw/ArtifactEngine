@@ -56,18 +56,28 @@ void VectorImage::Load() {
         m_Document.Shapes.Add(std::move(shape));
     }
     m_Parsed = true;
+    m_Revision++;
 #else
     String path = EngineConfig::ResolveContentPath(m_ImagePath);
     m_Parsed = SvgImporter::Parse(FileIO::ReadFileToString(path), m_Document);
     if (!m_Parsed) {
         AE_WARN("Failed to import SVG {0}", path);
     }
+    m_Revision++;
 #endif
 }
 
 void VectorImage::Unload() {
     m_Document = SvgDocument();
     m_Parsed = false;
+    m_Revision++;
+}
+
+void VectorImage::Reimport() {
+    if (IsLoaded()) {
+        Unload();
+        Load();
+    }
 }
 
 void VectorImage::Cook(ChunkedBinary& OutChunkedBinary) {

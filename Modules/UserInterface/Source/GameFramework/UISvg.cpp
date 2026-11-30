@@ -22,9 +22,10 @@ void UISvg::Paint(UIDrawList& OutDrawList) {
     const float detailScale = std::max(scale.x, scale.y);
     const bool scaleChanged = m_CachedScale <= 0.0f ||
         detailScale > m_CachedScale * 1.25f || detailScale < m_CachedScale * 0.8f;
-    if (Image.Get() != m_CachedImage || scaleChanged) {
+    if (Image.Get() != m_CachedImage || Image->GetRevision() != m_CachedRevision || scaleChanged) {
         Image->Tessellate(detailScale, m_Mesh);
         m_CachedImage = Image.Get();
+        m_CachedRevision = Image->GetRevision();
         m_CachedScale = detailScale;
     }
     if (m_Mesh.Indices.IsEmpty()) {

@@ -10,6 +10,7 @@
 #include "Tabs/AnimationGraphEditorTab.h"
 #include "Tabs/InputMappingEditorTab.h"
 #include "Tabs/DataAssetEditorTab.h"
+#include "Tabs/VectorImageEditorTab.h"
 #include "Tabs/ParticleSystemEditorTab.h"
 #include "Assets/ParticleSystemAsset.h"
 #include "Assets/AnimationGraph.h"
@@ -24,6 +25,7 @@
 #include "Assets/Animation.h"
 #include "Assets/AudioClip.h"
 #include "Assets/DataAsset.h"
+#include "Assets/VectorImage.h"
 #include "InputSystem/InputActionMapping.h"
 #include "UI/EditorStyle.h"
 #include "UI/EditorIcons.h"
@@ -360,6 +362,11 @@ MajorTab* EditorWindow::OpenAssetEditor(Asset* InAsset) {
     if (InputActionMapping* mapping = Cast<InputActionMapping>(InAsset)) {
         InputMappingEditorTab* tab = OpenTab<InputMappingEditorTab>();
         tab->OpenMapping(mapping);
+        return tab;
+    }
+    if (VectorImage* image = Cast<VectorImage>(InAsset)) {
+        VectorImageEditorTab* tab = OpenTab<VectorImageEditorTab>();
+        tab->OpenImage(image);
         return tab;
     }
     if (DataAsset* data = Cast<DataAsset>(InAsset)) {

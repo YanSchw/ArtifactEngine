@@ -19,6 +19,9 @@ public:
      *  OutMesh stay in document units. */
     void Tessellate(float InScale, SvgMesh& OutMesh) const;
 
+    uint32_t GetRevision() const { return m_Revision; }
+    void Reimport();
+
 protected:
     virtual void Load() override;
     virtual void Unload() override;
@@ -33,6 +36,7 @@ public:
 private:
     SvgDocument m_Document;
     bool m_Parsed = false;
+    uint32_t m_Revision = 0;
 
     PROPERTY()
     String m_ImagePath;

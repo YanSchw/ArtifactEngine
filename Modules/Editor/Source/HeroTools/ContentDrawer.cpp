@@ -1045,6 +1045,13 @@ void ContentDrawer::BuildAssetTile(const Item& InItem) {
     icon->Image = EditorIcons::GetAssetIcon(item.AssetClass);
     icon->Tint = typeColor;
 
+    VectorImage* image = Cast<VectorImage>(item.AssetPtr);
+    if (image && image->IsLoaded()) {
+        icon->Center({ 1.0_rel - 16.0_px, 1.0_rel - 16.0_px });
+        icon->Image = image;
+        icon->Tint = Vec4(1.0f);
+    }
+
     if (item.AssetPtr) {
         if (!m_Thumbnails.Get()) {
             m_Thumbnails = Object::Create<ThumbnailRenderer>();

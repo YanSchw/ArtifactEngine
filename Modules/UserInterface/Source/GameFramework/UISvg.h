@@ -22,4 +22,5 @@ private:
     SvgMesh m_Mesh;
     VectorImage* m_CachedImage = nullptr;
     float m_CachedScale = 0.0f;
+    uint32_t m_CachedRevision = 0;
 };

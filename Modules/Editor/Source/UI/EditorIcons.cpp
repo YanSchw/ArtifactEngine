@@ -66,7 +66,7 @@ VectorImage* EditorIcons::GetAssetIcon(const Class& InClass) {
         s_AssetIcons["CollectionAsset"] = Collection();
         s_AssetIcons["Texture2D"] = Texture();
         s_AssetIcons["Font"] = Font();
-        s_AssetIcons["VectorImage"] = Node();
+        s_AssetIcons["VectorImage"] = Texture();
         s_AssetIcons["Scene"] = Level();
         s_AssetIcons["Blueprint"] = Node();
         s_AssetIcons["Material"] = Material();
@@ -125,14 +125,17 @@ void EditorIcons::Paint(UIDrawList& OutDrawList, VectorImage* InIcon, const UIRe
     struct CachedMesh {
         SvgMesh Mesh;
         float Scale = 0.0f;
+        uint32_t Revision = 0;
     };
     static Map<VectorImage*, CachedMesh> s_Cache;
 
     CachedMesh& cached = s_Cache[InIcon];
     const float detailScale = std::max(scale.x, scale.y);
-    if (cached.Scale <= 0.0f || detailScale > cached.Scale * 1.25f || detailScale < cached.Scale * 0.8f) {
+    if (cached.Scale <= 0.0f || cached.Revision != InIcon->GetRevision()
+        || detailScale > cached.Scale * 1.25f || detailScale < cached.Scale * 0.8f) {
         InIcon->Tessellate(detailScale, cached.Mesh);
         cached.Scale = detailScale;
+        cached.Revision = InIcon->GetRevision();
     }
     if (cached.Mesh.Indices.IsEmpty()) {
         return;
