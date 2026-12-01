@@ -2,6 +2,7 @@
 #include "Component.h"
 #include "Node3D.h"
 #include "World.h"
+#include "Core/Engine.h"
 #include "Core/Log.h"
 #include "Core/MainThread.h"
 
@@ -91,7 +92,7 @@ void Node::SetName(const String& InName) {
         return;
     }
 
-    if (WasBeginPlayCalled()) {
+    if ((GetRootNode()->GetWorld() && Engine::Get().GetClass().Name != "EditorEngine") || WasBeginPlayCalled()) {
         m_Name = InName;
     } else {
         // Duplicate names are not allowed, in a non-gameplay context!
@@ -208,7 +209,6 @@ Node* Node::CreateChild(const Class& InChildClass) {
     }
 
     node->SetParent(this, false);
-    node->SetName(node->GetName());
 
     return node;
 }
@@ -504,6 +504,7 @@ void Node::ForceSetParent(Node* InParent, bool InKeepWorldTransform, bool InInGa
 
     if (GetParent()) {
         GetParent()->m_Children.Add(this);
+        SetName(m_Name);
     }
 
     // Reenable or Disable

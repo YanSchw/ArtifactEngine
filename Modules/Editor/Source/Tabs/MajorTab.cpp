@@ -159,7 +159,7 @@ MajorTab* MajorTab::FindFor(const UINode& InNode) {
     return nullptr;
 }
 
-void MajorTab::BeginTransaction(const String& InTitle, Object* InObject) {
+void MajorTab::BeginTransaction(const String& InTitle, Object* InObject, std::function<Object*()> InLocator) {
     if (!InObject) {
         return;
     }
@@ -169,7 +169,7 @@ void MajorTab::BeginTransaction(const String& InTitle, Object* InObject) {
     if (!m_OpenTransaction) {
         m_OpenTransaction = SharedObjectPtr<EditorTransaction>(new EditorTransaction(InTitle));
     }
-    m_OpenTransaction->Record(InObject);
+    m_OpenTransaction->Record(InObject, InLocator);
     m_TransactionIdle = 0.0f;
 }
 
@@ -180,6 +180,7 @@ void MajorTab::EndTransaction() {
     if (!transaction || transaction->IsUnchanged()) {
         return;
     }
+    transaction->Relocate();
 
     m_UndoStack.Add(transaction);
     if (m_UndoStack.Size() > s_HistoryDepth) {
@@ -201,24 +202,26 @@ String MajorTab::GetRedoTitle() const {
 
 void MajorTab::Undo() {
     EndTransaction();
-    if (m_UndoStack.IsEmpty()) {
-        return;
+    while (!m_UndoStack.IsEmpty()) {
+        SharedObjectPtr<EditorTransaction> transaction = m_UndoStack.LastItem();
+        m_UndoStack.RemoveLastItem();
+        if (transaction->Restore(*this)) {
+            m_RedoStack.Add(transaction);
+            return;
+        }
     }
-    SharedObjectPtr<EditorTransaction> transaction = m_UndoStack.LastItem();
-    m_UndoStack.RemoveLastItem();
-    transaction->Restore(*this);
-    m_RedoStack.Add(transaction);
 }
 
 void MajorTab::Redo() {
     EndTransaction();
-    if (m_RedoStack.IsEmpty()) {
-        return;
+    while (!m_RedoStack.IsEmpty()) {
+        SharedObjectPtr<EditorTransaction> transaction = m_RedoStack.LastItem();
+        m_RedoStack.RemoveLastItem();
+        if (transaction->Restore(*this)) {
+            m_UndoStack.Add(transaction);
+            return;
+        }
     }
-    SharedObjectPtr<EditorTransaction> transaction = m_RedoStack.LastItem();
-    m_RedoStack.RemoveLastItem();
-    transaction->Restore(*this);
-    m_UndoStack.Add(transaction);
 }
 
 Array<Object*> MajorTab::GetSelection() const {

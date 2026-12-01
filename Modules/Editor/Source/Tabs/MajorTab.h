@@ -33,7 +33,7 @@ public:
 
     static MajorTab* FindFor(const UINode& InNode);
 
-    void BeginTransaction(const String& InTitle, Object* InObject);
+    void BeginTransaction(const String& InTitle, Object* InObject, std::function<Object*()> InLocator = nullptr);
     void EndTransaction();
 
     bool CanUndo() const { return m_OpenTransaction || !m_UndoStack.IsEmpty(); }
