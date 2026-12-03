@@ -76,6 +76,9 @@ struct EditorGizmoSettings {
 
     PROPERTY()
     bool PostProcessVolumes = true;
+
+    PROPERTY()
+    bool Skeletons = true;
 };
 
 /** Editor-only preferences shared by every project, stored in the user's config directory. */

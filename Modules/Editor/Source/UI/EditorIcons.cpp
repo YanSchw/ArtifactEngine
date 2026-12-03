@@ -20,6 +20,9 @@ VectorImage* EditorIcons::GetNodeIcon(const Class& InClass) {
         s_NodeIcons["Node"] = Get("b1c2d3e4-0001-4a00-9000-000000000001");
         s_NodeIcons["Node3D"] = Get("b1c2d3e4-0009-4a00-9000-000000000014");
         s_NodeIcons["StaticMeshNode"] = Get("b1c2d3e4-000f-4a00-9000-00000000000f");
+        s_NodeIcons["SkeletalMeshNode"] = SkeletalMesh();
+        s_NodeIcons["SkeletonNode"] = Skeleton();
+        s_NodeIcons["SkeletonBoneNode"] = Bone();
         s_NodeIcons["CameraNode"] = Get("f1c0210c-a27e-4d46-8b20-9fdf39a88193");
         s_NodeIcons["Component"] = Get("b1c2d3e4-0009-4a00-9000-000000000012");
         s_NodeIcons["BoxShapeNode"] = BoxShape();
@@ -63,6 +66,8 @@ VectorImage* EditorIcons::GetAssetIcon(const Class& InClass) {
     if (s_AssetIcons.Size() == 0) {
         s_AssetIcons["Asset"] = Asset();
         s_AssetIcons["Mesh"] = Mesh();
+        s_AssetIcons["SkeletalMesh"] = SkeletalMesh();
+        s_AssetIcons["Skeleton"] = Skeleton();
         s_AssetIcons["CollectionAsset"] = Collection();
         s_AssetIcons["Texture2D"] = Texture();
         s_AssetIcons["Font"] = Font();
@@ -88,6 +93,8 @@ Vec4 EditorIcons::GetAssetColor(const Class& InClass) {
     if (s_AssetColors.Size() == 0) {
         s_AssetColors["Asset"] = HexColor(0x9A9A9A);
         s_AssetColors["Mesh"] = HexColor(0x1FB8C4);
+        s_AssetColors["SkeletalMesh"] = HexColor(0x4AA3E0);
+        s_AssetColors["Skeleton"] = HexColor(0xE0D2A8);
         s_AssetColors["CollectionAsset"] = HexColor(0xD8C34A);
         s_AssetColors["Texture2D"] = HexColor(0xE0704A);
         s_AssetColors["Font"] = HexColor(0xA96BD8);

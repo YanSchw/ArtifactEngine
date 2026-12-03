@@ -1,6 +1,48 @@
 #include "ShaderGraphTypes.h"
+#include "Vertex.h"
 
+#include <cctype>
 #include <format>
+
+bool ShaderGraphFlags::Parse(const String& InText, ShaderGraphFlag& OutFlag) {
+    for (ShaderGraphFlag flag : EShaderGraphFlag::GetValues()) {
+        if (GetName(flag) == InText) {
+            OutFlag = flag;
+            return true;
+        }
+    }
+    return false;
+}
+
+String ShaderGraphFlags::GetName(ShaderGraphFlag InFlag) {
+    return EShaderGraphFlag::ConvertEnumToString(InFlag);
+}
+
+String ShaderGraphFlags::GetDisplayName(ShaderGraphFlag InFlag) {
+    String result;
+    for (char c : GetName(InFlag)) {
+        if (std::isupper((unsigned char)c) && !result.empty()) {
+            result += ' ';
+        }
+        result += c;
+    }
+    return result;
+}
+
+String ShaderGraphFlags::GetDefine(ShaderGraphFlag InFlag) {
+    String result = "SG";
+    for (char c : GetName(InFlag)) {
+        if (std::isupper((unsigned char)c)) {
+            result += '_';
+        }
+        result += (char)std::toupper((unsigned char)c);
+    }
+    return result;
+}
+
+Array<ShaderDataType> ShaderGraphFlags::GetVertexLayout(ShaderGraphFlag InFlag) {
+    return InFlag == ShaderGraphFlag::SkeletalSurface ? SkeletalVertex::GetLayout() : Vertex::GetLayout();
+}
 
 String ShaderValue::GetGlslType(ShaderValueType InType) {
     switch (InType) {

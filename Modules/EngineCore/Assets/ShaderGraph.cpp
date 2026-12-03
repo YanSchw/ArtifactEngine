@@ -34,7 +34,44 @@ void ShaderGraph::Reset(const String& InTemplatePath) {
 }
 
 bool ShaderGraph::IsLoaded() const {
-    return m_Shader.Get() != nullptr;
+    for (ShaderGraphFlag flag : GetCompiledFlags()) {
+        if (!GetCompiledShader(flag)) {
+            return false;
+        }
+    }
+    return !m_Shaders.IsEmpty();
+}
+
+Shader* ShaderGraph::GetCompiledShader(ShaderGraphFlag InFlag) const {
+    const SharedObjectPtr<Shader>* shader = m_Shaders.Find(InFlag);
+    return shader ? shader->Get() : nullptr;
+}
+
+String ShaderGraph::GetShaderKey(ShaderGraphFlag InFlag) const {
+    const String key = GetId().ToString();
+    return InFlag == ShaderGraphFlag::StaticSurface ? key : key + "." + ShaderGraphFlags::GetName(InFlag);
+}
+
+bool ShaderGraph::IsFlagEnabled(ShaderGraphFlag InFlag) const {
+    return m_Flags.Contains(InFlag);
+}
+
+void ShaderGraph::SetFlagEnabled(ShaderGraphFlag InFlag, bool InEnabled) {
+    if (InEnabled && !m_Flags.Contains(InFlag)) {
+        m_Flags.Add(InFlag);
+    } else if (!InEnabled && m_Flags.Contains(InFlag) && m_Flags.Size() > 1) {
+        m_Flags.Remove(InFlag);
+    }
+}
+
+Array<ShaderGraphFlag> ShaderGraph::GetCompiledFlags() const {
+    Array<ShaderGraphFlag> flags;
+    for (ShaderGraphFlag flag : m_Flags) {
+        if ((!m_TemplateLoaded || m_Template.SupportsFlag(flag)) && !flags.Contains(flag)) {
+            flags.Add(flag);
+        }
+    }
+    return flags;
 }
 
 bool ShaderGraph::EnsureTemplateLoaded() {
@@ -258,7 +295,7 @@ String ShaderGraph::BuildDeclarations() const {
     return declarations;
 }
 
-String ShaderGraph::GenerateSource(String& OutError) const {
+String ShaderGraph::GenerateSource(String& OutError, ShaderGraphFlag InFlag) const {
     if (!m_Graph) {
         OutError = "shader graph has no graph document";
         return "";
@@ -306,21 +343,22 @@ String ShaderGraph::GenerateSource(String& OutError) const {
         states[state] = GetStateValue(state);
     }
 
-    return m_Template.Expand(code, states, BuildDeclarations());
+    return m_Template.Expand(code, states, BuildDeclarations(), InFlag);
 }
 
 bool ShaderGraph::RegisterGeneratedSource() {
     EnsureTemplateLoaded();
     SyncGraph();
 
-    String error;
-    const String source = GenerateSource(error);
-    if (source.empty()) {
-        AE_ERROR("ShaderGraph '{0}' could not generate GLSL: {1}", GetDisplayName(), error);
-        return false;
+    for (ShaderGraphFlag flag : GetCompiledFlags()) {
+        String error;
+        const String source = GenerateSource(error, flag);
+        if (source.empty()) {
+            AE_ERROR("ShaderGraph '{0}' could not generate GLSL for {1}: {2}", GetDisplayName(), ShaderGraphFlags::GetName(flag), error);
+            return false;
+        }
+        ShaderLibrary::RegisterSource(GetShaderKey(flag), source);
     }
-
-    ShaderLibrary::RegisterSource(GetShaderKey(), source);
     return true;
 }
 
@@ -331,17 +369,29 @@ bool ShaderGraph::Recompile(String& OutError) {
     }
     SyncGraph();
 
-    const String source = GenerateSource(OutError);
-    if (source.empty()) {
+    const Array<ShaderGraphFlag> flags = GetCompiledFlags();
+    if (flags.IsEmpty()) {
+        OutError = "the template supports none of the enabled flags";
         return false;
     }
 
-    ShaderLibrary::RegisterSource(GetShaderKey(), source);
-    if (!ShaderLibrary::Reload(GetShaderKey(), OutError)) {
-        return false;
+    Map<ShaderGraphFlag, SharedObjectPtr<Shader>> shaders;
+    for (ShaderGraphFlag flag : flags) {
+        const String source = GenerateSource(OutError, flag);
+        if (source.empty()) {
+            return false;
+        }
+
+        const String key = GetShaderKey(flag);
+        ShaderLibrary::RegisterSource(key, source);
+        if (!ShaderLibrary::Reload(key, OutError)) {
+            OutError = ShaderGraphFlags::GetDisplayName(flag) + ": " + OutError;
+            return false;
+        }
+        shaders[flag] = ShaderLibrary::Find(key);
     }
 
-    m_Shader = ShaderLibrary::Find(GetShaderKey());
+    m_Shaders = shaders;
     RefreshPropertyBuffer();
     return true;
 }
@@ -351,7 +401,10 @@ void ShaderGraph::Load() {
 
     if (EngineConfig::IsPackagedBuild()) {
         BuildInputLayout();
-        m_Shader = ShaderLibrary::CreateShader(GetShaderKey());
+        m_Shaders.Clear();
+        for (ShaderGraphFlag flag : GetCompiledFlags()) {
+            m_Shaders[flag] = ShaderLibrary::CreateShader(GetShaderKey(flag));
+        }
         RefreshPropertyBuffer();
         return;
     }
@@ -367,10 +420,11 @@ void ShaderGraph::Load() {
 void ShaderGraph::Cook(ChunkedBinary& OutChunkedBinary) {
     EnsureTemplateLoaded();
     SyncGraph();
+    m_Flags = GetCompiledFlags();
     Super::Cook(OutChunkedBinary);
 }
 
 void ShaderGraph::Unload() {
-    m_Shader = nullptr;
+    m_Shaders.Clear();
     Material::Unload();
 }

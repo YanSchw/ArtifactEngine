@@ -16,6 +16,8 @@
 #include "GameFramework/Node3D.h"
 #include "GameFramework/PostProcessVolumeNode.h"
 #include "GameFramework/ParticleSystemEmitterNode.h"
+#include "GameFramework/SkeletonBoneNode.h"
+#include "GameFramework/SkeletonNode.h"
 #include "Particles/ParticlePreview.h"
 #include <algorithm>
 
@@ -28,6 +30,8 @@ static const Vec4 s_SunColor = HexColor(0xFFD98A);
 static const Vec4 s_VolumeColor = HexColor(0xB48CF2);
 static const Vec4 s_AudioColor = HexColor(0x5EEAD4);
 static const Vec4 s_ListenerColor = HexColor(0x2DD4BF);
+static const Vec4 s_BoneColor = HexColor(0xE8DFC4);
+static constexpr float s_BoneInFrontOpacity = 0.5f;
 static constexpr float s_RangeAlpha = 0.45f;
 static constexpr float s_MarkerSize = 0.35f;
 static constexpr float s_ScreenScale = 0.13f;
@@ -140,13 +144,13 @@ static Vec4 WithAlpha(const Vec4& InColor, float InAlpha) {
     return Vec4(Vec3(InColor), InAlpha);
 }
 
-void GizmoLayer::DrawMarker(World* InWorld, const Vec3& InCenter, float InSize, const Vec4& InColor) const {
+void GizmoLayer::DrawMarker(World* InWorld, const Vec3& InCenter, float InSize, const Vec4& InColor, bool InInFront) const {
     const Vec3 tips[6] = { Vec3(InSize, 0, 0), Vec3(-InSize, 0, 0), Vec3(0, InSize, 0),
                            Vec3(0, -InSize, 0), Vec3(0, 0, InSize), Vec3(0, 0, -InSize) };
     for (int32_t a = 0; a < 6; a++) {
         for (int32_t b = a + 1; b < 6; b++) {
             if (a / 2 != b / 2) {
-                DebugDraw::Line(InWorld, InCenter + tips[a], InCenter + tips[b], InColor, s_GizmoThickness);
+                DebugDraw::Line(InWorld, InCenter + tips[a], InCenter + tips[b], InColor, s_GizmoThickness, 0.0f, InInFront);
             }
         }
     }
@@ -176,6 +180,33 @@ void GizmoLayer::DrawAudioListener(World* InWorld, AudioListenerNode* InListener
     const Vec3 position = InListener->GetPosition();
     DrawMarker(InWorld, position, size, s_ListenerColor);
     DebugDraw::Line(InWorld, position, position + InListener->GetForwardVector() * size * 3.0f, s_ListenerColor, s_GizmoThickness);
+}
+
+void GizmoLayer::DrawSkeleton(World* InWorld, SkeletonNode* InSkeleton, CameraNode* InViewCamera, MajorTab* InMajorTab) const {
+    bool selected = InMajorTab && InMajorTab->IsSelected(InSkeleton);
+    for (int32_t i = 0; i < InSkeleton->GetBoneCount() && !selected; i++) {
+        selected = InMajorTab && InMajorTab->IsSelected(InSkeleton->GetBone(i));
+    }
+    if (!selected && (!InMajorTab || InMajorTab->GetAssetRootNode() != InSkeleton)) {
+        return;
+    }
+
+    for (int32_t i = 0; i < InSkeleton->GetBoneCount(); i++) {
+        SkeletonBoneNode* bone = InSkeleton->GetBone(i);
+        if (!bone || !bone->IsEnabled()) {
+            continue;
+        }
+        const Vec3 position = bone->GetPosition();
+        const Vec4 color = InMajorTab && InMajorTab->IsSelected(bone) ? s_CameraSelectedColor : s_BoneColor;
+        const Vec4 inFrontColor = Vec4(Vec3(color), color.a * s_BoneInFrontOpacity);
+        const float markerSize = s_MarkerSize * 0.3f * ScaleForDistance(position, InViewCamera);
+        DrawMarker(InWorld, position, markerSize, color);
+        DrawMarker(InWorld, position, markerSize, inFrontColor, true);
+        if (SkeletonBoneNode* parent = Cast<SkeletonBoneNode>(bone->GetParent())) {
+            DebugDraw::Line(InWorld, parent->GetPosition(), position, color, s_GizmoThickness);
+            DebugDraw::Line(InWorld, parent->GetPosition(), position, inFrontColor, s_GizmoThickness, 0.0f, true);
+        }
+    }
 }
 
 void GizmoLayer::CollectNode(World* InWorld, Node3D* InNode, CameraNode* InViewCamera, bool InSelected,
@@ -247,6 +278,10 @@ void GizmoLayer::Collect(World* InWorld, CameraNode* InViewCamera, MajorTab* InM
         Node3D* node3D = node->As<Node3D>();
         if (node3D && node3D->IsEnabled()) {
             CollectNode(InWorld, node3D, InViewCamera, InMajorTab && InMajorTab->IsSelected(node3D), settings, OutGizmos);
+        }
+        SkeletonNode* skeleton = node->As<SkeletonNode>();
+        if (skeleton && skeleton->IsEnabled() && settings.Skeletons) {
+            DrawSkeleton(InWorld, skeleton, InViewCamera, InMajorTab);
         }
     }
 }

@@ -135,6 +135,20 @@ String GetSceneDeclarations() {
            "} u_ShaderData;\n";
 }
 
+String GetObjectToWorld(ShaderGraphFlag InFlag) {
+    if (InFlag == ShaderGraphFlag::SkeletalSurface) {
+        return "layout(location = 4) in vec4 a_BoneIndices;\n"
+               "layout(location = 5) in vec4 a_BoneWeights;\n"
+               "#include \"/Shaders/Common/Skinning.glsl\"\n"
+               "mat4 sg_ObjectToWorld() {\n"
+               "    return u_ShaderData.WorldTransform * SkinMatrix(a_BoneIndices, a_BoneWeights);\n"
+               "}\n";
+    }
+    return "mat4 sg_ObjectToWorld() {\n"
+           "    return u_ShaderData.WorldTransform;\n"
+           "}\n";
+}
+
 String GetFragmentOutputs(RenderPath InPath) {
     if (InPath == RenderPath::Forward) {
         return "layout(location = 0) out vec4 outColor;\n"
@@ -150,9 +164,10 @@ String GetFragmentOutputs(RenderPath InPath) {
 
 } // namespace
 
-String ShaderTemplate::GetStageDeclarations(ShaderStage InStage, RenderPath InPath) {
+String ShaderTemplate::GetStageDeclarations(ShaderStage InStage, RenderPath InPath, ShaderGraphFlag InFlag) {
+    const String define = "#define " + ShaderGraphFlags::GetDefine(InFlag) + " 1\n";
     if (InStage == ShaderStage::Vertex) {
-        return String(
+        return define + String(
             "layout(location = 0) in vec3 a_Position;\n"
             "layout(location = 1) in vec4 a_Color;\n"
             "layout(location = 2) in vec2 a_UV;\n"
@@ -160,10 +175,10 @@ String ShaderTemplate::GetStageDeclarations(ShaderStage InStage, RenderPath InPa
             "layout(location = 1) out vec4 v_Color;\n"
             "layout(location = 2) out vec2 v_UV;\n"
             "layout(location = 3) out vec3 v_WorldPosition;\n"
-            "layout(location = 4) out vec3 v_Normal;\n") + GetSceneDeclarations();
+            "layout(location = 4) out vec3 v_Normal;\n") + GetSceneDeclarations() + GetObjectToWorld(InFlag);
     }
 
-    return String(
+    return define + String(
         "layout(location = 1) in vec4 v_Color;\n"
         "layout(location = 2) in vec2 v_UV;\n"
         "layout(location = 3) in vec3 v_WorldPosition;\n"
@@ -175,8 +190,8 @@ String ShaderTemplate::GetStageAliases(ShaderStage InStage) {
     if (InStage == ShaderStage::Vertex) {
         return "#define sg_UV a_UV\n"
                "#define sg_VertexColor a_Color\n"
-               "#define sg_WorldPosition (u_ShaderData.WorldTransform * vec4(a_Position, 1.0)).xyz\n"
-               "#define sg_Normal normalize(mat3(u_ShaderData.WorldTransform) * a_Normal)\n"
+               "#define sg_WorldPosition (sg_ObjectToWorld() * vec4(a_Position, 1.0)).xyz\n"
+               "#define sg_Normal normalize(mat3(sg_ObjectToWorld()) * a_Normal)\n"
                "#define sg_Time u_Time\n";
     }
 
@@ -261,6 +276,26 @@ bool ShaderTemplate::ParseSource(const String& InPath, const String& InSource, S
 
         if (trimmed.starts_with(Directive)) {
             OutTemplate.m_DisplayName = Unquote(Trim(trimmed.substr(strlen(Directive))));
+            continue;
+        }
+
+        if (trimmed.starts_with(FlagsDirective)) {
+            const String argument = Trim(trimmed.substr(strlen(FlagsDirective)));
+            const size_t close = argument.find(')');
+            if (!argument.starts_with("(") || close == String::npos) {
+                OutError = std::format("{0}:{1}: #flags expects a list, e.g. #flags (StaticSurface, SkeletalSurface)", InPath, i + 1);
+                return false;
+            }
+            for (const String& name : SplitArguments(argument.substr(1, close - 1))) {
+                ShaderGraphFlag flag;
+                if (!ShaderGraphFlags::Parse(name, flag)) {
+                    OutError = std::format("{0}:{1}: unknown shader graph flag '{2}'", InPath, i + 1, name);
+                    return false;
+                }
+                if (!OutTemplate.m_SupportedFlags.Contains(flag)) {
+                    OutTemplate.m_SupportedFlags.Add(flag);
+                }
+            }
             continue;
         }
 
@@ -362,6 +397,9 @@ bool ShaderTemplate::ParseSource(const String& InPath, const String& InSource, S
     if (OutTemplate.m_DisplayName.empty()) {
         OutTemplate.m_DisplayName = std::filesystem::path(InPath).stem().string();
     }
+    if (OutTemplate.m_SupportedFlags.IsEmpty()) {
+        OutTemplate.m_SupportedFlags.Add(ShaderGraphFlag::StaticSurface);
+    }
 
     return true;
 }
@@ -404,7 +442,7 @@ RenderPath ShaderTemplate::ResolveRenderPath(const Map<String, String>& InStates
 }
 
 String ShaderTemplate::Expand(const Map<String, ShaderPropertyCode>& InCode, const Map<String, String>& InStates,
-                              const String& InDeclarations) const {
+                              const String& InDeclarations, ShaderGraphFlag InFlag) const {
     const RenderPath renderPath = ResolveRenderPath(InStates);
 
     String result;
@@ -412,7 +450,7 @@ String ShaderTemplate::Expand(const Map<String, ShaderPropertyCode>& InCode, con
         const String& line = m_Lines[i];
         const String trimmed = Trim(line);
 
-        if (trimmed.starts_with(Directive)) {
+        if (trimmed.starts_with(Directive) || trimmed.starts_with(FlagsDirective)) {
             continue;
         }
 
@@ -449,7 +487,7 @@ String ShaderTemplate::Expand(const Map<String, ShaderPropertyCode>& InCode, con
             ShaderStage bufferStage = ShaderStage::Fragment;
             ShaderSource::ParseStageName(Trim(arguments), bufferStage);
 
-            result += GetStageDeclarations(bufferStage, renderPath);
+            result += GetStageDeclarations(bufferStage, renderPath, InFlag);
             result += InDeclarations;
             result += GetStageAliases(bufferStage);
             continue;

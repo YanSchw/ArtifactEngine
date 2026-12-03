@@ -58,8 +58,8 @@ void DebugDraw::Expire(float InDeltaTime) {
     }
 }
 
-void DebugDraw::Push(const Vec3& InFrom, const Vec3& InTo, const Color& InColor, float InThickness, float InDuration) {
-    m_Lines.Add(DebugLine{ InFrom, InTo, InColor, InThickness, glm::max(InDuration, 0.0f) });
+void DebugDraw::Push(const Vec3& InFrom, const Vec3& InTo, const Color& InColor, float InThickness, float InDuration, bool InInFront) {
+    m_Lines.Add(DebugLine{ InFrom, InTo, InColor, InThickness, glm::max(InDuration, 0.0f), InInFront });
 }
 
 void DebugDraw::PushArc(const Vec3& InCenter, const Vec3& InAxisU, const Vec3& InAxisV, float InRadius, float InFromAngle, float InToAngle, int32_t InSegments, const Color& InColor, float InThickness, float InDuration) {
@@ -83,9 +83,9 @@ void DebugDraw::PushTube(const Vec3& InTop, const Vec3& InBottom, const Vec3& In
     }
 }
 
-void DebugDraw::Line(World* InWorld, const Vec3& InFrom, const Vec3& InTo, const Color& InColor, float InThickness, float InDuration) {
+void DebugDraw::Line(World* InWorld, const Vec3& InFrom, const Vec3& InTo, const Color& InColor, float InThickness, float InDuration, bool InInFront) {
     if (DebugDraw* debug = Resolve(InWorld)) {
-        debug->Push(InFrom, InTo, InColor, InThickness, InDuration);
+        debug->Push(InFrom, InTo, InColor, InThickness, InDuration, InInFront);
     }
 }
 
@@ -188,7 +188,7 @@ void DebugDraw::EnsurePipeline(FrameBuffer* InTarget) {
     PipelineDesc desc;
     desc.Target = InTarget;
     desc.Shader = s_DebugShader;
-    desc.VertexLayout = { ShaderDataType::Float3, ShaderDataType::Float4 };
+    desc.VertexLayout = { ShaderDataType::Float3, ShaderDataType::Float4, ShaderDataType::Float };
     desc.Buffers.Add(m_UniformBuffer);
     m_Pipeline = Pipeline::Create(desc);
     m_PipelineTarget = InTarget;
@@ -206,7 +206,11 @@ void DebugDraw::BuildGeometry(CameraNode* InCamera, uint32_t InTargetHeight) {
     const float perspectiveWorldPerPixel =
         2.0f * std::tan(glm::radians(InCamera->GetPerspectiveVerticalFOV()) * 0.5f) / targetHeight;
 
-    for (const DebugLine& line : m_Lines) {
+    for (int32_t i = 0; i < m_Lines.Size() * 2; i++) {
+        const DebugLine& line = m_Lines[i % m_Lines.Size()];
+        if (line.InFront != (i >= m_Lines.Size())) {
+            continue;
+        }
         Vec3 tangent = line.To - line.From;
         if (glm::dot(tangent, tangent) < 1e-12f) {
             continue;
@@ -230,10 +234,11 @@ void DebugDraw::BuildGeometry(CameraNode* InCamera, uint32_t InTargetHeight) {
         }
 
         const uint32_t base = (uint32_t)m_Vertices.Size();
-        m_Vertices.Add(DebugVertex{ line.From - offsets[0], line.LineColor });
-        m_Vertices.Add(DebugVertex{ line.From + offsets[0], line.LineColor });
-        m_Vertices.Add(DebugVertex{ line.To + offsets[1], line.LineColor });
-        m_Vertices.Add(DebugVertex{ line.To - offsets[1], line.LineColor });
+        const float inFront = line.InFront ? 1.0f : 0.0f;
+        m_Vertices.Add(DebugVertex{ line.From - offsets[0], line.LineColor, inFront });
+        m_Vertices.Add(DebugVertex{ line.From + offsets[0], line.LineColor, inFront });
+        m_Vertices.Add(DebugVertex{ line.To + offsets[1], line.LineColor, inFront });
+        m_Vertices.Add(DebugVertex{ line.To - offsets[1], line.LineColor, inFront });
 
         const uint32_t quad[6] = { base, base + 1, base + 2, base, base + 2, base + 3 };
         for (uint32_t index : quad) {

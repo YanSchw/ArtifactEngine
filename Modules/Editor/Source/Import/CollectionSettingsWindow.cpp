@@ -1,6 +1,7 @@
 #include "CollectionSettingsWindow.h"
 
 #include "Tabs/DetailsTab.h"
+#include "Tabs/MajorTab.h"
 #include "Assets/AssetManager.h"
 #include "Assets/CollectionAsset.h"
 #include "Rendering/RenderingAPI.h"
@@ -28,10 +29,11 @@ void CollectionSettingsWindow::Open(CollectionAsset* InCollection, std::function
 
 bool CollectionSettingsWindow::Reimport(CollectionAsset& InCollection) {
     RenderingAPI::GetInstance()->WaitIdle();
-    if (!InCollection.Reimport()) {
+    if (!InCollection.Reimport() || !AssetManager::Get().SaveAsset(&InCollection)) {
         return false;
     }
-    return AssetManager::Get().SaveAsset(&InCollection);
+    MajorTab::BroadcastAssetSaved(&InCollection, nullptr);
+    return true;
 }
 
 void CollectionSettingsWindow::BuildContent() {

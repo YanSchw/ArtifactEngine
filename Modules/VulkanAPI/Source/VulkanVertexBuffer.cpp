@@ -6,6 +6,20 @@ extern VkBool32 GetMemoryType(uint32_t typeBits, VkFlags properties, uint32_t* t
 
 static Array<VulkanVertexBuffer*> s_VertexBuffers;
 
+struct RetiredVertexBuffer {
+    VkBuffer Buffer = VK_NULL_HANDLE;
+    VkDeviceMemory Memory = VK_NULL_HANDLE;
+};
+static Array<RetiredVertexBuffer> s_Retired;
+
+static void Retire(VkBuffer& InOutBuffer, VkDeviceMemory& InOutMemory) {
+    if (InOutBuffer != VK_NULL_HANDLE || InOutMemory != VK_NULL_HANDLE) {
+        s_Retired.Add({ InOutBuffer, InOutMemory });
+    }
+    InOutBuffer = VK_NULL_HANDLE;
+    InOutMemory = VK_NULL_HANDLE;
+}
+
 VulkanVertexBuffer::VulkanVertexBuffer(const void* InVertexData, uint32_t InVertexByteSize, const Array<uint32_t>& InIndices, VulkanAPI& InVulkanAPI) {
     s_VertexBuffers.Add(this);
     m_VulkanAPI = &InVulkanAPI;
@@ -131,7 +145,6 @@ VulkanVertexBuffer::VulkanVertexBuffer(VulkanAPI& InVulkanAPI) {
 
 VulkanVertexBuffer::~VulkanVertexBuffer() {
     s_VertexBuffers.Remove(this);
-    VkDevice device = VulkanAPI::Get().GetDevice();
 
     if (m_IsDynamic) {
         for (DynamicSlot& slot : m_Slots) {
@@ -140,10 +153,8 @@ VulkanVertexBuffer::~VulkanVertexBuffer() {
         return;
     }
 
-    vkDestroyBuffer(device, m_VertexBuffer, nullptr);
-    vkFreeMemory(device, m_VertexBufferMemory, nullptr);
-    vkDestroyBuffer(device, m_IndexBuffer, nullptr);
-    vkFreeMemory(device, m_IndexBufferMemory, nullptr);
+    Retire(m_VertexBuffer, m_VertexBufferMemory);
+    Retire(m_IndexBuffer, m_IndexBufferMemory);
 }
 
 void VulkanVertexBuffer::DestroySlot(DynamicSlot& InSlot) {
@@ -152,29 +163,27 @@ void VulkanVertexBuffer::DestroySlot(DynamicSlot& InSlot) {
         vkUnmapMemory(device, InSlot.VertexMemory);
         InSlot.VertexMapped = nullptr;
     }
-    if (InSlot.VertexBuffer != VK_NULL_HANDLE) {
-        vkDestroyBuffer(device, InSlot.VertexBuffer, nullptr);
-        InSlot.VertexBuffer = VK_NULL_HANDLE;
-    }
-    if (InSlot.VertexMemory != VK_NULL_HANDLE) {
-        vkFreeMemory(device, InSlot.VertexMemory, nullptr);
-        InSlot.VertexMemory = VK_NULL_HANDLE;
-    }
-    InSlot.VertexCapacity = 0;
-
     if (InSlot.IndexMapped) {
         vkUnmapMemory(device, InSlot.IndexMemory);
         InSlot.IndexMapped = nullptr;
     }
-    if (InSlot.IndexBuffer != VK_NULL_HANDLE) {
-        vkDestroyBuffer(device, InSlot.IndexBuffer, nullptr);
-        InSlot.IndexBuffer = VK_NULL_HANDLE;
-    }
-    if (InSlot.IndexMemory != VK_NULL_HANDLE) {
-        vkFreeMemory(device, InSlot.IndexMemory, nullptr);
-        InSlot.IndexMemory = VK_NULL_HANDLE;
-    }
+    Retire(InSlot.VertexBuffer, InSlot.VertexMemory);
+    Retire(InSlot.IndexBuffer, InSlot.IndexMemory);
+    InSlot.VertexCapacity = 0;
     InSlot.IndexCapacity = 0;
+}
+
+void VulkanVertexBuffer::FlushRetired() {
+    VkDevice device = VulkanAPI::Get().GetDevice();
+    for (const RetiredVertexBuffer& retired : s_Retired) {
+        if (retired.Buffer != VK_NULL_HANDLE) {
+            vkDestroyBuffer(device, retired.Buffer, nullptr);
+        }
+        if (retired.Memory != VK_NULL_HANDLE) {
+            vkFreeMemory(device, retired.Memory, nullptr);
+        }
+    }
+    s_Retired.Clear();
 }
 
 void VulkanVertexBuffer::EnsureSlotCapacity(DynamicSlot& InSlot, VkDeviceSize InVertexBytes, VkDeviceSize InIndexBytes) {

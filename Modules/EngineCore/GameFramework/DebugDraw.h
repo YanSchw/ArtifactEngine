@@ -17,18 +17,20 @@ struct DebugLine {
     Color LineColor;
     float Thickness = 1.0f;
     float Remaining = 0.0f;
+    bool InFront = false;
 };
 
 struct DebugVertex {
     Vec3 Position;
     Color VertexColor;
+    float InFront = 0.0f;
 };
 
 class DebugDraw : public WorldSubsystem {
 public:
     ARTIFACT_CLASS();
 
-    static void Line(World* InWorld, const Vec3& InFrom, const Vec3& InTo, const Color& InColor, float InThickness = 1.0f, float InDuration = 0.0f);
+    static void Line(World* InWorld, const Vec3& InFrom, const Vec3& InTo, const Color& InColor, float InThickness = 1.0f, float InDuration = 0.0f, bool InInFront = false);
     static void Box(World* InWorld, const Vec3& InCenter, const Vec3& InHalfExtents, const Quat& InRotation, const Color& InColor, float InThickness = 1.0f, float InDuration = 0.0f);
     static void Sphere(World* InWorld, const Vec3& InCenter, float InRadius, const Color& InColor, float InThickness = 1.0f, float InDuration = 0.0f);
     static void Capsule(World* InWorld, const Vec3& InCenter, float InHalfHeight, float InRadius, const Quat& InRotation, const Color& InColor, float InThickness = 1.0f, float InDuration = 0.0f);
@@ -43,7 +45,7 @@ public:
 private:
     static DebugDraw* Resolve(World* InWorld);
 
-    void Push(const Vec3& InFrom, const Vec3& InTo, const Color& InColor, float InThickness, float InDuration);
+    void Push(const Vec3& InFrom, const Vec3& InTo, const Color& InColor, float InThickness, float InDuration, bool InInFront = false);
     void PushArc(const Vec3& InCenter, const Vec3& InAxisU, const Vec3& InAxisV, float InRadius, float InFromAngle, float InToAngle, int32_t InSegments, const Color& InColor, float InThickness, float InDuration);
     void PushTube(const Vec3& InTop, const Vec3& InBottom, const Vec3& InAxisU, const Vec3& InAxisV, float InRadius, const Color& InColor, float InThickness, float InDuration);
     void Expire(float InDeltaTime);

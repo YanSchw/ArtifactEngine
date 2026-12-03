@@ -33,11 +33,11 @@ public:
     FUNCTION(Pure)
     Material* GetParentMaterial() const;
 
-    Shader* GetShader() const;
+    Shader* GetShader(ShaderGraphFlag InFlag = ShaderGraphFlag::StaticSurface) const;
     UniformBuffer* GetPropertyBuffer() const { return m_PropertyBuffer.Get(); }
     Array<MaterialTextureBinding> GetTextureBindings() const;
 
-    bool IsReadyToRender();
+    bool IsReadyToRender(ShaderGraphFlag InFlag = ShaderGraphFlag::StaticSurface);
 
     const Array<ShaderGraphProperty>& GetInputs() const;
 

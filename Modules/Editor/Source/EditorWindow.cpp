@@ -5,6 +5,8 @@
 #include "Tabs/ShaderGraphEditorTab.h"
 #include "Tabs/MaterialEditorTab.h"
 #include "Tabs/MeshEditorTab.h"
+#include "Tabs/SkeletalMeshEditorTab.h"
+#include "Tabs/SkeletonEditorTab.h"
 #include "Tabs/AudioClipEditorTab.h"
 #include "Tabs/AnimationEditorTab.h"
 #include "Tabs/AnimationGraphEditorTab.h"
@@ -22,6 +24,8 @@
 #include "Assets/ShaderGraph.h"
 #include "Assets/Material.h"
 #include "Assets/Mesh.h"
+#include "Assets/SkeletalMesh.h"
+#include "Assets/Skeleton.h"
 #include "Assets/Animation.h"
 #include "Assets/AudioClip.h"
 #include "Assets/DataAsset.h"
@@ -337,6 +341,16 @@ MajorTab* EditorWindow::OpenAssetEditor(Asset* InAsset) {
     if (Mesh* mesh = Cast<Mesh>(InAsset)) {
         MeshEditorTab* tab = OpenTab<MeshEditorTab>();
         tab->OpenMesh(mesh);
+        return tab;
+    }
+    if (SkeletalMesh* skeletalMesh = Cast<SkeletalMesh>(InAsset)) {
+        SkeletalMeshEditorTab* tab = OpenTab<SkeletalMeshEditorTab>();
+        tab->OpenMesh(skeletalMesh);
+        return tab;
+    }
+    if (Skeleton* skeleton = Cast<Skeleton>(InAsset)) {
+        SkeletonEditorTab* tab = OpenTab<SkeletonEditorTab>();
+        tab->OpenSkeleton(skeleton);
         return tab;
     }
     if (AudioClip* clip = Cast<AudioClip>(InAsset)) {

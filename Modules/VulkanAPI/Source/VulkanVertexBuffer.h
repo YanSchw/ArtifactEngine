@@ -19,6 +19,7 @@ public:
     virtual void Update(const void* InVertexData, uint32_t InVertexByteSize, const Array<uint32_t>& InIndices) override;
 
     static void DestroyAll();
+    static void FlushRetired();
 
 private:
     // A host-visible, persistently-mapped vertex+index pair. Dynamic buffers keep a small ring of

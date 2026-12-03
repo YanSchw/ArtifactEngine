@@ -26,6 +26,7 @@ static const Vec4 s_RowSelected = HexColor(0x2E3B48);
 static const Vec4 s_Grid = Vec4(1.0f, 1.0f, 1.0f, 0.05f);
 static const Vec4 s_KeyColor = HexColor(0xC8C8C8);
 static const Vec4 s_KeyStepColor = HexColor(0x8F8F8F);
+static const Vec4 s_KeyInheritedColor = HexColor(0x6F8FA8);
 static const Vec4 s_PlayHead = HexColor(0x4AA3FF);
 static const Vec4 s_ScrollTrack = HexColor(0x141414);
 static const Vec4 s_ScrollThumb = HexColor(0x4A4A4A);
@@ -609,8 +610,9 @@ void AnimationTimelineRow::Paint(UIDrawList& OutDrawList) {
         if (key == Owner->GetSelectedKey()) {
             PaintDiamond(OutDrawList, Vec2(x, centerY), s_KeyRadius + 2.0f, EditorStyle::AccentBright, m_WorldMatrix);
         }
-        PaintDiamond(OutDrawList, Vec2(x, centerY), s_KeyRadius,
-                     frameKey.Interpolation == AnimationInterpolation::None ? s_KeyStepColor : s_KeyColor, m_WorldMatrix);
+        const Vec4 color = frameKey.Inherited ? s_KeyInheritedColor
+                         : (frameKey.Interpolation == AnimationInterpolation::None ? s_KeyStepColor : s_KeyColor);
+        PaintDiamond(OutDrawList, Vec2(x, centerY), s_KeyRadius, color, m_WorldMatrix);
     }
 }
 
@@ -691,13 +693,14 @@ bool AnimationTimelineRow::OnSecondaryClick(const Vec2& InCursorPos) {
 
     if (hovered >= 0) {
         const AnimationInterpolation current = animation->GetKeys()[hovered].Interpolation;
-        const auto mode = [&menu, owner, findKey, current](const String& InLabel, AnimationInterpolation InMode) {
+        const bool inherited = animation->IsKeyInherited(hovered);
+        const auto mode = [&menu, owner, findKey, current, inherited](const String& InLabel, AnimationInterpolation InMode) {
             menu.Item(InLabel, [owner, findKey, InMode] {
                 Animation* open = owner.Get() ? owner.Get()->GetAnimation() : nullptr;
                 if (open) {
                     open->SetKeyInterpolation(findKey(), InMode);
                 }
-            }).Checked(current == InMode);
+            }).Checked(current == InMode).Enabled(!inherited);
         };
         menu.Section("Interpolation");
         mode("None", AnimationInterpolation::None);
@@ -717,7 +720,8 @@ bool AnimationTimelineRow::OnSecondaryClick(const Vec2& InCursorPos) {
                 open->RemoveKey(findKey());
                 owner.Get()->SelectKey(-1);
             }
-        }).Shortcut("Del");
+        }).Shortcut("Del").Enabled(!inherited)
+          .Tooltip(inherited ? "Imported keys come from the source file; key the frame to override it" : "");
     } else {
         const float raw = Owner->XToFrame(Strip(), InCursorPos.x);
         const int32_t frame = (int32_t)std::lround(raw < 0.0f ? 0.0f : raw);
@@ -741,7 +745,7 @@ bool AnimationTimelineRow::OnSecondaryClick(const Vec2& InCursorPos) {
                 timeline->SelectKey(-1);
             }
         }
-    }).Tooltip("Deletes every key of this property");
+    }).Tooltip(animation->HasInheritedKeys() ? "Deletes every key of your own on this property" : "Deletes every key of this property");
 
     UIContextMenu::OpenAt(*this, InCursorPos, menu);
     return true;

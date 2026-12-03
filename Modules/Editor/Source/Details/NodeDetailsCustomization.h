@@ -4,7 +4,6 @@
 #include "NodeDetailsCustomization.gen.h"
 
 class Node3D;
-class StaticMeshNode;
 
 class NodeDetailsCustomization : public DetailsCustomization {
 public:
@@ -20,5 +19,6 @@ protected:
 
 private:
     static void BuildTransformCategory(DetailsCategory& InCategory, Node3D* InNode, DetailsTab& InTab);
-    static void BuildStaticMeshCategory(DetailsCategory& InCategory, StaticMeshNode* InNode, DetailsTab& InTab);
+    template<typename TMeshNode>
+    static void BuildMeshCategory(DetailsCategory& InCategory, TMeshNode* InNode, DetailsTab& InTab);
 };

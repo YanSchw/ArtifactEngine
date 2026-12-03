@@ -24,6 +24,7 @@ struct ShaderTemplateInfo {
 class ShaderTemplate {
 public:
     static constexpr const char* Directive = "#shadergraph";
+    static constexpr const char* FlagsDirective = "#flags";
     static constexpr uint32_t MaterialTextureBase = 17;
     static constexpr uint32_t MaterialUniformBinding = 1;
     static constexpr uint32_t ShadowMapBinding = 2;
@@ -39,6 +40,9 @@ public:
     const Array<ShaderGraphProperty>& GetProperties() const { return m_Properties; }
     const ShaderGraphProperty* FindProperty(const String& InName) const;
 
+    const Array<ShaderGraphFlag>& GetSupportedFlags() const { return m_SupportedFlags; }
+    bool SupportsFlag(ShaderGraphFlag InFlag) const { return m_SupportedFlags.Contains(InFlag); }
+
     /** Values a render-state directive offers the graph. Empty means the template fixed it. */
     Array<String> GetStateOptions(const String& InState) const;
     Array<String> GetStateNames() const;
@@ -46,9 +50,9 @@ public:
 
     /** InDeclarations is emitted at every #gen_buffers site, after the stage's own declarations. */
     String Expand(const Map<String, ShaderPropertyCode>& InCode, const Map<String, String>& InStates,
-                  const String& InDeclarations) const;
+                  const String& InDeclarations, ShaderGraphFlag InFlag = ShaderGraphFlag::StaticSurface) const;
 
-    static String GetStageDeclarations(ShaderStage InStage, RenderPath InPath = RenderPath::Forward);
+    static String GetStageDeclarations(ShaderStage InStage, RenderPath InPath = RenderPath::Forward, ShaderGraphFlag InFlag = ShaderGraphFlag::StaticSurface);
     static String GetStageAliases(ShaderStage InStage);
 
 private:
@@ -60,6 +64,7 @@ private:
     String m_DisplayName;
     Array<String> m_Lines;
     Array<ShaderGraphProperty> m_Properties;
+    Array<ShaderGraphFlag> m_SupportedFlags;
     Array<ShaderPropertySite> m_Sites;
     Map<String, Array<String>> m_StateOptions;
     Map<String, String> m_FixedStates;

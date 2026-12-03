@@ -16,6 +16,7 @@ public:
     virtual void BuildContent(UINode& InList, Object* InObject, DetailsTab& InTab) override;
 
     static String GetSlotLabel(const Mesh& InMesh, int32_t InSlot);
+    static String GetSlotLabel(const Array<SubMesh>& InSubMeshes, int32_t InSlot);
     static DetailsRow& AddMaterialSlotRow(UINode& InBody, DetailsTab& InTab, const String& InLabel,
                                           std::function<Asset*()> InGet, std::function<void(Asset*)> InSet);
 

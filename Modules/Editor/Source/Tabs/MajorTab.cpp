@@ -6,6 +6,11 @@
 #include "UI/UIDockArea.h"
 #include "UI/EditorIcons.h"
 #include "Assets/Mesh.h"
+#include "Assets/SkeletalMesh.h"
+#include "Assets/Skeleton.h"
+#include "GameFramework/SkeletalMeshNode.h"
+#include "GameFramework/SkeletonNode.h"
+#include "GameFramework/World.h"
 #include "Assets/Blueprint.h"
 #include "GameFramework/StaticMeshNode.h"
 #include "GameFramework/ParticleSystemEmitterNode.h"
@@ -69,12 +74,21 @@ void MajorTab::BroadcastAssetSaved(Asset* InAsset, MajorTab* InSource) {
     }
 
     for (MajorTab* tab : targets) {
+        if (World* world = tab->GetAuthoringWorld()) {
+            for (Node* node : Array<Node*>(world->GetAllNodes())) {
+                SkeletonNode* skeleton = Cast<SkeletonNode>(node);
+                if (skeleton && skeleton->IsOutOfDate()) {
+                    skeleton->RebuildBones();
+                }
+            }
+        }
         tab->OnAssetSaved(InAsset);
     }
 }
 
 bool MajorTab::IsSpawnableAsset(Asset* InAsset) {
     return InAsset && (InAsset->IsA(Mesh::StaticClass()) || InAsset->IsA(Blueprint::StaticClass())
+                       || InAsset->IsA(SkeletalMesh::StaticClass()) || InAsset->IsA(Skeleton::StaticClass())
                        || InAsset->IsA(ParticleSystemAsset::StaticClass()) || InAsset->IsA(Animation::StaticClass())
                        || InAsset->IsA(AnimationGraph::StaticClass()));
 }
@@ -88,6 +102,32 @@ Node* MajorTab::SpawnFromAsset(Asset* InAsset, Node& InParent) {
             node->SetName(mesh->GetDisplayName());
         }
         return node;
+    }
+    if (Skeleton* skeleton = Cast<Skeleton>(InAsset)) {
+        SkeletonNode* node = Cast<SkeletonNode>(InParent.AttachChild(SkeletonNode::StaticClass()));
+        if (node) {
+            node->SetName(skeleton->GetDisplayName());
+            node->SetSkeleton(skeleton);
+            node->MarkPropertyOverridden("m_Skeleton");
+        }
+        return node;
+    }
+    if (SkeletalMesh* skeletalMesh = Cast<SkeletalMesh>(InAsset)) {
+        SkeletonNode* skeleton = Cast<SkeletonNode>(InParent.AttachChild(SkeletonNode::StaticClass()));
+        if (!skeleton) {
+            return nullptr;
+        }
+        skeleton->SetName(skeletalMesh->GetDisplayName());
+        if (skeletalMesh->GetSkeleton()) {
+            skeleton->SetSkeleton(skeletalMesh->GetSkeleton());
+            skeleton->MarkPropertyOverridden("m_Skeleton");
+        }
+        if (SkeletalMeshNode* node = Cast<SkeletalMeshNode>(skeleton->AttachChild(SkeletalMeshNode::StaticClass()))) {
+            node->SetName("Mesh");
+            node->SetMesh(skeletalMesh);
+            node->MarkPropertyOverridden("m_Mesh");
+        }
+        return skeleton;
     }
     if (ParticleSystemAsset* system = Cast<ParticleSystemAsset>(InAsset)) {
         ParticleSystemEmitterNode* node = Cast<ParticleSystemEmitterNode>(InParent.AttachChild(ParticleSystemEmitterNode::StaticClass()));

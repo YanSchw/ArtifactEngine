@@ -5,6 +5,7 @@
 #include "Assets/Asset.h"
 #include "Common/Delegate.h"
 #include "Common/Map.h"
+#include "Common/Types.h"
 #include "Object/Pointer.h"
 #include "AnimatorNode.gen.h"
 
@@ -12,6 +13,7 @@ class Animation;
 class AnimationGraph;
 class AnimationStateNode;
 class AnimationTransition;
+class SkeletonNode;
 
 ARTIFACT_ENUM();
 enum class AnimatorSource : uint8_t {
@@ -91,6 +93,9 @@ public:
     FUNCTION()
     void SetSpeed(float InSpeed) { m_Speed = InSpeed; }
 
+    FUNCTION(Pure)
+    Vec3 GetRootMotionDelta() const { return m_RootMotionDelta; }
+
     uint64_t GetCurrentStateId() const { return m_Current.State; }
     uint64_t GetNextStateId() const { return IsBlending() ? m_Next.State : 0; }
     void CollectEventNames(Array<String>& OutNames) const;
@@ -102,7 +107,10 @@ private:
     void SetParameter(const String& InName, float InValue);
     float GetParameter(const String& InName) const;
     void Advance(AnimatorPlayback& OutPlayback, float InDeltaTime, bool InFireEvents);
-    void SamplePlayback(const AnimatorPlayback& InPlayback, Node& InTarget, AnimationPose& OutPose) const;
+    Vec3 RootMotionSince(const AnimatorPlayback& InPlayback, float InFromTime) const;
+    void ApplyRootMotion(Node& InTarget);
+    Node& GetAnimatedRoot(Node& InTarget, const Animation& InClip);
+    void SamplePlayback(const AnimatorPlayback& InPlayback, Node& InTarget, AnimationPose& OutPose);
     void ApplyPose(Node& InTarget);
     AnimatorPlayback MakePlayback(const AnimationStateNode* InState, float InOffset = 0.0f) const;
     void EnterState(const AnimationStateNode& InState, float InDuration, float InOffset, AnimationTransition* InTransition);
@@ -130,11 +138,17 @@ private:
     PROPERTY(Range = (0, 10))
     float m_Speed = 1.0f;
 
+    /** Off, consumed root motion is only reported by GetRootMotionDelta. */
+    PROPERTY()
+    bool m_ApplyRootMotion = true;
+
     AnimatorPlayback m_Current;
     AnimatorPlayback m_Next;
+    Vec3 m_RootMotionDelta = Vec3(0.0f);
     float m_BlendElapsed = 0.0f;
     float m_BlendDuration = 0.0f;
     WeakObjectPtr<AnimationTransition> m_ActiveTransition;
+    WeakObjectPtr<SkeletonNode> m_SkeletonNode;
     AnimationPose m_LastPose;
     AnimationPose m_FrozenPose;
     bool m_HasFrozenPose = false;

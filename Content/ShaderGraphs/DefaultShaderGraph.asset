@@ -2,6 +2,10 @@
     "$type": "ShaderGraph",
     "AssetClass": "ShaderGraph",
     "m_BaseGraph": null,
+    "m_Flags": [
+        "StaticSurface",
+        "SkeletalSurface"
+    ],
     "m_Graph": {
         "$type": "ShaderNodeGraph",
         "Connections": [],

@@ -34,6 +34,7 @@ private:
     void Recompile();
     void BuildTemplateDropdown(UINode& InToolBar);
     void BuildStateDropdowns(UINode& InToolBar);
+    void BuildFlagToggles(UINode& InToolBar);
     void RefreshStatusLabel();
 
     WeakObjectPtr<ShaderGraph> m_ShaderGraph;

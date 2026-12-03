@@ -5,6 +5,7 @@
 #include "Rendering/FrameBuffer.h"
 #include "Rendering/Pipeline.h"
 #include "Rendering/RenderPass.h"
+#include "Rendering/RenderingAPI.h"
 #include "Rendering/Sampler.h"
 #include "Rendering/Shader.h"
 #include "Rendering/ShaderTemplate.h"
@@ -31,9 +32,33 @@ static bool Matches(const Array<WeakObjectPtr<Object>>& InCached, const Array<Ob
     return true;
 }
 
-Pipeline* MaterialPipelineCache::Resolve(Material& InMaterial, FrameBuffer& InTarget, const RenderContext& InContext) {
-    Shader* shader = InMaterial.GetShader();
+size_t MaterialPipelineCache::KeyHasher::operator()(const Key& InKey) const {
+    return std::hash<UUID>()(InKey.Material) ^ (std::hash<uint8_t>()((uint8_t)InKey.Flag) << 1)
+         ^ (std::hash<const void*>()(InKey.Instance) << 2);
+}
+
+void MaterialPipelineCache::PruneReleasedInstances() {
+    RenderingAPI* api = RenderingAPI::GetInstance();
+    const uint64_t completed = api ? api->GetCompletedFrames() : ~0ull;
+    m_Retired.Filter([completed](const RetiredPipeline& InRetired) { return InRetired.Frame > completed; });
+
+    for (auto it = m_Entries.begin(); it != m_Entries.end();) {
+        if (!it->first.Instance || it->second.Instance.Get()) {
+            ++it;
+            continue;
+        }
+        m_Retired.Add({ it->second.Cached, api ? api->GetSubmittedFrames() + 1 : 0 });
+        it = m_Entries.erase(it);
+    }
+}
+
+Pipeline* MaterialPipelineCache::Resolve(Material& InMaterial, FrameBuffer& InTarget, const RenderContext& InContext,
+                                         ShaderGraphFlag InFlag, Object* InInstance, const Array<ShaderBuffer*>& InInstanceBuffers) {
+    Shader* shader = InMaterial.GetShader(InFlag);
     Array<Object*> resources = { &InTarget, shader, InMaterial.GetPropertyBuffer(), InContext.SceneUniforms, InContext.ShadowMap };
+    for (ShaderBuffer* buffer : InInstanceBuffers) {
+        resources.Add(buffer);
+    }
     Array<SampledImageBinding> imageBindings;
     imageBindings.Add({ ShaderTemplate::ShadowMapBinding, InContext.ShadowMap, InContext.ShadowSampler });
     for (const MaterialTextureBinding& binding : InMaterial.GetTextureBindings()) {
@@ -45,25 +70,29 @@ Pipeline* MaterialPipelineCache::Resolve(Material& InMaterial, FrameBuffer& InTa
         imageBindings.Add({ binding.Binding, texture->GetDefaultView(), m_Sampler });
     }
 
-    Entry& cached = m_Entries[InMaterial.GetId()];
-    if (cached.Instance && Matches(cached.Resources, resources)) {
-        return cached.Instance.Get();
+    Entry& cached = m_Entries[Key{ InMaterial.GetId(), InFlag, InInstance }];
+    if (cached.Cached && Matches(cached.Resources, resources)) {
+        return cached.Cached.Get();
     }
 
     PipelineDesc desc;
     desc.Target = &InTarget;
     desc.Shader = shader;
-    desc.VertexLayout = m_VertexLayout;
+    desc.VertexLayout = InFlag == ShaderGraphFlag::StaticSurface ? m_VertexLayout : ShaderGraphFlags::GetVertexLayout(InFlag);
     desc.Buffers.Add(InContext.SceneUniforms);
     if (UniformBuffer* properties = InMaterial.GetPropertyBuffer()) {
         desc.Buffers.Add(properties);
     }
+    for (ShaderBuffer* buffer : InInstanceBuffers) {
+        desc.Buffers.Add(buffer);
+    }
     desc.ImageBindings = imageBindings;
 
-    cached.Instance = Pipeline::Create(desc);
+    cached.Cached = Pipeline::Create(desc);
+    cached.Instance = InInstance;
     cached.Resources.Clear();
     for (Object* resource : resources) {
         cached.Resources.Add(WeakObjectPtr<Object>(resource));
     }
-    return cached.Instance.Get();
+    return cached.Cached.Get();
 }

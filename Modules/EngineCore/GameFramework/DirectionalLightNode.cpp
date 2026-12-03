@@ -2,7 +2,9 @@
 
 #include "Assets/Mesh.h"
 #include "CameraNode.h"
+#include "SkeletalMeshNode.h"
 #include "StaticMeshNode.h"
+#include "Assets/SkeletalMesh.h"
 #include "World.h"
 #include "Rendering/Buffer.h"
 #include "Rendering/FrameBuffer.h"
@@ -128,6 +130,7 @@ bool DirectionalLightNode::EnsureShadowMaps() {
         if (!m_ShadowShader.Get()) {
             return false;
         }
+        m_SkinnedShadowShader = ShaderLibrary::CreateShader(SkinnedShadowShaderKey);
     }
 
     const uint32_t resolution = GetClampedResolution();
@@ -169,6 +172,8 @@ void DirectionalLightNode::ReleaseShadowMaps() {
     }
     RenderingAPI::GetInstance()->WaitIdle();
 
+    m_SkinnedCasters.Clear();
+    m_RetiredSkinnedPipelines.Clear();
     m_CascadePipelines.Clear();
     m_CascadeBuffers.Clear();
     m_CascadeTargets.Clear();
@@ -281,6 +286,69 @@ void DirectionalLightNode::RecordCascadePass(World& InWorld, int32_t InCascade) 
         renderQueue.Push(RenderCommandType::SetShaderData, CmdSetShaderData{ staticMesh->GetPerMeshShaderData() });
         vertexBuffer->Draw();
     }
+
+    if (!m_SkinnedShadowShader.Get()) {
+        return;
+    }
+    for (Node* node : InWorld.GetAllNodes()) {
+        SkeletalMeshNode* skeletalMesh = node->As<SkeletalMeshNode>();
+        if (!skeletalMesh || !skeletalMesh->IsEnabled() || !skeletalMesh->GetCastShadow()) {
+            continue;
+        }
+
+        SkeletalMesh* mesh = skeletalMesh->GetMesh();
+        VertexBuffer* vertexBuffer = mesh ? mesh->GetVertexBuffer() : nullptr;
+        UniformBuffer* bones = vertexBuffer ? skeletalMesh->UpdateBoneMatrices() : nullptr;
+        Pipeline* pipeline = bones ? ResolveSkinnedPipeline(*skeletalMesh, *bones, InCascade) : nullptr;
+        if (!pipeline) {
+            continue;
+        }
+
+        renderQueue.Push(RenderCommandType::BindPipeline, CmdBindPipeline{ pipeline });
+        renderQueue.Push(RenderCommandType::SetShaderData, CmdSetShaderData{ skeletalMesh->GetPerMeshShaderData() });
+        vertexBuffer->Draw();
+    }
+}
+
+Pipeline* DirectionalLightNode::ResolveSkinnedPipeline(SkeletalMeshNode& InNode, UniformBuffer& InBones, int32_t InCascade) {
+    SkinnedCaster* caster = nullptr;
+    for (SkinnedCaster& candidate : m_SkinnedCasters) {
+        caster = candidate.Node.Get() == &InNode ? &candidate : caster;
+    }
+    if (caster && caster->Bones.Get() != &InBones) {
+        caster->Pipelines.Clear();
+    }
+    if (!caster) {
+        m_SkinnedCasters.Add(SkinnedCaster{ &InNode, &InBones, {} });
+        caster = &m_SkinnedCasters[m_SkinnedCasters.Last()];
+    }
+    caster->Bones = &InBones;
+
+    if (caster->Pipelines.IsEmpty()) {
+        for (int32_t cascade = 0; cascade < CascadeCount; cascade++) {
+            PipelineDesc pipelineDesc;
+            pipelineDesc.Target = m_CascadeTargets[cascade];
+            pipelineDesc.Shader = m_SkinnedShadowShader;
+            pipelineDesc.VertexLayout = SkeletalVertex::GetLayout();
+            pipelineDesc.Buffers.Add(m_CascadeBuffers[cascade]);
+            pipelineDesc.Buffers.Add(&InBones);
+            caster->Pipelines.Add(Pipeline::Create(pipelineDesc));
+        }
+    }
+    return caster->Pipelines[InCascade].Get();
+}
+
+void DirectionalLightNode::RetireReleasedSkinnedCasters() {
+    RenderingAPI* api = RenderingAPI::GetInstance();
+    const uint64_t completed = api->GetCompletedFrames();
+    m_RetiredSkinnedPipelines.Filter([completed](const RetiredPipelines& InRetired) { return InRetired.Frame > completed; });
+
+    for (int32_t i = m_SkinnedCasters.Size() - 1; i >= 0; i--) {
+        if (!m_SkinnedCasters[i].Node.Get()) {
+            m_RetiredSkinnedPipelines.Add({ m_SkinnedCasters[i].Pipelines, api->GetSubmittedFrames() + 1 });
+            m_SkinnedCasters.RemoveAt(i);
+        }
+    }
 }
 
 bool DirectionalLightNode::RenderShadowMaps(World& InWorld, const CameraNode& InCamera) {
@@ -289,6 +357,7 @@ bool DirectionalLightNode::RenderShadowMaps(World& InWorld, const CameraNode& In
     }
 
     UpdateCascades(InCamera);
+    RetireReleasedSkinnedCasters();
 
     for (int32_t cascade = 0; cascade < CascadeCount; cascade++) {
         void* mapped = m_CascadeBuffers[cascade]->MapData(sizeof(Mat4), 0);

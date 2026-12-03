@@ -9,6 +9,7 @@
 #include "GameFramework/UIBuilder.h"
 #include "GameFramework/UILabel.h"
 #include "UI/UIDropdown.h"
+#include "UI/UICheckbox.h"
 #include "Rendering/ShaderTemplate.h"
 #include <memory>
 #include "Assets/AssetManager.h"
@@ -102,6 +103,7 @@ void ShaderGraphEditorTab::BuildToolBar(UINode& InToolBar) {
 
     BuildTemplateDropdown(InToolBar);
     BuildStateDropdowns(InToolBar);
+    BuildFlagToggles(InToolBar);
 
     UILabel* status = InToolBar.Add<UILabel>();
     status->Size = { 1.0_rel, 1.0_rel };
@@ -179,6 +181,47 @@ void ShaderGraphEditorTab::BuildStateDropdowns(UINode& InToolBar) {
                 RequestRecompile();
             }
         };
+    }
+}
+
+void ShaderGraphEditorTab::BuildFlagToggles(UINode& InToolBar) {
+    ShaderGraph* graph = m_ShaderGraph.Get();
+    if (!graph) {
+        return;
+    }
+
+    constexpr float boxSize = 18.0f;
+    constexpr float gap = 6.0f;
+    Font* font = UINode::GetDefaultFont();
+    for (ShaderGraphFlag flag : graph->GetSupportedFlags()) {
+        const String text = ShaderGraphFlags::GetDisplayName(flag);
+        const float textWidth = font ? font->GetTextWidth(text, EditorStyle::FontSize) : 8.0f * (float)text.size();
+
+        UINode* item = InToolBar.Add<UINode>();
+        item->Size = { UIValue(boxSize + gap + textWidth + 10.0f), 1.0_rel };
+
+        UICheckbox* checkbox = item->Add<UICheckbox>();
+        checkbox->Anchor = checkbox->Pivot = Vec2(0.0f, 0.5f);
+        checkbox->Position = Vec2(4.0f, 0.0f);
+        checkbox->Bind = [this, checkbox, flag] {
+            ShaderGraph* current = m_ShaderGraph.Get();
+            checkbox->IsOn = current && current->IsFlagEnabled(flag);
+        };
+        checkbox->Changed = [this, flag](bool InEnabled) {
+            if (ShaderGraph* current = m_ShaderGraph.Get()) {
+                current->SetFlagEnabled(flag, InEnabled);
+                RequestRecompile();
+            }
+        };
+
+        UILabel* label = item->Add<UILabel>();
+        label->Anchor = label->Pivot = Vec2(0.0f, 0.5f);
+        label->Position = Vec2(4.0f + boxSize + gap, 0.0f);
+        label->Size = { UIValue(textWidth + 4.0f), 1.0_rel };
+        label->FontSize = EditorStyle::FontSize;
+        label->Color = EditorStyle::Text;
+        label->VAlign = UIVAlign::Middle;
+        label->Text = text;
     }
 }
 

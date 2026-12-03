@@ -5,18 +5,20 @@
 #depth (TestWrite, Test, Write, None)
 #renderpath (Deferred, Forward)
 #frontface Clockwise
+#flags (StaticSurface, SkeletalSurface)
 
 #type vert
 #gen_buffers(vert)
 
 void main() {
-    vec4 worldPosition = u_ShaderData.WorldTransform * vec4(a_Position, 1.0);
+    mat4 objectToWorld = sg_ObjectToWorld();
+    vec4 worldPosition = objectToWorld * vec4(a_Position, 1.0);
     gl_Position = u_ViewProjection * worldPosition;
 
     v_Color = a_Color;
     v_UV = a_UV;
     v_WorldPosition = worldPosition.xyz;
-    v_Normal = mat3(transpose(inverse(u_ShaderData.WorldTransform))) * a_Normal;
+    v_Normal = mat3(transpose(inverse(objectToWorld))) * a_Normal;
 }
 
 #type frag

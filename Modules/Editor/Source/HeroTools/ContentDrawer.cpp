@@ -28,6 +28,7 @@
 #include "Assets/AudioClip.h"
 #include "Assets/ParticleSystemAsset.h"
 #include "Assets/AnimationGraph.h"
+#include "Assets/Skeleton.h"
 #include "Audio/AudioPreview.h"
 #include "UI/UIAudioWaveform.h"
 #include "Import/CollectionSettingsWindow.h"
@@ -564,6 +565,11 @@ void ContentDrawer::BuildAddMenu(UIMenuModel& OutMenu) {
     OutMenu.Item("Animation...", [this] { BeginCreateAnimation(); })
            .Icon(EditorIcons::Animation())
            .Tooltip("Pick the placeholder root to author against; it is stripped from packaged builds");
+    OutMenu.Item("Skeleton", [this] {
+        BeginCreateAsset(Skeleton::StaticClass(), "NewSkeleton", [](const String& InDir, const String& InName) {
+            return (Asset*)Skeleton::CreateEmpty(InDir, InName);
+        });
+    }).Icon(EditorIcons::Skeleton());
     OutMenu.Item("Animation Graph", [this] {
         BeginCreateAsset(AnimationGraph::StaticClass(), "NewAnimationGraph", [](const String& InDir, const String& InName) {
             return (Asset*)AnimationGraph::CreateEmpty(InDir, InName);

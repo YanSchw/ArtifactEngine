@@ -529,6 +529,7 @@ void VulkanAPI::CleanUp(bool fullClean) {
 
         // Buffers must be destroyed after no command buffers are referring to them anymore
         VulkanVertexBuffer::DestroyAll();
+        VulkanVertexBuffer::FlushRetired();
 
         if (m_TimestampPool != VK_NULL_HANDLE) {
             vkDestroyQueryPool(device, m_TimestampPool, nullptr);
@@ -1000,6 +1001,7 @@ void VulkanAPI::Draw() {
     m_CompletedFrames = m_SubmittedFrames;
 
     VulkanPipelineLayout::FlushRetired();
+    VulkanVertexBuffer::FlushRetired();
     ResolveTimestampQueries();
     VulkanUniformBuffer::FlushPendingWrites();
 
@@ -1208,6 +1210,8 @@ static void BarrierBeforeDispatch(VkCommandBuffer InCmdBuffer) {
 
 void VulkanAPI::RecordCommandBuffer(RenderCommandQueue& InQueue, VkCommandBuffer InCmdBuffer, size_t InBegin, size_t InEnd, bool InAfterDraws) {
     bool hasRenderPassBegun = false;
+    bool hasVertexBuffer = false;
+    bool lostInstanceBuffer = false;
     bool hasDrawnSinceDispatch = InAfterDraws;
     VulkanFrameBuffer* openFrameBuffer = nullptr;
     VulkanPipeline* currentPipeline = nullptr;
@@ -1318,7 +1322,9 @@ void VulkanAPI::RecordCommandBuffer(RenderCommandQueue& InQueue, VkCommandBuffer
             case RenderCommandType::BindVertexBuffer: {
                 const auto& data = std::get<CmdBindVertexBuffer>(cmd.Data);
 
-                if (!data.Buffer)
+                hasVertexBuffer = data.Buffer.Get() != nullptr;
+                lostInstanceBuffer = false;
+                if (!hasVertexBuffer)
                     continue;
 
                 VulkanVertexBuffer* vkBuffer = data.Buffer->As<VulkanVertexBuffer>();
@@ -1334,7 +1340,8 @@ void VulkanAPI::RecordCommandBuffer(RenderCommandQueue& InQueue, VkCommandBuffer
             case RenderCommandType::BindInstanceBuffer: {
                 const auto& data = std::get<CmdBindInstanceBuffer>(cmd.Data);
                 VulkanVertexBuffer* vkBuffer = data.Buffer ? data.Buffer->As<VulkanVertexBuffer>() : nullptr;
-                if (!vkBuffer || vkBuffer->m_VertexBuffer == VK_NULL_HANDLE)
+                lostInstanceBuffer = !vkBuffer || vkBuffer->m_VertexBuffer == VK_NULL_HANDLE;
+                if (lostInstanceBuffer)
                     continue;
                 VkDeviceSize offset = 0;
                 vkCmdBindVertexBuffers(InCmdBuffer, 1, 1, &vkBuffer->m_VertexBuffer, &offset);
@@ -1343,7 +1350,7 @@ void VulkanAPI::RecordCommandBuffer(RenderCommandQueue& InQueue, VkCommandBuffer
 
             case RenderCommandType::DrawIndexed: {
                 const auto& data = std::get<CmdDrawIndexed>(cmd.Data);
-                if (!currentPipeline || !hasRenderPassBegun)
+                if (!currentPipeline || !hasRenderPassBegun || !hasVertexBuffer || lostInstanceBuffer)
                     continue;
                 vkCmdDrawIndexed(InCmdBuffer, data.IndexCount, data.InstanceCount, data.FirstIndex, data.VertexOffset, data.FirstInstance);
                 hasDrawnSinceDispatch = true;

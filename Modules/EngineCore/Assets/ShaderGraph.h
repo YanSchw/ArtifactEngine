@@ -27,7 +27,12 @@ public:
 
     virtual ShaderGraph* GetBaseGraph() const override { return const_cast<ShaderGraph*>(this); }
 
-    Shader* GetCompiledShader() const { return m_Shader.Get(); }
+    Shader* GetCompiledShader(ShaderGraphFlag InFlag = ShaderGraphFlag::StaticSurface) const;
+
+    const Array<ShaderGraphFlag>& GetSupportedFlags() const { return m_Template.GetSupportedFlags(); }
+    const Array<ShaderGraphFlag>& GetEnabledFlags() const { return m_Flags; }
+    bool IsFlagEnabled(ShaderGraphFlag InFlag) const;
+    void SetFlagEnabled(ShaderGraphFlag InFlag, bool InEnabled);
 
     /** The inputs this graph publishes: its template's properties plus every exposed value node. */
     const Array<ShaderGraphProperty>& GetDeclaredInputs() const { return m_Inputs; }
@@ -41,10 +46,10 @@ public:
     void SetStateValue(const String& InState, const String& InValue);
 
     bool Recompile(String& OutError);
-    String GenerateSource(String& OutError) const;
+    String GenerateSource(String& OutError, ShaderGraphFlag InFlag = ShaderGraphFlag::StaticSurface) const;
     bool RegisterGeneratedSource();
 
-    String GetShaderKey() const { return GetId().ToString(); }
+    String GetShaderKey(ShaderGraphFlag InFlag = ShaderGraphFlag::StaticSurface) const;
 
     virtual bool IsLoaded() const override;
 
@@ -60,6 +65,7 @@ private:
     void BuildInputLayout();
     String BuildDeclarations() const;
     ShaderGraphOutputNode* FindOutputNode() const;
+    Array<ShaderGraphFlag> GetCompiledFlags() const;
 
     PROPERTY()
     String m_TemplatePath = DefaultTemplate;
@@ -76,6 +82,9 @@ private:
     PROPERTY()
     Array<String> m_StateValues;
 
+    PROPERTY()
+    Array<ShaderGraphFlag> m_Flags = { ShaderGraphFlag::StaticSurface };
+
     ShaderTemplate m_Template;
     String m_TemplateError;
     bool m_TemplateLoaded = false;
@@ -84,5 +93,5 @@ private:
     Map<String, uint32_t> m_InputOffsets;
     uint32_t m_BlockSize = 0;
 
-    SharedObjectPtr<Shader> m_Shader;
+    Map<ShaderGraphFlag, SharedObjectPtr<Shader>> m_Shaders;
 };

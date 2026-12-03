@@ -1,10 +1,12 @@
 #pragma once
 #include "Asset.h"
+#include "Animation.h"
 #include "Mesh.h"
 #include "ShaderGraph.h"
 #include <memory>
 #include "CollectionAsset.gen.h"
 
+class Skeleton;
 struct ImportedCollection;
 struct ImportedTexture;
 
@@ -32,6 +34,23 @@ struct CollectionMeshSettings {
 
     PROPERTY()
     MeshNormalMode Normals = MeshNormalMode::Import;
+
+    PROPERTY()
+    bool Skeletal = false;
+};
+
+struct CollectionAnimationSettings {
+    ARTIFACT_STRUCT();
+
+    PROPERTY()
+    bool Import = true;
+
+    PROPERTY(Range = (1, 240))
+    float FrameRate = 30.0f;
+
+    /** Keeps the root bone in place and moves the animated root instead. */
+    PROPERTY()
+    bool ConsumeRootMotion = false;
 };
 
 /** Imported colors and textures land on the BaseColor and BaseColorMap inputs. */
@@ -68,14 +87,17 @@ struct CollectionImportSettings {
     CollectionMeshSettings Meshes;
 
     PROPERTY()
+    CollectionAnimationSettings Animations;
+
+    PROPERTY()
     CollectionMaterialSettings Materials;
 
     PROPERTY()
     CollectionTextureSettings Textures;
 };
 
-/** A collection asset: it holds the meshes, materials and textures imported from one source
- *  file as sub-assets, and the settings to import them again. */
+/** A collection asset: it holds the meshes, skeletons, animations, materials and textures imported
+ *  from one source file as sub-assets, and the settings to import them again. */
 class CollectionAsset : public Asset {
 public:
     ARTIFACT_CLASS();
@@ -92,6 +114,7 @@ public:
 
     /** An empty name combines every mesh of the source into one. */
     bool ImportMesh(const String& InName, ImportedMesh& OutMesh);
+    bool ImportAnimationKeys(const String& InName, const Skeleton& InSkeleton, float InFrameRate, Array<AnimationKey>& OutKeys);
 
 protected:
     virtual void Load() override {}
@@ -99,7 +122,7 @@ protected:
 
 private:
     const ImportedCollection* GetImported();
-    void ReleaseImportedOnceMeshesLoaded();
+    void ReleaseImportedOnceSubAssetsLoaded();
     String ResolveTexture(const ImportedTexture& InTexture) const;
 
     template<typename T>

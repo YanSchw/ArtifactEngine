@@ -62,6 +62,9 @@ public:
     static VectorImage* RigidBody()     { return Get("d06d74b9-dfa5-4126-981a-4b9872ab540a"); }
     static VectorImage* Character()     { return Get("37661651-475f-4abb-9aab-8d05e8da1fc0"); }
     static VectorImage* Animation()     { return Get("3f0e57a2-1c4b-4d90-9d0e-7a1b2c3d4e5f"); }
+    static VectorImage* Skeleton()      { return Get("c616e4f8-fea7-4400-a2b5-5840dc2ec310"); }
+    static VectorImage* Bone()          { return Get("446cf921-c90f-4cf8-8d12-3d7228c1ddc0"); }
+    static VectorImage* SkeletalMesh()  { return Get("4af7f22a-42a3-4345-928a-eb495c65f006"); }
     static VectorImage* AnimationGraph() { return Get("3c3ba6d9-872b-4e98-9f2a-c24b2171c4f2"); }
     static VectorImage* InputMapping()  { return Get("3c00f557-6c65-4ca3-b35d-6bfa9c50fd2f"); }
     static VectorImage* DataAsset()     { return Get("a75a9029-9c18-4e05-a698-b650236118e7"); }

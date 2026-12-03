@@ -1,10 +1,15 @@
 #pragma once
 #include "NodeAsset.h"
 #include "Common/Array.h"
+#include "Common/Types.h"
+#include "Serialization/ThirdParty/nlohmann/json_fwd.hpp"
+#include <memory>
 #include "Animation.gen.h"
 
 class Node;
 class AnimationPose;
+class Skeleton;
+struct AnimationKeyCache;
 struct Property;
 
 ARTIFACT_ENUM();
@@ -34,6 +39,9 @@ struct AnimationKey {
 
     PROPERTY()
     String Value;
+
+    PROPERTY()
+    bool Inherited = false;
 };
 
 struct AnimationEvent {
@@ -52,6 +60,12 @@ struct AnimationTrack {
     String PropertyName;
     Array<int32_t> Keys;
     bool Warned = false;
+};
+
+struct AnimationRootMotion {
+    int32_t Track = -1;
+    Mat3 ToSkeleton = Mat3(1.0f);
+    Mat3 FromSkeleton = Mat3(1.0f);
 };
 
 /** A list of keyframes over a node hierarchy. */
@@ -92,6 +106,9 @@ public:
     const Array<AnimationTrack>& GetTracks() const { return m_Tracks; }
 
     int32_t FindKey(const Array<int32_t>& InPath, const String& InPropertyName, int32_t InFrame) const;
+    bool IsKeyInherited(int32_t InKey) const;
+    bool HasInheritedKeys() const;
+    void SetInheritedKeys(const Array<AnimationKey>& InKeys);
     int32_t FindTrack(const Array<int32_t>& InPath, const String& InPropertyName) const;
     void SetKey(const Array<int32_t>& InPath, const String& InPropertyName, int32_t InFrame, const String& InValue);
     /** Keys may share a frame with others of their track until MergeKeys settles the move. */
@@ -111,6 +128,17 @@ public:
 
     const Array<int32_t>& GetRootPath() const { return m_RootPath; }
     void SetRootPath(const Array<int32_t>& InPath) { m_RootPath = InPath; }
+
+    FUNCTION(Pure)
+    Skeleton* GetSkeleton() const;
+    void SetSkeleton(Skeleton* InSkeleton);
+    void SetSourceAnimation(const String& InName) { m_SourceAnimation = InName; }
+    void ReimportInheritedKeys();
+
+    FUNCTION(Pure)
+    bool ConsumesRootMotion() const { return m_ConsumeRootMotion; }
+    void SetConsumeRootMotion(bool InConsume) { m_ConsumeRootMotion = InConsume; }
+    Vec3 SampleRootMotion(float InFrame);
 
     virtual String SerializeToJson() const override;
     virtual void DeserializeFromJson(const String& InJson) override;
@@ -134,10 +162,25 @@ protected:
     PROPERTY()
     Array<AnimationEvent> m_Events;
 
+    PROPERTY()
+    WeakObjectPtr<Skeleton> m_Skeleton;
+
+    PROPERTY()
+    bool m_ConsumeRootMotion = false;
+
+    PROPERTY()
+    String m_SourceAnimation;
+
 private:
     void RebuildTracks();
-    void SampleTrack(AnimationTrack& OutTrack, Node& InRoot, float InFrame, AnimationPose& OutPose);
+    void SampleTrack(AnimationTrack& OutTrack, Node& InRoot, float InFrame, bool InIsRootMotion, AnimationPose& OutPose);
+    bool SampleTrackValue(const AnimationTrack& InTrack, Property& InProperty, float InFrame, nlohmann::json& OutValue) const;
+    const AnimationRootMotion& ResolveRootMotion();
+    bool IsPositionAnimated(const AnimationTrack& InTrack) const;
 
     Array<AnimationTrack> m_Tracks;
+    AnimationRootMotion m_RootMotion;
+    uint32_t m_RootMotionRevision = 0;
     Array<int32_t> m_RootPath;
+    std::shared_ptr<AnimationKeyCache> m_KeyCache;
 };

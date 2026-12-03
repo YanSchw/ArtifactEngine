@@ -11,7 +11,7 @@ PROPERTY_PATTERN = re.compile(
         re.MULTILINE
     )
 
-KNOWN_SPECIFIERS = ["Range", "Params", "EditorOnly", "AssetType", "HideEnumValues"]
+KNOWN_SPECIFIERS = ["Range", "Params", "EditorOnly", "AssetType", "HideEnumValues", "OnChanged"]
 
 SIMPLE_PROPERTY = """static {PROPERTY_TYPE} {VAR} = {PROPERTY_TYPE}("{PROPERTY_NAME}", {OFFSET}{INITIALIZER});"""
 
@@ -507,7 +507,7 @@ def generate_property_type(full_typename: str, prop_name: str, class_or_struct_t
     raise HeaderToolError(f"{context}: property type '{full_typename}' is not supported")
 
 
-def _apply_specifiers(generated: GeneratedProperty, type_name: str, specifiers: dict, context: str) -> list[str]:
+def _apply_specifiers(generated: GeneratedProperty, type_name: str, owner_name: str, specifiers: dict, context: str) -> list[str]:
     statements = []
     if "Range" in specifiers:
         low, high = parse_range(specifiers["Range"], context)
@@ -544,6 +544,11 @@ def _apply_specifiers(generated: GeneratedProperty, type_name: str, specifiers: 
             if name not in known:
                 raise HeaderToolError(f"{context}: {type_name} has no value '{name}' to hide")
         statements.append(f"{generated.Var}.SetHiddenEnumValues({{ {', '.join(cpp_string(name) for name in names)} }});")
+    if "OnChanged" in specifiers:
+        method = specifiers["OnChanged"]
+        if not method or not re.fullmatch(r'[A-Za-z_]\w*', method):
+            raise HeaderToolError(f"{context}: OnChanged must name a method taking no arguments, as in OnChanged = Rebuild")
+        statements.append(f"{generated.Var}.Changed([](void* InObject) {{ static_cast<{owner_name}*>(InObject)->{method}(); }});")
     return statements
 
 
@@ -565,7 +570,7 @@ def generate_properties_registration_code(typename: str, body: str) -> str:
                 raise HeaderToolError(f"{context}: Params only applies to Delegate properties")
             delegate_params = parse_name_list(specifiers["Params"], context)
         generated = generate_property_type(type_name, prop_name, typename, context=context, delegate_params=delegate_params)
-        lines = [generated.Code] + _apply_specifiers(generated, type_name, specifiers, context)
+        lines = [generated.Code] + _apply_specifiers(generated, type_name, typename, specifiers, context)
         if comment:
             lines.append(f"{generated.Var}.SetComment({cpp_string(comment)});")
         create_properties_list.append("\n".join(lines))

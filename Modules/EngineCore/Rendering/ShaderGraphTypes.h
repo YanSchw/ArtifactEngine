@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "ShaderDataType.h"
 #include "ShaderGraphTypes.gen.h"
 
 ARTIFACT_ENUM();
@@ -10,6 +11,21 @@ enum class ShaderValueType : uint32_t {
     Vec4,
     Texture2D,
     Color
+};
+
+ARTIFACT_ENUM();
+enum class ShaderGraphFlag : uint8_t {
+    StaticSurface = 0,
+    SkeletalSurface
+};
+
+class ShaderGraphFlags {
+public:
+    static bool Parse(const String& InText, ShaderGraphFlag& OutFlag);
+    static String GetName(ShaderGraphFlag InFlag);
+    static String GetDisplayName(ShaderGraphFlag InFlag);
+    static String GetDefine(ShaderGraphFlag InFlag);
+    static Array<ShaderDataType> GetVertexLayout(ShaderGraphFlag InFlag);
 };
 
 struct ShaderGraphProperty {

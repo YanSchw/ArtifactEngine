@@ -7,7 +7,11 @@
 #include "Assets/Material.h"
 
 String MeshDetailsCustomization::GetSlotLabel(const Mesh& InMesh, int32_t InSlot) {
-    const String& name = InMesh.GetSubMeshes()[InSlot].Name;
+    return GetSlotLabel(InMesh.GetSubMeshes(), InSlot);
+}
+
+String MeshDetailsCustomization::GetSlotLabel(const Array<SubMesh>& InSubMeshes, int32_t InSlot) {
+    const String& name = InSubMeshes[InSlot].Name;
     return name.empty() ? "Slot " + std::to_string(InSlot) : name;
 }
 

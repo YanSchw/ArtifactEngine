@@ -13,6 +13,7 @@ class PointLightNode;
 class AudioSourceNode;
 class AudioListenerNode;
 class Node3D;
+class SkeletonNode;
 struct EditorGizmoSettings;
 
 /** Decides what the editor overlays on a viewport. */
@@ -35,7 +36,8 @@ private:
     void DrawPointLight(World* InWorld, PointLightNode* InLight, float InMarkerScale, bool InSelected) const;
     void DrawAudioSource(World* InWorld, AudioSourceNode* InSource, float InMarkerScale, bool InSelected) const;
     void DrawAudioListener(World* InWorld, AudioListenerNode* InListener, float InMarkerScale) const;
-    void DrawMarker(World* InWorld, const Vec3& InCenter, float InSize, const Vec4& InColor) const;
+    void DrawMarker(World* InWorld, const Vec3& InCenter, float InSize, const Vec4& InColor, bool InInFront = false) const;
+    void DrawSkeleton(World* InWorld, SkeletonNode* InSkeleton, CameraNode* InViewCamera, MajorTab* InMajorTab) const;
     void CollectNode(World* InWorld, Node3D* InNode, CameraNode* InViewCamera, bool InSelected,
                      const EditorGizmoSettings& InSettings, Array<GizmoDraw>& OutGizmos) const;
 

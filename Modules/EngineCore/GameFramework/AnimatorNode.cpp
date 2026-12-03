@@ -3,6 +3,9 @@
 #include "Animation/AnimationStateMachine.h"
 #include "Assets/Animation.h"
 #include "Assets/AnimationGraph.h"
+#include "Assets/Skeleton.h"
+#include "GameFramework/Node3D.h"
+#include "GameFramework/SkeletonNode.h"
 #include "Core/Log.h"
 #include <algorithm>
 #include <cmath>
@@ -47,10 +50,15 @@ void AnimatorNode::WorldUpdate(float InDeltaTime) {
     }
 
     const float delta = InDeltaTime * m_Speed;
+    const float currentFrom = m_Current.Time;
     Advance(m_Current, delta, !m_HasFrozenPose);
+    m_RootMotionDelta = RootMotionSince(m_Current, currentFrom);
     if (IsBlending()) {
+        const float nextFrom = m_Next.Time;
         Advance(m_Next, delta, true);
         m_BlendElapsed += delta;
+        const float alpha = std::clamp(m_BlendElapsed / m_BlendDuration, 0.0f, 1.0f);
+        m_RootMotionDelta = glm::mix(m_RootMotionDelta, RootMotionSince(m_Next, nextFrom), alpha);
         if (m_BlendElapsed >= m_BlendDuration) {
             FinishBlend();
         }
@@ -61,7 +69,58 @@ void AnimatorNode::WorldUpdate(float InDeltaTime) {
 
     if (m_Playing) {
         ApplyPose(*target);
+        ApplyRootMotion(*target);
     }
+}
+
+Vec3 AnimatorNode::RootMotionSince(const AnimatorPlayback& InPlayback, float InFromTime) const {
+    Animation* clip = InPlayback.Clip.Get();
+    if (!clip || !clip->ConsumesRootMotion() || InFromTime == InPlayback.Time) {
+        return Vec3(0.0f);
+    }
+    const Vec3 moved = clip->SampleRootMotion(clip->FrameAtTime(InPlayback.Time)) - clip->SampleRootMotion(clip->FrameAtTime(InFromTime));
+    const float duration = clip->GetDuration();
+    if (!clip->IsLooping() || duration <= 0.0f) {
+        return moved;
+    }
+    const float loops = std::floor(InPlayback.Time / duration) - std::floor(InFromTime / duration);
+    return moved + clip->SampleRootMotion((float)clip->GetFrameCount()) * loops;
+}
+
+void AnimatorNode::ApplyRootMotion(Node& InTarget) {
+    Node3D* target = Cast<Node3D>(&InTarget);
+    Animation* clip = m_Current.Clip.Get();
+    if (!m_ApplyRootMotion || !target || !clip || m_RootMotionDelta == Vec3(0.0f)) {
+        return;
+    }
+    Node3D* animated = Cast<Node3D>(&GetAnimatedRoot(InTarget, *clip));
+    const Mat3 toWorld = Mat3((animated ? animated : target)->GetTransformMatrix());
+    target->SetPosition(target->GetPosition() + toWorld * m_RootMotionDelta);
+}
+
+static SkeletonNode* FindSkeletonNode(Node& InRoot, const Skeleton& InSkeleton) {
+    if (SkeletonNode* skeleton = Cast<SkeletonNode>(&InRoot); skeleton && skeleton->GetSkeleton() == &InSkeleton) {
+        return skeleton;
+    }
+    for (uint32_t i = 0; i < InRoot.GetChildCount(); i++) {
+        if (SkeletonNode* found = FindSkeletonNode(*InRoot.GetChild(i), InSkeleton)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+Node& AnimatorNode::GetAnimatedRoot(Node& InTarget, const Animation& InClip) {
+    const Skeleton* skeleton = InClip.GetSkeleton();
+    if (!skeleton) {
+        return InTarget;
+    }
+    SkeletonNode* cached = m_SkeletonNode.Get();
+    if (!cached || cached->GetSkeleton() != skeleton || (cached != &InTarget && !cached->IsChildOf(&InTarget))) {
+        cached = FindSkeletonNode(InTarget, *skeleton);
+        m_SkeletonNode = cached;
+    }
+    return cached ? *cached : InTarget;
 }
 
 void AnimatorNode::Play() {
@@ -245,9 +304,9 @@ void AnimatorNode::Advance(AnimatorPlayback& OutPlayback, float InDeltaTime, boo
     }
 }
 
-void AnimatorNode::SamplePlayback(const AnimatorPlayback& InPlayback, Node& InTarget, AnimationPose& OutPose) const {
+void AnimatorNode::SamplePlayback(const AnimatorPlayback& InPlayback, Node& InTarget, AnimationPose& OutPose) {
     if (Animation* clip = InPlayback.Clip.Get()) {
-        clip->Sample(InTarget, clip->FrameAtTime(InPlayback.Time), OutPose);
+        clip->Sample(GetAnimatedRoot(InTarget, *clip), clip->FrameAtTime(InPlayback.Time), OutPose);
     }
 }
 

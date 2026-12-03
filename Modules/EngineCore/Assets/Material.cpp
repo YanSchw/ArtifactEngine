@@ -49,9 +49,9 @@ Material* Material::GetParentMaterial() const {
     return base == this ? nullptr : base;
 }
 
-Shader* Material::GetShader() const {
+Shader* Material::GetShader(ShaderGraphFlag InFlag) const {
     ShaderGraph* base = GetBaseGraph();
-    return base ? base->GetCompiledShader() : nullptr;
+    return base ? base->GetCompiledShader(InFlag) : nullptr;
 }
 
 const Array<ShaderGraphProperty>& Material::GetInputs() const {
@@ -75,11 +75,11 @@ Array<MaterialTextureBinding> Material::GetTextureBindings() const {
     return bindings;
 }
 
-bool Material::IsReadyToRender() {
+bool Material::IsReadyToRender(ShaderGraphFlag InFlag) {
     if (!IsResident()) {
         AssetManager::Get().LoadAsset(this);
     }
-    if (!GetShader()) {
+    if (!GetShader(InFlag)) {
         return false;
     }
     for (const MaterialTextureBinding& binding : GetTextureBindings()) {
