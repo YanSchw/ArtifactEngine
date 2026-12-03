@@ -101,7 +101,7 @@ def cmd_prebuild(args):
     args.skip_ide_project = True
     try:
         remove_stale_prebuilds()
-        for args.configuration, args.packaged in itertools.product(args.configurations, [packaging == "Packaged" for packaging in args.packagings]):
+        for args.configuration, args.packaged in args.variant or itertools.product(args.configurations, [packaging == "Packaged" for packaging in args.packagings]):
             stale_modules = _generate(args)
             with Job(f"Prebuilding {get_variant_name(args)} ({len(stale_modules)} modules)", dump_on_error=False) as job:
                 if stale_modules:
@@ -320,6 +320,10 @@ def main():
     prebuild_parser.add_argument("--simulator", action="store_true", default=False, help="iOS: prebuild for the iOS Simulator instead of a device")
     prebuild_parser.add_argument("--configuration", dest="configurations", nargs="+", choices=["Debug", "Dev", "Dist"], default=["Debug", "Dev", "Dist"], help="Configurations to prebuild (defaults to all of them)")
     prebuild_parser.add_argument("--packaging", dest="packagings", nargs="+", choices=["NonPackaged", "Packaged"], default=["NonPackaged", "Packaged"], help="Packaging variants to prebuild (defaults to both)")
+    prebuild_variant = prebuild_parser.add_mutually_exclusive_group()
+    prebuild_variant.add_argument("--debug", dest="variant", action="store_const", const=[("Debug", False)], help="Only prebuild Debug, non-packaged")
+    prebuild_variant.add_argument("--dev", dest="variant", action="store_const", const=[("Dev", False)], help="Only prebuild Dev, non-packaged")
+    prebuild_variant.add_argument("--package", dest="variant", action="store_const", const=[("Dist", True)], help="Only prebuild Dist, packaged")
     prebuild_parser.set_defaults(func=cmd_prebuild)
 
     clean_parser = subparsers.add_parser("clean", help="Remove Build/ and Binaries/, keeping the prebuilt engine modules")
