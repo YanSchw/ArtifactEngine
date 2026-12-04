@@ -27,6 +27,8 @@ public:
     static String GetProjectDir();
     static String GetConfigDir();
     static String GetUserConfigDir();
+    /** <user config directory>/<ProjectName>/Saves */
+    static String GetSaveDir();
     static String GetContentDir(const String& InKey);
     static String ResolveContentPath(const String& InRelativePath);
     /** The content path ResolveContentPath turns back into this file, empty outside every mount. */

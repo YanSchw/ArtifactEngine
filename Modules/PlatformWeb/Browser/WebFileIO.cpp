@@ -130,3 +130,14 @@ Array<String> FileIO::ListFilesInDirectory(const String& InDirectoryPath, bool I
 
     return files;
 }
+
+bool FileIO::WriteFileAtomically(const String& InFilePath, const void* InData, uint64_t InSize) {
+    const String temp = InFilePath + ".tmp";
+    std::error_code error;
+    if (!WriteBytesToFile(temp, InData, InSize)) {
+        std::filesystem::remove(temp, error);
+        return false;
+    }
+    std::filesystem::rename(temp, InFilePath, error);
+    return !error;
+}

@@ -1,7 +1,16 @@
 #include "Platform/FileIO.h"
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <vector>
-#include <cstring>
+
+#if defined(_WIN32)
+    #include <io.h>
+#else
+    #include <fcntl.h>
+    #include <unistd.h>
+#endif
 
 String FileIO::ReadFileToString(const String& InFilePath) {
     std::ifstream file(InFilePath, std::ios::in | std::ios::binary);
@@ -175,4 +184,54 @@ Array<String> FileIO::ListFilesInDirectory(const String& InDirectoryPath, bool I
     }
 
     return files;
+}
+
+static bool WriteAndFlushToDisk(const std::filesystem::path& InPath, const void* InData, uint64_t InSize) {
+#if defined(_WIN32)
+    FILE* file = _wfopen(InPath.c_str(), L"wb");
+#else
+    FILE* file = std::fopen(InPath.c_str(), "wb");
+#endif
+    if (!file) {
+        return false;
+    }
+    bool written = std::fwrite(InData, 1, (size_t)InSize, file) == InSize;
+    written = std::fflush(file) == 0 && written;
+#if defined(_WIN32)
+    written = _commit(_fileno(file)) == 0 && written;
+#else
+    written = fsync(fileno(file)) == 0 && written;
+#endif
+    return std::fclose(file) == 0 && written;
+}
+
+static void SyncDirectory(const std::filesystem::path& InDirectory) {
+#if !defined(_WIN32)
+    const int directory = open(InDirectory.c_str(), O_RDONLY);
+    if (directory >= 0) {
+        fsync(directory);
+        close(directory);
+    }
+#else
+    (void)InDirectory;
+#endif
+}
+
+bool FileIO::WriteFileAtomically(const String& InFilePath, const void* InData, uint64_t InSize) {
+    const std::filesystem::path path(InFilePath);
+    std::filesystem::path temp = path;
+    temp += ".tmp";
+    std::error_code error;
+
+    if (!WriteAndFlushToDisk(temp, InData, InSize) || ReadFileToString(temp.string()) != String((const char*)InData, (size_t)InSize)) {
+        std::filesystem::remove(temp, error);
+        return false;
+    }
+    std::filesystem::rename(temp, path, error);
+    if (error) {
+        std::filesystem::remove(temp, error);
+        return false;
+    }
+    SyncDirectory(path.has_parent_path() ? path.parent_path() : std::filesystem::current_path());
+    return true;
 }

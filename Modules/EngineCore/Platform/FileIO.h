@@ -12,6 +12,7 @@ public:
     static bool WriteStringToFile(const String& InFilePath, const String& InData);
     static bool WriteBytesToFile(const String& InFilePath, const ByteString& InData);
     static bool WriteBytesToFile(const String& InFilePath, const void* InData, uint64_t InSize);
+    static bool WriteFileAtomically(const String& InFilePath, const void* InData, uint64_t InSize);
 
     static uint64_t GetFileSize(const String& InFilePath);
     static bool FileExists(const String& InFilePath);

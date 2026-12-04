@@ -107,17 +107,25 @@ String EngineConfig::GetConfigDir() {
     return (std::filesystem::path(GetProjectDir()) / "Config").string();
 }
 
-String EngineConfig::GetUserConfigDir() {
-    if (!IsPackagedBuild()) {
-        return (std::filesystem::path(GetProjectDir()) / "Saved" / "Config").string();
-    }
+static String GetProjectFolderName() {
     const ConfigVar* projectNameVar = s_ConfigVars.Find("ProjectName");
     String projectName = projectNameVar ? projectNameVar->As<String>("") : String();
     if (projectName.empty() || projectName == "." || projectName == ".." || projectName.find_first_of("/\\:*?\"<>|") != String::npos) {
         AE_WARN("ProjectName '{0}' is not a valid file name; using 'Artifact'", projectName);
         projectName = "Artifact";
     }
-    return (std::filesystem::path(Platform::GetUserConfigDirectory()) / projectName / "Config").string();
+    return projectName;
+}
+
+String EngineConfig::GetUserConfigDir() {
+    if (!IsPackagedBuild()) {
+        return (std::filesystem::path(GetProjectDir()) / "Saved" / "Config").string();
+    }
+    return (std::filesystem::path(Platform::GetUserConfigDirectory()) / GetProjectFolderName() / "Config").string();
+}
+
+String EngineConfig::GetSaveDir() {
+    return (std::filesystem::path(Platform::GetUserConfigDirectory()) / GetProjectFolderName() / "Saves").string();
 }
 
 void EngineConfig::ResolvePaths() {
