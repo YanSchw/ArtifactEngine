@@ -118,7 +118,6 @@ def cmd_clean(args):
 
 def cmd_run(args):
     args.target = get_current_platform().name
-    args.configuration = "Dev"  # Always run the Dev configuration for better debugging experience
     cmd_build(args)  # Ensure the engine is built before running
     project_path = os.getcwd()
     binary = f"{project_path}/Binaries/Artifact"
@@ -330,6 +329,7 @@ def main():
     clean_parser.set_defaults(func=cmd_clean)
 
     run_parser = subparsers.add_parser("run", help="Run the engine")
+    run_parser.add_argument("--configuration", choices=["Debug", "Dev", "Dist"], default="Dev", help="Select Build configuration")
     run_parser.add_argument("--clean", action="store_true", default=False, help="Clean build artifacts before running")
     run_parser.add_argument("--args", dest="engine_args", nargs=argparse.REMAINDER, default=[], metavar="ARG", help="Pass everything after --args to the engine, e.g. --args EngineClass=GameEngine CapFPS=30 (must come last)")
     run_parser.set_defaults(func=cmd_run)

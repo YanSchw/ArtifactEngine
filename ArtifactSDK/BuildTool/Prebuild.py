@@ -4,6 +4,7 @@ import shutil
 from functools import cache
 
 from BuildTool.Module import expand_indirect_module_dependencies
+from BuildTool.Target import COMPILE_FLAGS
 from SDK.Paths import get_engine_path, get_sdk_path
 from SDK.Platforms import PlatformType, get_platform
 
@@ -42,6 +43,7 @@ def _prebuilt_dir() -> str:
 def get_module_hash(module_dir: str) -> str:
     module_dirs = _module_dirs(os.path.dirname(module_dir))
     digest = hashlib.sha1(_hash_files(f"{get_sdk_path()}/HeaderTool", (".py",)).encode())
+    digest.update(repr(sorted(COMPILE_FLAGS.items())).encode())
     for name in sorted(expand_indirect_module_dependencies(module_dirs, [os.path.basename(module_dir)]) & module_dirs.keys()):
         digest.update(_hash_files(module_dirs[name], SOURCE_SUFFIXES).encode())
     return digest.hexdigest()[:16]

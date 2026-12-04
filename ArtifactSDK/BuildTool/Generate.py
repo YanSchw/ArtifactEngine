@@ -4,7 +4,7 @@ import json
 from SDK.Version import VERSION_MAJOR, VERSION_MINOR, get_patch_version
 from SDK.Platforms import PlatformType, get_platform, get_cpp_platform_macro
 from SDK.Paths import get_engine_path
-from BuildTool.Target import TargetType, get_cpp_target_macro
+from BuildTool.Target import TargetType, get_compile_flags, get_cpp_target_macro
 from BuildTool.Module import ArtifactModule, expand_indirect_module_dependencies
 from BuildTool.Prebuild import get_prebuilt_library
 from SDK.Util import smart_open
@@ -127,17 +127,17 @@ def generate_cmake(project_path: str, args) -> list[str]:
     if is_packaged:
         global_definitions.append("AE_PACKAGED")
     
-    # Dist swaps flags for optimized ones.
-    # MSVC keeps /MDd
-    dist_flags = """if (MSVC)
-    set(AE_DIST_FLAGS "/MDd /O2 /Ob2")
-else()
-    set(AE_DIST_FLAGS "-O3")
-endif()
-foreach(lang C CXX OBJC OBJCXX)
-    set(CMAKE_${lang}_FLAGS_DEBUG "${AE_DIST_FLAGS}")
-endforeach()
-""" if target_configuration == "Dist" else ""
+    compile_flags = get_compile_flags(target_configuration)
+    configuration_flags = (
+        "if (MSVC)\n"
+        f'    set(AE_CONFIGURATION_FLAGS "{compile_flags["MSVC"]}")\n'
+        "else()\n"
+        f'    set(AE_CONFIGURATION_FLAGS "{compile_flags["Clang"]}")\n'
+        "endif()\n"
+        "foreach(lang C CXX OBJC OBJCXX)\n"
+        '    set(CMAKE_${lang}_FLAGS_DEBUG "${AE_CONFIGURATION_FLAGS}")\n'
+        "endforeach()\n"
+    )
 
     __LinkModules = """#include <vector>
 #include <string>
@@ -168,7 +168,7 @@ if (MSVC)
 endif()
 
 add_compile_definitions({" ".join(global_definitions)})
-{dist_flags}
+{configuration_flags}
 {get_emscripten_setup(project_path, target_configuration, is_packaged) if get_platform(target_platform) == PlatformType.Web else ""}{get_ios_setup() if get_platform(target_platform) in (PlatformType.iOS, PlatformType.MacOS) else ""}
 add_executable(Artifact {project_path}/Build/Intermediate/Modules/__LinkModules.gen.cpp)
 
