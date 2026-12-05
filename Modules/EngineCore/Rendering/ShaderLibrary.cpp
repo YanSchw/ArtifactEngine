@@ -1,5 +1,6 @@
 #include "ShaderLibrary.h"
 
+#include "Common/Hash.h"
 #include "Core/EngineConfig.h"
 #include "Platform/FileIO.h"
 #include "Rendering/Pipeline.h"
@@ -16,6 +17,7 @@
 static constexpr const char* s_ShaderExtension = ".glsl";
 static constexpr uint32_t s_HeaderChunk = 0;
 static constexpr uint32_t s_FirstEntryChunk = 1;
+static constexpr uint64_t s_CacheVersion = 1;
 
 static Map<String, SharedObjectPtr<Shader>> s_Shaders;
 static Map<String, String> s_RegisteredSources;
@@ -45,6 +47,48 @@ static bool PreprocessKey(const String& InKey, ShaderSource& OutSource, String& 
     return s_RegisteredSources.ContainsKey(InKey)
         ? ShaderSource::PreprocessSource(InKey, s_RegisteredSources[InKey], OutSource, OutError)
         : ShaderSource::Preprocess(InKey, OutSource, OutError);
+}
+
+static String GetCachePath(const ShaderSource& InSource, ShaderAPI InAPI) {
+    uint64_t hash = Hash::Fnv1a64(&s_CacheVersion, sizeof(s_CacheVersion));
+    const uint32_t api = (uint32_t)InAPI;
+    hash = Hash::Fnv1a64(&api, sizeof(api), hash);
+    for (const ShaderStageSource& stage : InSource.GetStages()) {
+        const uint32_t kind = (uint32_t)stage.Stage;
+        hash = Hash::Fnv1a64(&kind, sizeof(kind), hash);
+        hash = Hash::Fnv1a64(stage.Source.data(), stage.Source.size(), hash);
+    }
+    return std::format("{0}/Saved/ShaderCache/{1:016x}.shader", EngineConfig::GetProjectDir(), hash);
+}
+
+static bool LoadCachedShader(const String& InPath, const ShaderSource& InSource, CompiledShader& OutCompiled) {
+    SharedObjectPtr<ChunkedBinary> binary = ChunkedBinary::LoadFromFile(InPath);
+    if (!binary || !binary->HasChunk(0)) {
+        return false;
+    }
+    ChunkReader reader = binary->GetChunk(0);
+    CompiledShader cached;
+    if (!cached.Deserialize(reader) || !cached.IsValid()) {
+        return false;
+    }
+    cached.RenderState = InSource.GetRenderState();
+    OutCompiled = cached;
+    return true;
+}
+
+static void SaveCachedShader(const String& InPath, const CompiledShader& InCompiled) {
+    ChunkWriter writer;
+    InCompiled.Serialize(writer);
+    ChunkedBinary binary;
+    binary.AddChunk(0, writer);
+
+    std::error_code error;
+    const std::filesystem::path path(InPath);
+    std::filesystem::create_directories(path.parent_path(), error);
+    const String temp = InPath + ".tmp";
+    if (binary.SaveToFile(temp)) {
+        std::filesystem::rename(temp, path, error);
+    }
 }
 
 void ShaderLibrary::Initialize() {
@@ -224,7 +268,15 @@ bool ShaderLibrary::CompileForKey(const String& InKey, ShaderAPI InAPI, Compiled
         return false;
     }
 
-    return compiler->Compile(source, OutCompiled, OutError);
+    const String cachePath = GetCachePath(source, InAPI);
+    if (LoadCachedShader(cachePath, source, OutCompiled)) {
+        return true;
+    }
+    if (!compiler->Compile(source, OutCompiled, OutError)) {
+        return false;
+    }
+    SaveCachedShader(cachePath, OutCompiled);
+    return true;
 }
 
 Array<String> ShaderLibrary::DiscoverCookableShaderKeys() {
