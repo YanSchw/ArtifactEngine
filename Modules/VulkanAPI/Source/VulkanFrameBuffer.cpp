@@ -2,8 +2,6 @@
 #include "VulkanImage.h"
 #include "Helpers.h"
 
-#include <cstring>
-
 // Sample counts an attachment of this format can be rendered with, as a VkSampleCountFlags mask.
 static VkSampleCountFlags GetSupportedSampleCounts(const VulkanAPI& InVulkanAPI, ImageFormat InFormat, VkImageUsageFlags InUsage) {
     VkImageFormatProperties properties;
@@ -165,106 +163,6 @@ void VulkanFrameBuffer::TransitionToShaderReadLayout(VkCommandBuffer InCmdBuffer
         TransitionAttachment(InCmdBuffer, m_Desc.DepthAttachment,
             VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, GetShaderReadLayout(m_Desc.DepthAttachment), VK_IMAGE_ASPECT_DEPTH_BIT);
     }
-}
-
-uint32_t VulkanFrameBuffer::ReadPixelUint(int32_t InAttachment, uint32_t InX, uint32_t InY) const {
-    if (InAttachment < 0 || InAttachment >= m_Desc.ColorAttachments.Size()) {
-        return 0;
-    }
-    if (InX >= m_Desc.Width || InY >= m_Desc.Height) {
-        return 0;
-    }
-    VulkanImage* image = m_Desc.ColorAttachments[InAttachment]->GetDesc().ImagePtr->As<VulkanImage>();
-    if (!image) {
-        return 0;
-    }
-
-    VkDevice device = m_VulkanAPI->GetDevice();
-
-    VkBufferCreateInfo bufferInfo{};
-    bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-    bufferInfo.size = sizeof(uint32_t);
-    bufferInfo.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-    bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-
-    VkBuffer staging = VK_NULL_HANDLE;
-    if (vkCreateBuffer(device, &bufferInfo, nullptr, &staging) != VK_SUCCESS) {
-        return 0;
-    }
-
-    VkMemoryRequirements requirements;
-    vkGetBufferMemoryRequirements(device, staging, &requirements);
-
-    VkMemoryAllocateInfo allocInfo{};
-    allocInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-    allocInfo.allocationSize = requirements.size;
-    allocInfo.memoryTypeIndex = m_VulkanAPI->FindMemoryType(requirements.memoryTypeBits,
-        VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-
-    VkDeviceMemory stagingMemory = VK_NULL_HANDLE;
-    if (vkAllocateMemory(device, &allocInfo, nullptr, &stagingMemory) != VK_SUCCESS) {
-        vkDestroyBuffer(device, staging, nullptr);
-        return 0;
-    }
-    vkBindBufferMemory(device, staging, stagingMemory, 0);
-
-    VkCommandBufferAllocateInfo cmdAllocInfo{};
-    cmdAllocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-    cmdAllocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    cmdAllocInfo.commandPool = m_VulkanAPI->GetCommandPool();
-    cmdAllocInfo.commandBufferCount = 1;
-
-    VkCommandBuffer cmd = VK_NULL_HANDLE;
-    vkAllocateCommandBuffers(device, &cmdAllocInfo, &cmd);
-
-    VkCommandBufferBeginInfo beginInfo{};
-    beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-    beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    vkBeginCommandBuffer(cmd, &beginInfo);
-
-    // Every pass ends by handing its attachments over for sampling, so that is the layout the
-    // last submitted frame left this one in; borrow it for the copy and hand it back unchanged.
-    const VkImageLayout restingLayout = image->GetShaderReadLayout();
-    VulkanHelpers::TransitionImage(cmd, image->GetVkImage(),
-        restingLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-        VK_IMAGE_ASPECT_COLOR_BIT);
-
-    VkBufferImageCopy region{};
-    region.bufferOffset = 0;
-    region.bufferRowLength = 1;
-    region.bufferImageHeight = 1;
-    region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-    region.imageSubresource.mipLevel = 0;
-    region.imageSubresource.baseArrayLayer = 0;
-    region.imageSubresource.layerCount = 1;
-    region.imageOffset = { (int32_t)InX, (int32_t)InY, 0 };
-    region.imageExtent = { 1, 1, 1 };
-    vkCmdCopyImageToBuffer(cmd, image->GetVkImage(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, staging, 1, &region);
-
-    VulkanHelpers::TransitionImage(cmd, image->GetVkImage(),
-        VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, restingLayout,
-        VK_IMAGE_ASPECT_COLOR_BIT);
-
-    vkEndCommandBuffer(cmd);
-
-    VkSubmitInfo submitInfo{};
-    submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    submitInfo.commandBufferCount = 1;
-    submitInfo.pCommandBuffers = &cmd;
-    vkQueueSubmit(m_VulkanAPI->GetGraphicsQueue(), 1, &submitInfo, VK_NULL_HANDLE);
-    vkQueueWaitIdle(m_VulkanAPI->GetGraphicsQueue());
-    vkFreeCommandBuffers(device, m_VulkanAPI->GetCommandPool(), 1, &cmd);
-
-    uint32_t value = 0;
-    void* mapped = nullptr;
-    if (vkMapMemory(device, stagingMemory, 0, sizeof(uint32_t), 0, &mapped) == VK_SUCCESS) {
-        memcpy(&value, mapped, sizeof(uint32_t));
-        vkUnmapMemory(device, stagingMemory);
-    }
-
-    vkDestroyBuffer(device, staging, nullptr);
-    vkFreeMemory(device, stagingMemory, nullptr);
-    return value;
 }
 
 VkRenderingAttachmentInfo VulkanFrameBuffer::GetDepthAttachmentInfo() const {

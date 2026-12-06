@@ -141,19 +141,3 @@ void WebGLFrameBuffer::EndPass() {
     SetDrawBuffers(-1);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
-
-uint32_t WebGLFrameBuffer::ReadPixelUint(int32_t InAttachment, uint32_t InX, uint32_t InY) const {
-    if (InAttachment < 0 || InAttachment >= m_Desc.ColorAttachments.Size()) {
-        return 0;
-    }
-    if (InX >= m_Desc.Width || InY >= m_Desc.Height) {
-        return 0;
-    }
-
-    uint32_t value = 0;
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, m_FrameBuffer);
-    glReadBuffer(GL_COLOR_ATTACHMENT0 + InAttachment);
-    glReadPixels((GLint)InX, (GLint)InY, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, &value);
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
-    return value;
-}

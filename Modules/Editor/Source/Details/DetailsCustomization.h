@@ -57,6 +57,7 @@ public:
 
 protected:
     virtual bool WantsClassCategory(const Class& InClass) const;
+    static void AddCallInEditorButtons(DetailsCategory& InCategory, const Class& InClass, Object* InObject, DetailsTab& InTab);
     virtual void BuildClassCategory(DetailsCategory& InCategory, const Class& InClass, Object* InObject, DetailsTab& InTab);
 
     static DetailsCategory& AddCategory(UINode& InParent, DetailsTab& InTab, const String& InTitle, int32_t InDepth);

@@ -10,6 +10,15 @@ void FrameBuffer::Begin() {
     RenderingAPI::GetInstance()->GetRenderQueue().Push(RenderCommandType::BeginRenderPass, CmdBeginRenderPass{ this });
 }
 
+uint32_t FrameBuffer::ReadPixelUint(int32_t InAttachment, uint32_t InX, uint32_t InY) const {
+    if (InAttachment < 0 || InAttachment >= m_Desc.ColorAttachments.Size()) {
+        return 0;
+    }
+    const Image* image = m_Desc.ColorAttachments[InAttachment]->GetDesc().ImagePtr.Get();
+    uint32_t value = 0;
+    return image && GetBytesPerPixel(image->GetDesc().Format) == sizeof(value) && image->ReadPixels(InX, InY, 1, 1, &value) ? value : 0;
+}
+
 SampleCount FrameBuffer::GetMaxSupportedSampleCount() {
     AE_ASSERT(RenderingAPI::GetInstance(), "No rendering API instance found!");
     return RenderingAPI::GetInstance()->GetMaxSupportedSampleCount();

@@ -27,6 +27,7 @@
 #include "GameFramework/UITextArea.h"
 #include "Rendering/Texture.h"
 #include "Object/Enum.h"
+#include "Object/Function.h"
 #include "Assets/AssetManager.h"
 #include "Assets/Asset.h"
 #include "GameFramework/Node.h"
@@ -959,17 +960,58 @@ float DetailsCustomization::BuildHeader(UINode& InHeader, Object* InObject, Deta
     return 32.0f;
 }
 
+static Array<const Function*> GetCallInEditorFunctions(const Class& InClass) {
+    Array<const Function*> functions;
+    for (const Function* function : Function::GetTypeFunctions(InClass.Name)) {
+        if (function->IsCallInEditor) {
+            functions.Add(function);
+        }
+    }
+    return functions;
+}
+
 void DetailsCustomization::BuildContent(UINode& InList, Object* InObject, DetailsTab& InTab) {
     Array<Class> chain;
     for (Class current = InObject->GetClass(); current != Class::None && current.Name != "Object"; current = current.GetParentClass()) {
         chain.Add(current);
     }
     for (int32_t i = chain.Size() - 1; i >= 0; i--) {
-        if (!WantsClassCategory(chain[i])) {
+        if (!WantsClassCategory(chain[i]) && GetCallInEditorFunctions(chain[i]).IsEmpty()) {
             continue;
         }
         DetailsCategory& category = AddCategory(InList, InTab, PrettyClassName(chain[i]), 0);
         BuildClassCategory(category, chain[i], InObject, InTab);
+        AddCallInEditorButtons(category, chain[i], InObject, InTab);
+    }
+}
+
+void DetailsCustomization::AddCallInEditorButtons(DetailsCategory& InCategory, const Class& InClass, Object* InObject, DetailsTab& InTab) {
+    const WeakObjectPtr<Object> weak(InObject);
+    const WeakObjectPtr<DetailsTab> tab(&InTab);
+    for (const Function* function : GetCallInEditorFunctions(InClass)) {
+        const String title = PrettyPropertyName(function->Name);
+        DetailsRow& row = AddRow(*InCategory.GetBody(), InTab, "", 0);
+        UIButton* button = row.GetValueHost()->Add<UIButton>();
+        button->Fill();
+        button->SetCaption(title);
+        EditorStyle::ApplyButtonStyle(*button);
+        button->Clicked = [weak, tab, function, title] {
+            Object* object = weak.Get();
+            if (!object) {
+                return;
+            }
+            DetailsTab* details = tab.Get();
+            if (details) {
+                details->RecordEdit(title, object);
+            }
+            FunctionFrame(*function).Invoke(object);
+            if (details) {
+                if (MajorTab* major = details->GetMajorTab()) {
+                    major->OnObjectEdited(object);
+                }
+                details->MarkDirty();
+            }
+        };
     }
 }
 

@@ -1,6 +1,5 @@
-#include "GizmoLayer.h"
+#include "EditorGizmoLayer.h"
 #include "PreviewEnvironment.h"
-#include "Tabs/MajorTab.h"
 #include "Settings/EditorSettings.h"
 #include "UI/EditorStyle.h"
 #include "Assets/AssetManager.h"
@@ -43,11 +42,11 @@ static constexpr float s_SunArrowLength = 1.6f;
 static constexpr float s_SunArrowHeadLength = 0.4f;
 static constexpr float s_SunArrowHeadRadius = 0.16f;
 
-GizmoLayer::GizmoLayer() {
+EditorGizmoLayer::EditorGizmoLayer() {
     m_CameraMesh = AssetManager::Get().GetAsset<Mesh>(UUID::FromString("b1c2d3e4-0007-4a00-9000-000000000007"));
 }
 
-float GizmoLayer::ScaleForDistance(const Vec3& InGizmoPos, CameraNode* InViewCamera) const {
+float EditorGizmoLayer::ScaleForDistance(const Vec3& InGizmoPos, CameraNode* InViewCamera) const {
     if (!InViewCamera) {
         return 1.0f;
     }
@@ -55,7 +54,7 @@ float GizmoLayer::ScaleForDistance(const Vec3& InGizmoPos, CameraNode* InViewCam
     return std::clamp(distance * s_ScreenScale, s_MinScale, s_MaxScale);
 }
 
-void GizmoLayer::DrawShapeOutline(World* InWorld, Node3D* InNode) const {
+void EditorGizmoLayer::DrawShapeOutline(World* InWorld, Node3D* InNode) const {
     bool isTrigger = false;
     InNode->GetPropertyValue("m_IsTrigger", isTrigger);
     const Vec4 color = isTrigger ? s_TriggerColor : s_ColliderColor;
@@ -83,7 +82,7 @@ void GizmoLayer::DrawShapeOutline(World* InWorld, Node3D* InNode) const {
     }
 }
 
-void GizmoLayer::DrawCharacterOutline(World* InWorld, Node3D* InNode) const {
+void EditorGizmoLayer::DrawCharacterOutline(World* InWorld, Node3D* InNode) const {
     float radius = 0.0f;
     float height = 0.0f;
     if (!InNode->GetPropertyValue("m_Radius", radius) || !InNode->GetPropertyValue("m_Height", height)) {
@@ -95,7 +94,7 @@ void GizmoLayer::DrawCharacterOutline(World* InWorld, Node3D* InNode) const {
                        InNode->GetRotation(), s_CharacterColor, s_GizmoThickness);
 }
 
-void GizmoLayer::DrawCameraFrustum(World* InWorld, CameraNode* InCamera, const Vec4& InColor) const {
+void EditorGizmoLayer::DrawCameraFrustum(World* InWorld, CameraNode* InCamera, const Vec4& InColor) const {
     const bool perspective = InCamera->GetProjectionType() == CameraNode::ProjectionType::Perspective;
     const float halfHeight = perspective
         ? std::tan(glm::radians(InCamera->GetPerspectiveVerticalFOV()) * 0.5f) * s_FrustumLength
@@ -124,7 +123,7 @@ void GizmoLayer::DrawCameraFrustum(World* InWorld, CameraNode* InCamera, const V
     }
 }
 
-void GizmoLayer::DrawSunDirection(World* InWorld, DirectionalLightNode* InLight) const {
+void EditorGizmoLayer::DrawSunDirection(World* InWorld, DirectionalLightNode* InLight) const {
     const Vec3 direction = InLight->GetDirection();
     const Vec3 origin = InLight->GetPosition();
     const Vec3 tip = origin + direction * s_SunArrowLength;
@@ -144,7 +143,7 @@ static Vec4 WithAlpha(const Vec4& InColor, float InAlpha) {
     return Vec4(Vec3(InColor), InAlpha);
 }
 
-void GizmoLayer::DrawMarker(World* InWorld, const Vec3& InCenter, float InSize, const Vec4& InColor, bool InInFront) const {
+void EditorGizmoLayer::DrawMarker(World* InWorld, const Vec3& InCenter, float InSize, const Vec4& InColor, bool InInFront) const {
     const Vec3 tips[6] = { Vec3(InSize, 0, 0), Vec3(-InSize, 0, 0), Vec3(0, InSize, 0),
                            Vec3(0, -InSize, 0), Vec3(0, 0, InSize), Vec3(0, 0, -InSize) };
     for (int32_t a = 0; a < 6; a++) {
@@ -156,7 +155,7 @@ void GizmoLayer::DrawMarker(World* InWorld, const Vec3& InCenter, float InSize, 
     }
 }
 
-void GizmoLayer::DrawPointLight(World* InWorld, PointLightNode* InLight, float InMarkerScale, bool InSelected) const {
+void EditorGizmoLayer::DrawPointLight(World* InWorld, PointLightNode* InLight, float InMarkerScale, bool InSelected) const {
     const Vec4 lightColor = WithAlpha(InLight->GetColor(), 1.0f);
     DrawMarker(InWorld, InLight->GetPosition(), s_MarkerSize * InMarkerScale, InSelected ? s_CameraSelectedColor : lightColor);
     if (InSelected) {
@@ -164,7 +163,7 @@ void GizmoLayer::DrawPointLight(World* InWorld, PointLightNode* InLight, float I
     }
 }
 
-void GizmoLayer::DrawAudioSource(World* InWorld, AudioSourceNode* InSource, float InMarkerScale, bool InSelected) const {
+void EditorGizmoLayer::DrawAudioSource(World* InWorld, AudioSourceNode* InSource, float InMarkerScale, bool InSelected) const {
     const Vec4 color = InSelected ? s_CameraSelectedColor : s_AudioColor;
     DrawMarker(InWorld, InSource->GetPosition(), s_MarkerSize * InMarkerScale, color);
     if (!InSelected || !InSource->IsSpatial()) {
@@ -175,19 +174,19 @@ void GizmoLayer::DrawAudioSource(World* InWorld, AudioSourceNode* InSource, floa
     DebugDraw::Sphere(InWorld, InSource->GetPosition(), attenuation.MaxDistance, WithAlpha(s_AudioColor, s_RangeAlpha), s_GizmoThickness);
 }
 
-void GizmoLayer::DrawAudioListener(World* InWorld, AudioListenerNode* InListener, float InMarkerScale) const {
+void EditorGizmoLayer::DrawAudioListener(World* InWorld, AudioListenerNode* InListener, float InMarkerScale) const {
     const float size = s_MarkerSize * InMarkerScale;
     const Vec3 position = InListener->GetPosition();
     DrawMarker(InWorld, position, size, s_ListenerColor);
     DebugDraw::Line(InWorld, position, position + InListener->GetForwardVector() * size * 3.0f, s_ListenerColor, s_GizmoThickness);
 }
 
-void GizmoLayer::DrawSkeleton(World* InWorld, SkeletonNode* InSkeleton, CameraNode* InViewCamera, MajorTab* InMajorTab) const {
-    bool selected = InMajorTab && InMajorTab->IsSelected(InSkeleton);
+void EditorGizmoLayer::DrawSkeleton(World* InWorld, SkeletonNode* InSkeleton, const GizmoContext& InContext) const {
+    bool selected = InContext.IsSelected(InSkeleton);
     for (int32_t i = 0; i < InSkeleton->GetBoneCount() && !selected; i++) {
-        selected = InMajorTab && InMajorTab->IsSelected(InSkeleton->GetBone(i));
+        selected = InContext.IsSelected(InSkeleton->GetBone(i));
     }
-    if (!selected && (!InMajorTab || InMajorTab->GetAssetRootNode() != InSkeleton)) {
+    if (!selected && InContext.AssetRoot != InSkeleton) {
         return;
     }
 
@@ -197,9 +196,9 @@ void GizmoLayer::DrawSkeleton(World* InWorld, SkeletonNode* InSkeleton, CameraNo
             continue;
         }
         const Vec3 position = bone->GetPosition();
-        const Vec4 color = InMajorTab && InMajorTab->IsSelected(bone) ? s_CameraSelectedColor : s_BoneColor;
+        const Vec4 color = InContext.IsSelected(bone) ? s_CameraSelectedColor : s_BoneColor;
         const Vec4 inFrontColor = Vec4(Vec3(color), color.a * s_BoneInFrontOpacity);
-        const float markerSize = s_MarkerSize * 0.3f * ScaleForDistance(position, InViewCamera);
+        const float markerSize = s_MarkerSize * 0.3f * ScaleForDistance(position, InContext.ViewCamera);
         DrawMarker(InWorld, position, markerSize, color);
         DrawMarker(InWorld, position, markerSize, inFrontColor, true);
         if (SkeletonBoneNode* parent = Cast<SkeletonBoneNode>(bone->GetParent())) {
@@ -209,7 +208,7 @@ void GizmoLayer::DrawSkeleton(World* InWorld, SkeletonNode* InSkeleton, CameraNo
     }
 }
 
-void GizmoLayer::CollectNode(World* InWorld, Node3D* InNode, CameraNode* InViewCamera, bool InSelected,
+void EditorGizmoLayer::CollectNode(World* InWorld, Node3D* InNode, CameraNode* InViewCamera, bool InSelected,
                              const EditorGizmoSettings& InSettings, Array<GizmoDraw>& OutGizmos) const {
     const Class nodeClass = InNode->GetClass();
 
@@ -268,20 +267,17 @@ void GizmoLayer::CollectNode(World* InWorld, Node3D* InNode, CameraNode* InViewC
     }
 }
 
-void GizmoLayer::Collect(World* InWorld, CameraNode* InViewCamera, MajorTab* InMajorTab, Array<GizmoDraw>& OutGizmos) {
+void EditorGizmoLayer::Collect(const GizmoContext& InContext, Array<GizmoDraw>& OutGizmos) {
     const EditorGizmoSettings& settings = EditorSettings::Get().Gizmos;
-    if (!InWorld || !settings.ShowGizmos) {
-        return;
-    }
-
-    for (Node* node : InWorld->GetAllNodes()) {
+    World* world = InContext.TargetWorld;
+    for (Node* node : world->GetAllNodes()) {
         Node3D* node3D = node->As<Node3D>();
         if (node3D && node3D->IsEnabled()) {
-            CollectNode(InWorld, node3D, InViewCamera, InMajorTab && InMajorTab->IsSelected(node3D), settings, OutGizmos);
+            CollectNode(world, node3D, InContext.ViewCamera, InContext.IsSelected(node3D), settings, OutGizmos);
         }
         SkeletonNode* skeleton = node->As<SkeletonNode>();
         if (skeleton && skeleton->IsEnabled() && settings.Skeletons) {
-            DrawSkeleton(InWorld, skeleton, InViewCamera, InMajorTab);
+            DrawSkeleton(world, skeleton, InContext);
         }
     }
 }

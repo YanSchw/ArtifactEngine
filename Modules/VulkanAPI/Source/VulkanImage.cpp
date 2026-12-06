@@ -1,6 +1,7 @@
 #include "VulkanImage.h"
 #include "VulkanAPI.h"
 #include "Helpers.h"
+#include <cstring>
 #include <stdexcept>
 
 Array<VulkanImage*> s_Images;
@@ -61,6 +62,68 @@ VulkanImage::VulkanImage(const ImageDesc& InImageDesc, VulkanAPI& InVulkanAPI) {
 
 VkImageLayout VulkanImage::GetShaderReadLayout() const {
     return HasUsage(ImageUsage::Storage) ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+}
+
+bool VulkanImage::ReadPixels(uint32_t InX, uint32_t InY, uint32_t InWidth, uint32_t InHeight, void* OutPixels) const {
+    if (!HasUsage(ImageUsage::TransferSrc) || IsMultisampled(m_Desc.Samples) || InWidth == 0 || InHeight == 0
+        || InX + InWidth > m_Desc.Width || InY + InHeight > m_Desc.Height) {
+        return false;
+    }
+
+    VkDevice device = m_VulkanAPI->GetDevice();
+    const VkDeviceSize size = (VkDeviceSize)InWidth * InHeight * GetBytesPerPixel(m_Desc.Format);
+
+    VkBufferCreateInfo bufferInfo{};
+    bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+    bufferInfo.size = size;
+    bufferInfo.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+    bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    VkBuffer staging = VK_NULL_HANDLE;
+    if (vkCreateBuffer(device, &bufferInfo, nullptr, &staging) != VK_SUCCESS) {
+        return false;
+    }
+
+    VkMemoryRequirements requirements;
+    vkGetBufferMemoryRequirements(device, staging, &requirements);
+    VkMemoryAllocateInfo allocInfo{};
+    allocInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+    allocInfo.allocationSize = requirements.size;
+    allocInfo.memoryTypeIndex = m_VulkanAPI->FindMemoryType(requirements.memoryTypeBits,
+        VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    VkDeviceMemory stagingMemory = VK_NULL_HANDLE;
+    if (vkAllocateMemory(device, &allocInfo, nullptr, &stagingMemory) != VK_SUCCESS) {
+        vkDestroyBuffer(device, staging, nullptr);
+        return false;
+    }
+    vkBindBufferMemory(device, staging, stagingMemory, 0);
+
+    const bool depth = IsDepthFormat(m_Desc.Format);
+    const VkImageAspectFlags copyAspect = depth ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
+    const VkImageAspectFlags layoutAspect = m_Desc.Format == ImageFormat::Depth24Stencil8
+        ? VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT : copyAspect;
+    // Every pass hands its attachments over for sampling when it ends; an unsampled depth stays an attachment.
+    const VkImageLayout restingLayout = depth && !HasUsage(ImageUsage::Sampled)
+        ? VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL : GetShaderReadLayout();
+
+    m_VulkanAPI->ExecuteImmediate([&](VkCommandBuffer InCmd) {
+        VulkanHelpers::TransitionImage(InCmd, m_Image, restingLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, layoutAspect);
+        VkBufferImageCopy region{};
+        region.imageSubresource = { copyAspect, 0, 0, 1 };
+        region.imageOffset = { (int32_t)InX, (int32_t)InY, 0 };
+        region.imageExtent = { InWidth, InHeight, 1 };
+        vkCmdCopyImageToBuffer(InCmd, m_Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, staging, 1, &region);
+        VulkanHelpers::TransitionImage(InCmd, m_Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, restingLayout, layoutAspect);
+    });
+
+    void* mapped = nullptr;
+    const bool read = vkMapMemory(device, stagingMemory, 0, size, 0, &mapped) == VK_SUCCESS;
+    if (read) {
+        memcpy(OutPixels, mapped, (size_t)size);
+        vkUnmapMemory(device, stagingMemory);
+    }
+    vkDestroyBuffer(device, staging, nullptr);
+    vkFreeMemory(device, stagingMemory, nullptr);
+    return read;
 }
 
 VulkanImage::~VulkanImage() {

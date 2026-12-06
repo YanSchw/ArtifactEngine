@@ -44,8 +44,8 @@ public:
     /** Starts a render pass on this framebuffer, which clears it. */
     void Begin();
 
-    /** Reads back one texel of an R32UI attachment. Stalls the GPU! */
-    virtual uint32_t ReadPixelUint(int32_t InAttachment, uint32_t InX, uint32_t InY) const = 0;
+    /** Reads back one 4 byte texel of a color attachment. Stalls the GPU! */
+    uint32_t ReadPixelUint(int32_t InAttachment, uint32_t InX, uint32_t InY) const;
 
     static SharedObjectPtr<FrameBuffer> Create(const FrameBufferDesc& InFrameBufferDesc);
 

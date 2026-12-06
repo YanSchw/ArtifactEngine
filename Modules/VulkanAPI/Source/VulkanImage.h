@@ -19,6 +19,8 @@ public:
      *  stay in GENERAL so compute can write them without a transition. */
     VkImageLayout GetShaderReadLayout() const;
 
+    virtual bool ReadPixels(uint32_t InX, uint32_t InY, uint32_t InWidth, uint32_t InHeight, void* OutPixels) const override;
+
     static void DestroyAll();
 
 private:

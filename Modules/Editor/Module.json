@@ -5,6 +5,9 @@
     "IncludePaths": [
         "Source"
     ],
+    "ExportIncludePaths": [
+        "Source"
+    ],
     "ImportModules": [
         "EngineCore",
         "InputSystem",

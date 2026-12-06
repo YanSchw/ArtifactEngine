@@ -40,6 +40,8 @@ enum class SampleCount : uint32_t {
 
 inline bool IsMultisampled(SampleCount InSamples) { return InSamples != SampleCount::None; }
 
+inline bool IsDepthFormat(ImageFormat InFormat) { return InFormat == ImageFormat::Depth24Stencil8 || InFormat == ImageFormat::Depth32F; }
+
 inline uint32_t GetBytesPerPixel(ImageFormat InFormat) {
     switch (InFormat) {
         case ImageFormat::None:    return 0;
@@ -91,6 +93,11 @@ public:
 
     const ImageDesc& GetDesc() const { return m_Desc; }
     bool HasUsage(ImageUsage InUsage) const { return (m_Desc.Usage & InUsage) != ImageUsage::None; }
+
+    /** Copies a region of the first mip and layer into OutPixels, tightly packed in the image's own row
+     *  order. Needs TransferSrc usage and sees only frames the GPU has finished. Stalls the GPU! */
+    virtual bool ReadPixels(uint32_t InX, uint32_t InY, uint32_t InWidth, uint32_t InHeight, void* OutPixels) const;
+    bool ReadPixels(Array<byte>& OutPixels) const;
 
     static SharedObjectPtr<Image> Create(const ImageDesc& InImageDesc);
 protected:

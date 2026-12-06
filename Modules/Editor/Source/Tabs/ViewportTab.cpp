@@ -70,7 +70,11 @@ ViewportTab::ViewportTab() {
     m_Pipeline = RenderPipeline::Create();
     m_BufferViews = m_Pipeline->GetBufferViews();
     m_SceneTexture = Object::Create<RenderTargetTexture>();
-    m_GizmoLayer = Object::Create<GizmoLayer>();
+    for (const Class& layerClass : Class::GetSubclassesOf(GizmoLayer::StaticClass())) {
+        if (layerClass != GizmoLayer::StaticClass()) {
+            m_GizmoLayers.Add(SharedObjectPtr<GizmoLayer>(Object::Create<GizmoLayer>(layerClass)));
+        }
+    }
     m_GizmoRenderer = Object::Create<GizmoRenderer>();
     m_TransformGizmo = Object::Create<TransformGizmo>();
     m_LayoutGizmo = Object::Create<UILayoutGizmo>();
@@ -439,6 +443,22 @@ float ViewportTab::CanvasPixelScale() const {
     return glm::max(DesignCanvasSize().x / glm::max(m_DesignViewport.x, 1.0f), 1e-4f);
 }
 
+void ViewportTab::CollectGizmos(Array<GizmoDraw>& OutGizmos) const {
+    GizmoContext context;
+    context.TargetWorld = GetEditedWorld();
+    context.ViewCamera = m_Camera.Get();
+    if (!context.TargetWorld || !EditorSettings::Get().Gizmos.ShowGizmos) {
+        return;
+    }
+    if (MajorTab* major = GetMajorTab()) {
+        context.Selection = major->GetSelection();
+        context.AssetRoot = major->GetAssetRootNode();
+    }
+    for (const SharedObjectPtr<GizmoLayer>& layer : m_GizmoLayers) {
+        layer->Collect(context, OutGizmos);
+    }
+}
+
 void ViewportTab::RenderScene(const UIFrameContext& InContext, const UIRectF& InRect) {
     RenderParams params;
     params.Width = (uint32_t)glm::max(InRect.Size.x, 1.0f);
@@ -449,7 +469,7 @@ void ViewportTab::RenderScene(const UIFrameContext& InContext, const UIRectF& In
 
     Array<GizmoDraw> gizmos;
     if (!IsPossessedByPlay()) {
-        m_GizmoLayer->Collect(GetEditedWorld(), m_Camera.Get(), GetMajorTab(), gizmos);
+        CollectGizmos(gizmos);
         m_Pipeline->Render(InContext.DeltaTime, params);
     } else {
         const Mat4 hostProjection = s_ViewProjection;

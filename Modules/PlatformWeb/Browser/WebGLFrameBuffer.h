@@ -15,7 +15,6 @@ public:
     /** Resolves the multisampled attachments back into the images the desc named. */
     void EndPass();
 
-    virtual uint32_t ReadPixelUint(int32_t InAttachment, uint32_t InX, uint32_t InY) const override;
 
 private:
     void CreateAttachments();

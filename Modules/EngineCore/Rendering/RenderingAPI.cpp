@@ -19,6 +19,26 @@ void RenderingAPI::WriteTimestamp(uint32_t InQuery) {
     }
 }
 
+void RenderingAPI::WhenFrameCompleted(std::function<void()> InCallback) {
+    m_FrameCallbacks.Add({ m_SubmittedFrames + 1, std::move(InCallback) });
+}
+
+void RenderingAPI::RunCompletedFrameCallbacks() {
+    Array<FrameCallback> pending;
+    Array<std::function<void()>> due;
+    for (FrameCallback& callback : m_FrameCallbacks) {
+        if (m_CompletedFrames >= callback.Frame) {
+            due.Add(std::move(callback.Callback));
+        } else {
+            pending.Add(std::move(callback));
+        }
+    }
+    m_FrameCallbacks = std::move(pending);
+    for (const std::function<void()>& callback : due) {
+        callback();
+    }
+}
+
 bool RenderingCapabilities::Supports(RenderCapability InCapabilities) const {
     auto needs = [InCapabilities](RenderCapability InCapability) {
         return (InCapabilities & InCapability) != RenderCapability::None;

@@ -15,7 +15,6 @@ struct WebGLFormat {
 };
 
 WebGLFormat GetWebGLFormat(ImageFormat InFormat);
-bool IsDepthFormat(ImageFormat InFormat);
 
 GLenum GetWebGLMinFilter(FilterMode InFilter, bool InMipmapped);
 GLenum GetWebGLMagFilter(FilterMode InFilter);

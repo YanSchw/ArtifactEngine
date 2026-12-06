@@ -51,6 +51,23 @@ void WebGLImage::GenerateMips() {
     glBindTexture(m_Target, 0);
 }
 
+bool WebGLImage::ReadPixels(uint32_t InX, uint32_t InY, uint32_t InWidth, uint32_t InHeight, void* OutPixels) const {
+    const bool readable = m_Desc.Format == ImageFormat::RGBA8 || m_Desc.Format == ImageFormat::BGRA8;
+    if (!readable || m_Target != GL_TEXTURE_2D || InX + InWidth > m_Desc.Width || InY + InHeight > m_Desc.Height) {
+        return false;
+    }
+    GLuint frameBuffer = 0;
+    glGenFramebuffers(1, &frameBuffer);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, frameBuffer);
+    glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_Texture, 0);
+    glReadBuffer(GL_COLOR_ATTACHMENT0);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels((GLint)InX, (GLint)InY, (GLsizei)InWidth, (GLsizei)InHeight, GL_RGBA, GL_UNSIGNED_BYTE, OutPixels);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glDeleteFramebuffers(1, &frameBuffer);
+    return true;
+}
+
 WebGLImageView::WebGLImageView(const ImageViewDesc& InImageViewDesc) {
     m_Desc = InImageViewDesc;
 }

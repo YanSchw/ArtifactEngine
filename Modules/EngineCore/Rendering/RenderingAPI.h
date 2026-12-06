@@ -6,6 +6,7 @@
 #include "Rendering/CompiledShader.h"
 
 #include <array>
+#include <functional>
 #include "RenderingAPI.gen.h"
 
 ARTIFACT_ENUM();
@@ -87,11 +88,22 @@ public:
     uint64_t GetSubmittedFrames() const { return m_SubmittedFrames; }
     uint64_t GetCompletedFrames() const { return m_CompletedFrames; }
 
+    /** Runs InCallback at the start of a later engine frame, once the GPU has finished everything recorded so far. */
+    void WhenFrameCompleted(std::function<void()> InCallback);
+    void RunCompletedFrameCallbacks();
+
 protected:
     RenderingCapabilities m_Capabilities;
     uint64_t m_SubmittedFrames = 0;
     uint64_t m_CompletedFrames = 0;
 
 private:
+    struct FrameCallback {
+        uint64_t Frame = 0;
+        std::function<void()> Callback;
+    };
+
+    Array<FrameCallback> m_FrameCallbacks;
+
     inline static RenderingAPI* s_Instance = nullptr;
 };

@@ -1,6 +1,7 @@
 #pragma once
 #include "MinorTab.h"
 #include "Object/Pointer.h"
+#include "Gizmos/GizmoLayer.h"
 #include "Rendering/RenderPass.h"
 #include "ViewportTab.gen.h"
 
@@ -9,7 +10,6 @@ class CameraNode;
 class RenderPipeline;
 class RenderTargetTexture;
 class UIViewportSurface;
-class GizmoLayer;
 class GizmoRenderer;
 class TransformGizmo;
 class UILayoutGizmo;
@@ -50,6 +50,7 @@ private:
     void UpdateToolShortcuts();
 
     void RenderScene(const UIFrameContext& InContext, const UIRectF& InRect);
+    void CollectGizmos(Array<GizmoDraw>& OutGizmos) const;
     void RenderDesign(const UIFrameContext& InContext, const UIRectF& InRect);
     void RouteGameUI(const UIFrameContext& InContext, const Vec2& InViewportSize);
     UICanvas* FindWorldCanvas() const;
@@ -71,7 +72,7 @@ private:
     SharedObjectPtr<EditorCamera> m_Camera;
     SharedObjectPtr<RenderPipeline> m_Pipeline;
     SharedObjectPtr<RenderTargetTexture> m_SceneTexture;
-    SharedObjectPtr<GizmoLayer> m_GizmoLayer;
+    Array<SharedObjectPtr<GizmoLayer>> m_GizmoLayers;
     SharedObjectPtr<GizmoRenderer> m_GizmoRenderer;
     SharedObjectPtr<TransformGizmo> m_TransformGizmo;
     UIViewportSurface* m_ViewportArea = nullptr;

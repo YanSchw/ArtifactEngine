@@ -26,7 +26,6 @@ public:
     void TransitionToAttachmentLayout(VkCommandBuffer InCmdBuffer) const;
     void TransitionToShaderReadLayout(VkCommandBuffer InCmdBuffer) const;
 
-    virtual uint32_t ReadPixelUint(int32_t InAttachment, uint32_t InX, uint32_t InY) const override;
 private:
     void CreateMultisampleAttachments();
 

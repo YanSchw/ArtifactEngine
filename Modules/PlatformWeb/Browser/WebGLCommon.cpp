@@ -16,10 +16,6 @@ WebGLFormat GetWebGLFormat(ImageFormat InFormat) {
     return {};
 }
 
-bool IsDepthFormat(ImageFormat InFormat) {
-    return InFormat == ImageFormat::Depth24Stencil8 || InFormat == ImageFormat::Depth32F;
-}
-
 GLenum GetWebGLMinFilter(FilterMode InFilter, bool InMipmapped) {
     if (InFilter == FilterMode::Nearest) {
         return InMipmapped ? GL_NEAREST_MIPMAP_NEAREST : GL_NEAREST;

@@ -14,7 +14,7 @@ FUNCTION_PATTERN = re.compile(
 
 PARAMETER_PATTERN = re.compile(r'^(?P<type>.+?)(?:\s+|(?<=[&*]))(?P<name>\w+)\s*(?:=\s*(?P<default>.+))?$', re.DOTALL)
 
-FUNCTION_SPECIFIERS = ["Pure", "Category"]
+FUNCTION_SPECIFIERS = ["Pure", "Category", "CallInEditor"]
 
 
 def find_functions(body: str, context: str):
@@ -55,6 +55,9 @@ def _generate_function(class_name: str, match, body: str) -> tuple[str, list[str
 
     return_type = match.group('ret').strip()
     returns = return_type != "void"
+    call_in_editor = 'CallInEditor' in specifiers
+    if call_in_editor and (is_static or parameters or returns):
+        raise HeaderToolError(f"{context}: a CallInEditor function is a member that takes no parameters and returns nothing")
     signature = list(parameters)
     if returns:
         storage, is_pointer, _ = parameter_storage(return_type, f"{context}(ReturnValue)")
@@ -71,6 +74,8 @@ def _generate_function(class_name: str, match, body: str) -> tuple[str, list[str
     lines.append(f"{var}.Invoke = []({self_parameter}, void* data) {{ auto& params = *reinterpret_cast<{struct_name}*>(data); (void)params; {call} }};")
     lines.append(f"{var}.IsStatic = {'true' if is_static else 'false'};")
     lines.append(f"{var}.IsPure = {'true' if 'Pure' in specifiers else 'false'};")
+    if call_in_editor:
+        lines.append(f"{var}.IsCallInEditor = true;")
     if specifiers.get("Category"):
         lines.append(f"{var}.Category = {cpp_string(specifiers['Category'].strip().strip(chr(34)))};")
     comment = extract_comment(body, match.start(), match.end())

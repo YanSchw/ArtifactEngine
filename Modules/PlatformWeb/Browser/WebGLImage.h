@@ -16,6 +16,9 @@ public:
     void Upload(const void* InPixels, uint32_t InMipLevel = 0);
     void GenerateMips();
 
+    /** WebGL reads back 8 bit color only. */
+    virtual bool ReadPixels(uint32_t InX, uint32_t InY, uint32_t InWidth, uint32_t InHeight, void* OutPixels) const override;
+
 private:
     GLuint m_Texture = 0;
     GLenum m_Target = GL_TEXTURE_2D;

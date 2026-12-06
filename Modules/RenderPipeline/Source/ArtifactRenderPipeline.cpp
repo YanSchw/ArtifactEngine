@@ -44,10 +44,10 @@ void ArtifactRenderPipeline::CreateTargets(uint32_t InWidth, uint32_t InHeight) 
     gbufferDesc.Height = InHeight;
     for (int32_t attachment = 0; attachment < GBufferLayout::AttachmentCount; attachment++) {
         gbufferDesc.ColorAttachments.Add(ImageView::CreateAttachment(InWidth, InHeight, GBufferLayout::Format,
-                                                          ImageUsage::ColorAttachment | ImageUsage::Sampled));
+                                                          ImageUsage::ColorAttachment | ImageUsage::Sampled | ImageUsage::TransferSrc));
     }
     gbufferDesc.DepthAttachment = ImageView::CreateAttachment(InWidth, InHeight, GBufferLayout::DepthFormat,
-                                                   ImageUsage::DepthStencil | ImageUsage::Sampled);
+                                                   ImageUsage::DepthStencil | ImageUsage::Sampled | ImageUsage::TransferSrc);
     gbufferDesc.ClearColor = Vec4(0.0f);
     m_GeometryStage->SetTarget(FrameBuffer::Create(gbufferDesc));
 

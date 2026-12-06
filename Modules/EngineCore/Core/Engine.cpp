@@ -6,6 +6,7 @@
 #include "Assets/AssetManager.h"
 #include "GameFramework/DebugDraw.h"
 #include "Platform/PlatformHooks.h"
+#include "Rendering/RenderingAPI.h"
 
 static Engine* s_Instance = nullptr;
 
@@ -33,6 +34,9 @@ bool Engine::Tick() {
     m_PreviousTime = frameStart;
 
     DebugDraw::AdvanceFrame((float)m_DeltaTime);
+    if (RenderingAPI* renderingAPI = RenderingAPI::GetInstance()) {
+        renderingAPI->RunCompletedFrameCallbacks();
+    }
 
     // Refresh input before gameplay reads it this frame.
     TickInput(m_DeltaTime);

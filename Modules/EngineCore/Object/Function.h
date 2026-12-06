@@ -20,6 +20,7 @@ struct Function {
     String Category;
     bool IsStatic = false;
     bool IsPure = false;
+    bool IsCallInEditor = false;
     Array<Property*> Inputs;
     Array<Property*> Outputs;
     NewParamsFn NewParams = nullptr;
