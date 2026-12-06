@@ -471,7 +471,10 @@ bool OutlinerTab::IsExpanded(Node* InNode) const {
 }
 
 void OutlinerTab::ToggleExpanded(Node* InNode) {
-    const bool collapse = IsExpanded(InNode);
+    SetExpanded(InNode, !IsExpanded(InNode));
+}
+
+void OutlinerTab::SetExpanded(Node* InNode, bool InExpanded, bool InRecursive) {
     // Entries whose node died drop out on the way past.
     for (int32_t i = m_Collapsed.Size() - 1; i >= 0; i--) {
         Node* collapsed = m_Collapsed[i].Get();
@@ -479,8 +482,13 @@ void OutlinerTab::ToggleExpanded(Node* InNode) {
             m_Collapsed.RemoveAt(i);
         }
     }
-    if (collapse) {
+    if (!InExpanded && InNode->HasChildren()) {
         m_Collapsed.Add(InNode);
+    }
+    if (InRecursive) {
+        for (uint32_t i = 0; i < InNode->GetChildCount(); i++) {
+            SetExpanded(InNode->GetChild((int)i), InExpanded, true);
+        }
     }
 }
 

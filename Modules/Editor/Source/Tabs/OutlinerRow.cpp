@@ -436,12 +436,13 @@ void OutlinerRow::OnPressed(const Vec2& InCursorPos) {
     }
 
     const OutlinerTab::VisibleRow* row = Owner->GetVisibleRow(RowIndex);
+    KeyboardDevice* keyboard = KeyboardDevice::Instance();
     if (!Owner->HasFilter() && row && row->HasChildren && m_Arrow->IsEnabled() && m_Arrow->HitTest(InCursorPos)) {
-        Owner->ToggleExpanded(node);
+        const bool recursive = keyboard && (keyboard->IsPressed(KeyCode::LeftAlt) || keyboard->IsPressed(KeyCode::RightAlt));
+        Owner->SetExpanded(node, !Owner->IsExpanded(node), recursive);
         return;
     }
 
-    KeyboardDevice* keyboard = KeyboardDevice::Instance();
     const bool toggle = keyboard && (keyboard->IsPressed(KeyCode::LeftControl) || keyboard->IsPressed(KeyCode::RightControl)
                                   || keyboard->IsPressed(KeyCode::LeftSuper) || keyboard->IsPressed(KeyCode::RightSuper));
     const bool range = keyboard && (keyboard->IsPressed(KeyCode::LeftShift) || keyboard->IsPressed(KeyCode::RightShift));

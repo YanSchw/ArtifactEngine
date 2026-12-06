@@ -52,6 +52,7 @@ public:
 
     bool IsExpanded(Node* InNode) const;
     void ToggleExpanded(Node* InNode);
+    void SetExpanded(Node* InNode, bool InExpanded, bool InRecursive = false);
 
     /** A search filter is active; the tree shows matches (and their ancestors) fully expanded. */
     bool HasFilter() const { return !m_Filter.empty(); }
