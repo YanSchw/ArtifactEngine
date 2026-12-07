@@ -37,9 +37,14 @@ public:
     void SetMaterialOverride(int32_t InSlot, Material* InMaterial);
 
     FUNCTION(Pure)
-    bool GetCastShadow() const { return m_CastShadow; }
+    bool DoesCastShadow() const { return m_CastShadow; }
     FUNCTION()
     void SetCastShadow(bool InCastShadow) { m_CastShadow = InCastShadow; }
+
+    FUNCTION(Pure)
+    bool DoesSpawnColliderShapes() const { return m_SpawnColliderShapes; }
+    FUNCTION()
+    void SetSpawnColliderShapes(bool InSpawnColliderShapes) { m_SpawnColliderShapes = InSpawnColliderShapes; }
 
 private:
     SharedObjectPtr<ShaderData> m_PerMeshShaderData;
@@ -52,4 +57,7 @@ private:
 
     PROPERTY()
     bool m_CastShadow = true;
+
+    PROPERTY()
+    bool m_SpawnColliderShapes = true;
 };

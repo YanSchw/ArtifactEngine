@@ -1,12 +1,14 @@
 #include "PhysicsWorld.h"
 #include "CharacterNode.h"
 #include "PhysicsBodyNode.h"
+#include "StaticMeshColliders.h"
 #include "Physics/JoltConversion.h"
 #include "Physics/JoltShapes.h"
 #include "Physics/JoltSystem.h"
 #include "Physics/PhysicsWorldImpl.h"
 #include "GameFramework/Node3D.h"
 #include "GameFramework/ParticleWorld.h"
+#include "GameFramework/StaticMeshNode.h"
 #include "GameFramework/World.h"
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/CastResult.h>
@@ -79,6 +81,13 @@ void PhysicsWorld::Shutdown() {
     m_Impl = nullptr;
 
     JoltSystem::Release();
+}
+
+void PhysicsWorld::OnNodeBeginPlay(Node& InNode) {
+    StaticMeshNode* meshNode = Cast<StaticMeshNode>(&InNode);
+    if (meshNode && meshNode->DoesSpawnColliderShapes()) {
+        StaticMeshColliders::Spawn(*meshNode);
+    }
 }
 
 void PhysicsWorld::WorldUpdate(float InDeltaTime) {

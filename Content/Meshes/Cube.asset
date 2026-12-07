@@ -1,6 +1,37 @@
 {
     "$type": "Mesh",
     "AssetClass": "Mesh",
+    "m_Collision": {
+        "Boxes": [
+            {
+                "Center": {
+                    "X": 0.0,
+                    "Y": 0.0,
+                    "Z": 0.0
+                },
+                "HalfExtents": {
+                    "X": 0.5,
+                    "Y": 0.5,
+                    "Z": 0.5
+                },
+                "Rotation": {
+                    "X": 0.0,
+                    "Y": 0.0,
+                    "Z": 0.0
+                }
+            }
+        ],
+        "Capsules": [],
+        "ConvexHulls": [],
+        "Planes": [],
+        "Spheres": []
+    },
+    "m_Compression": "UseProjectDefault",
+    "m_ConvexDecomposition": {
+        "HullCount": 4,
+        "HullPrecision": 16,
+        "MaxHullVertices": 32
+    },
     "m_Id": "c6308770-3a5b-4b2b-9cec-14ba803ff817",
     "m_ImportOffset": {
         "X": 0.0,
@@ -16,5 +47,7 @@
         "d351ca39-9ab6-43cf-9921-4965ec126be8"
     ],
     "m_MeshPath": "/Meshes/Cube.obj",
+    "m_NormalMode": "Import",
+    "m_SourceMesh": "",
     "m_StreamType": "AlwaysLoaded"
 }

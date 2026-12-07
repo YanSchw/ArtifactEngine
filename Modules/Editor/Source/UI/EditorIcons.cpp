@@ -29,6 +29,7 @@ VectorImage* EditorIcons::GetNodeIcon(const Class& InClass) {
         s_NodeIcons["SphereShapeNode"] = SphereShape();
         s_NodeIcons["CapsuleShapeNode"] = CapsuleShape();
         s_NodeIcons["CylinderShapeNode"] = CylinderShape();
+        s_NodeIcons["PlaneShapeNode"] = PlaneShape();
         s_NodeIcons["RigidBodyNode"] = RigidBody();
         s_NodeIcons["CharacterNode"] = Character();
         s_NodeIcons["AudioSourceNode"] = Audio();

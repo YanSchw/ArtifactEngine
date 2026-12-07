@@ -1,11 +1,13 @@
 #pragma once
 #include "MajorTab.h"
 #include "Object/Pointer.h"
+#include <functional>
 #include "MeshEditorTab.gen.h"
 
 class Mesh;
 class AssetPreviewTab;
 class VectorImage;
+class UIMenuModel;
 
 class MeshEditorTab : public MajorTab {
 public:
@@ -27,8 +29,11 @@ public:
 
 private:
     void Reimport();
+    void BuildCollisionMenu(UIMenuModel& OutMenu);
+    void EditCollision(const String& InTitle, const std::function<void(Mesh&)>& InEdit);
 
     WeakObjectPtr<Mesh> m_Mesh;
     AssetPreviewTab* m_Preview = nullptr;
     bool m_ReimportPending = false;
+    bool m_ShowCollision = true;
 };

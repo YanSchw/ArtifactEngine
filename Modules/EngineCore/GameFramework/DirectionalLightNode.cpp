@@ -272,7 +272,7 @@ void DirectionalLightNode::RecordCascadePass(World& InWorld, int32_t InCascade) 
 
     for (Node* node : InWorld.GetAllNodes()) {
         StaticMeshNode* staticMesh = node->As<StaticMeshNode>();
-        if (!staticMesh || !staticMesh->IsEnabled() || !staticMesh->GetCastShadow()) {
+        if (!staticMesh || !staticMesh->IsEnabled() || !staticMesh->DoesCastShadow()) {
             continue;
         }
 
@@ -292,7 +292,7 @@ void DirectionalLightNode::RecordCascadePass(World& InWorld, int32_t InCascade) 
     }
     for (Node* node : InWorld.GetAllNodes()) {
         SkeletalMeshNode* skeletalMesh = node->As<SkeletalMeshNode>();
-        if (!skeletalMesh || !skeletalMesh->IsEnabled() || !skeletalMesh->GetCastShadow()) {
+        if (!skeletalMesh || !skeletalMesh->IsEnabled() || !skeletalMesh->DoesCastShadow()) {
             continue;
         }
 

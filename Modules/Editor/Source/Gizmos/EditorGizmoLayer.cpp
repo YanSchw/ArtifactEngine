@@ -1,5 +1,6 @@
 #include "EditorGizmoLayer.h"
 #include "PreviewEnvironment.h"
+#include "Collision/MeshCollisionEditing.h"
 #include "Settings/EditorSettings.h"
 #include "UI/EditorStyle.h"
 #include "Assets/AssetManager.h"
@@ -17,6 +18,7 @@
 #include "GameFramework/ParticleSystemEmitterNode.h"
 #include "GameFramework/SkeletonBoneNode.h"
 #include "GameFramework/SkeletonNode.h"
+#include "GameFramework/StaticMeshNode.h"
 #include "Particles/ParticlePreview.h"
 #include <algorithm>
 
@@ -68,6 +70,7 @@ void EditorGizmoLayer::DrawShapeOutline(World* InWorld, Node3D* InNode) const {
     Vec3 halfExtents;
     float radius = 0.0f;
     float halfHeight = 0.0f;
+    float halfExtent = 0.0f;
 
     if (nodeClass.IsSubclassOf(Class("BoxShapeNode")) && InNode->GetPropertyValue("m_HalfExtents", halfExtents)) {
         DebugDraw::Box(InWorld, position, halfExtents * scale, rotation, color, s_GizmoThickness);
@@ -79,6 +82,18 @@ void EditorGizmoLayer::DrawShapeOutline(World* InWorld, Node3D* InNode) const {
     } else if (nodeClass.IsSubclassOf(Class("CylinderShapeNode"))
                && InNode->GetPropertyValue("m_Radius", radius) && InNode->GetPropertyValue("m_HalfHeight", halfHeight)) {
         DebugDraw::Cylinder(InWorld, position, halfHeight * scale.y, radius * radialScale, rotation, color, s_GizmoThickness);
+    } else if (nodeClass.IsSubclassOf(Class("PlaneShapeNode")) && InNode->GetPropertyValue("m_HalfExtent", halfExtent)) {
+        MeshCollision collision;
+        collision.Planes.Add(PlaneCollider());
+        collision.Planes[0].HalfExtent = halfExtent;
+        MeshCollisionEditing::Draw(InWorld, collision, *InNode, color, s_GizmoThickness);
+    } else if (nodeClass.IsSubclassOf(Class("ConvexShapeNode"))) {
+        ConvexCollider hull;
+        if (InNode->GetPropertyValue("m_Vertices", hull.Vertices) && InNode->GetPropertyValue("m_Indices", hull.Indices)) {
+            MeshCollision collision;
+            collision.ConvexHulls.Add(hull);
+            MeshCollisionEditing::Draw(InWorld, collision, *InNode, color, s_GizmoThickness);
+        }
     }
 }
 
@@ -246,6 +261,10 @@ void EditorGizmoLayer::CollectNode(World* InWorld, Node3D* InNode, CameraNode* I
     } else if (ParticleSystemEmitterNode* emitter = InNode->As<ParticleSystemEmitterNode>()) {
         if (InSelected && emitter->GetSystem()) {
             ParticlePreview::DrawShapes(*InWorld, *emitter->GetSystem(), emitter->GetTransformMatrix());
+        }
+    } else if (StaticMeshNode* meshNode = InNode->As<StaticMeshNode>()) {
+        if (InSelected && InSettings.Colliders && meshNode->DoesSpawnColliderShapes() && meshNode->GetMesh() && !meshNode->WasBeginPlayCalled()) {
+            MeshCollisionEditing::Draw(InWorld, meshNode->GetMesh()->GetCollision(), *meshNode, s_ColliderColor, s_GizmoThickness);
         }
     }
 

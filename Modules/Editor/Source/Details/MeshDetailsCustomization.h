@@ -21,5 +21,10 @@ public:
                                           std::function<Asset*()> InGet, std::function<void(Asset*)> InSet);
 
 protected:
+    static void BuildMaterialSlots(UINode& InList, Mesh& InMesh, DetailsTab& InTab);
+    static void BuildCollision(UINode& InList, Mesh& InMesh, DetailsTab& InTab);
+    static void BuildConvexDecomposition(UINode& InList, Mesh& InMesh, DetailsTab& InTab);
+    static void EditCollision(DetailsTab& InTab, const WeakObjectPtr<Mesh>& InMesh, const String& InTitle, void (*InEdit)(Mesh&));
+
     virtual void BuildClassCategory(DetailsCategory& InCategory, const Class& InClass, Object* InObject, DetailsTab& InTab) override;
 };

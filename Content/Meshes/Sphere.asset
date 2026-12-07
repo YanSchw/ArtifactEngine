@@ -1,6 +1,28 @@
 {
     "$type": "Mesh",
     "AssetClass": "Mesh",
+    "m_Collision": {
+        "Boxes": [],
+        "Capsules": [],
+        "ConvexHulls": [],
+        "Planes": [],
+        "Spheres": [
+            {
+                "Center": {
+                    "X": 0.0,
+                    "Y": 0.0,
+                    "Z": 0.0
+                },
+                "Radius": 0.5
+            }
+        ]
+    },
+    "m_Compression": "UseProjectDefault",
+    "m_ConvexDecomposition": {
+        "HullCount": 4,
+        "HullPrecision": 16,
+        "MaxHullVertices": 32
+    },
     "m_Id": "f70b2731-f584-44ec-9ccb-d6c9eb7f01b6",
     "m_ImportOffset": {
         "X": 0.0,
@@ -17,5 +39,6 @@
     ],
     "m_MeshPath": "/Meshes/Sphere.obj",
     "m_NormalMode": "Smooth",
+    "m_SourceMesh": "",
     "m_StreamType": "AlwaysLoaded"
 }

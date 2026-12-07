@@ -17,6 +17,7 @@ public:
 
     virtual void Initialize() override;
     virtual void WorldUpdate(float InDeltaTime) override;
+    virtual void OnNodeBeginPlay(Node& InNode) override;
     virtual void Shutdown() override;
 
     Vec3 GetGravity() const;

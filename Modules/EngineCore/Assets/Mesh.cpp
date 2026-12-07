@@ -41,6 +41,10 @@ bool Mesh::ImportSource(ImportedMesh& OutMesh) const {
     return true;
 }
 
+MeshImportState Mesh::CaptureImportState() const {
+    return { m_MeshPath, m_SourceMesh, m_ImportScale, m_ImportOffset, m_NormalMode, m_Compression };
+}
+
 bool Mesh::ImportAsCooked(ImportedMesh& OutMesh) const {
     if (!ImportSource(OutMesh)) {
         return false;
@@ -95,6 +99,7 @@ void Mesh::Load() {
         indexReader.ReadBytes(imported.Indices.Data(), sizeof(uint32_t) * indexSize);
     }
 #else
+    m_ImportState = CaptureImportState();
     ImportAsCooked(imported);
 #endif
 
@@ -106,6 +111,7 @@ void Mesh::Unload() {
 }
 
 void Mesh::Reimport() {
+    m_ImportState = CaptureImportState();
     ImportedMesh imported;
     if (!ImportAsCooked(imported)) {
         return;

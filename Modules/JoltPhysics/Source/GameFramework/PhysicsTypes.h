@@ -19,7 +19,9 @@ enum class PhysicsShapeType : uint8_t {
     Box = 0,
     Sphere = 1,
     Capsule = 2,
-    Cylinder = 3
+    Cylinder = 3,
+    Plane = 4,
+    ConvexHull = 5
 };
 
 struct PhysicsShapeDesc {
@@ -27,6 +29,7 @@ struct PhysicsShapeDesc {
     Vec3 HalfExtents = Vec3(0.5f);
     float Radius = 0.5f;
     float HalfHeight = 0.5f;
+    Array<Vec3> Points;
     Vec3 Scale = Vec3(1.0f);
     Vec3 LocalPosition = Vec3(0.0f);
     Quat LocalRotation = Quat(1.0f, 0.0f, 0.0f, 0.0f);

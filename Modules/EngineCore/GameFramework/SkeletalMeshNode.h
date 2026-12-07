@@ -42,7 +42,7 @@ public:
     void SetMaterialOverride(int32_t InSlot, Material* InMaterial);
 
     FUNCTION(Pure)
-    bool GetCastShadow() const { return m_CastShadow; }
+    bool DoesCastShadow() const { return m_CastShadow; }
     FUNCTION()
     void SetCastShadow(bool InCastShadow) { m_CastShadow = InCastShadow; }
 

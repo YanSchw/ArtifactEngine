@@ -4,7 +4,9 @@
 #include <Jolt/Physics/PhysicsSettings.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
+#include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
 #include <Jolt/Physics/Collision/Shape/CylinderShape.h>
+#include <Jolt/Physics/Collision/Shape/PlaneShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
@@ -48,6 +50,18 @@ namespace JoltShapes {
                 return Build(JPH::CapsuleShapeSettings(halfHeight, radius));
             case PhysicsShapeType::Cylinder:
                 return Build(JPH::CylinderShapeSettings(halfHeight, radius));
+            case PhysicsShapeType::Plane: {
+                const float halfExtent = glm::max(glm::max(InShape.HalfExtents.x * scale.x, InShape.HalfExtents.z * scale.z), MinExtent);
+                return Build(JPH::PlaneShapeSettings(JPH::Plane(JPH::Vec3::sAxisY(), 0.0f), nullptr, halfExtent));
+            }
+            case PhysicsShapeType::ConvexHull: {
+                JPH::Array<JPH::Vec3> points;
+                points.reserve(InShape.Points.Size());
+                for (const Vec3& point : InShape.Points) {
+                    points.push_back(ToJolt(point * InShape.Scale));
+                }
+                return Build(JPH::ConvexHullShapeSettings(points));
+            }
         }
         return nullptr;
     }

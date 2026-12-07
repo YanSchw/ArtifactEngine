@@ -53,6 +53,10 @@ void PhysicsBodyNode::CreateBody() {
     if (shape == nullptr) {
         return;
     }
+    if (shape->MustBeStatic() && m_BodyType == PhysicsBodyType::Dynamic) {
+        AE_ERROR("'{0}' is dynamic but has a plane collider, which only static and kinematic bodies support", GetName());
+        return;
+    }
 
     const bool isStatic = m_BodyType == PhysicsBodyType::Static;
     JPH::BodyCreationSettings settings(shape, ToJolt(GetPosition()), ToJolt(GetRotation()), ToJoltMotionType(m_BodyType), isStatic ? PhysicsLayers::NonMoving : PhysicsLayers::Moving);

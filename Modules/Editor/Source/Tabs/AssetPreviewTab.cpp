@@ -198,6 +198,9 @@ void AssetPreviewTab::OnUIUpdate(const UIFrameContext& InContext) {
 
     AdvanceMotion((float)InContext.DeltaTime);
     UpdateScene(*mesh);
+    if (DrawOverlay) {
+        DrawOverlay(m_PreviewWorld.Get(), *m_MeshNode);
+    }
 
     RenderParams params;
     params.Width = width;

@@ -1,6 +1,7 @@
 #pragma once
 #include "Asset.h"
 #include "AssetCompression.h"
+#include "Collision/MeshCollision.h"
 #include "Common/Types.h"
 #include "Object/Pointer.h"
 #include "Mesh.gen.h"
@@ -20,6 +21,17 @@ struct SubMesh {
     String Name;
     uint32_t FirstIndex = 0;
     uint32_t IndexCount = 0;
+};
+
+struct MeshImportState {
+    String MeshPath;
+    String SourceMesh;
+    Vec3 Scale = Vec3(1.0f);
+    Vec3 Offset = Vec3(0.0f);
+    MeshNormalMode NormalMode = MeshNormalMode::Import;
+    MeshCompression Compression = MeshCompression::UseProjectDefault;
+
+    bool operator==(const MeshImportState& InOther) const = default;
 };
 
 class Mesh : public Asset {
@@ -58,15 +70,21 @@ public:
     FUNCTION(Pure)
     Vec3 GetBoundsExtents() const { return m_BoundsExtents; }
 
+    const MeshCollision& GetCollision() const { return m_Collision; }
+    void SetCollision(const MeshCollision& InCollision) { m_Collision = InCollision; }
+    const ConvexDecompositionSettings& GetConvexDecompositionSettings() const { return m_ConvexDecomposition; }
+
     void SetImportSettings(const Vec3& InScale, const Vec3& InOffset, MeshNormalMode InNormalMode);
     /** Inside a collection: the source object this mesh is built from, empty for all of them combined. */
     void SetSourceMesh(const String& InName) { m_SourceMesh = InName; }
 
     /** Rebuilds the vertex buffer from the source file, applying the current import transform. */
     void Reimport();
+    bool ImportSource(ImportedMesh& OutMesh) const;
+    bool IsImportStale() const { return CaptureImportState() != m_ImportState; }
 
 private:
-    bool ImportSource(ImportedMesh& OutMesh) const;
+    MeshImportState CaptureImportState() const;
     bool ImportAsCooked(ImportedMesh& OutMesh) const;
     void BuildVertexBuffer(const ImportedMesh& InMesh);
 
@@ -75,6 +93,7 @@ private:
     Vec3 m_BoundsCenter = Vec3(0.0f);
     Vec3 m_BoundsExtents = Vec3(1.0f);
     float m_BoundsRadius = 1.0f;
+    MeshImportState m_ImportState;
 
     PROPERTY()
     String m_MeshPath;
@@ -96,4 +115,10 @@ private:
 
     PROPERTY()
     MeshCompression m_Compression = MeshCompression::UseProjectDefault;
+
+    PROPERTY()
+    MeshCollision m_Collision;
+
+    PROPERTY(EditorOnly)
+    ConvexDecompositionSettings m_ConvexDecomposition;
 };

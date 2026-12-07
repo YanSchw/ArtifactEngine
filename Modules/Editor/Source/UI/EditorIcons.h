@@ -59,6 +59,7 @@ public:
     static VectorImage* SphereShape()   { return Get("09560261-b21c-45b0-952a-6c80331d2fe4"); }
     static VectorImage* CapsuleShape()  { return Get("ca8c7b74-272d-41a5-bde0-3b4496ff5dc9"); }
     static VectorImage* CylinderShape() { return Get("1e9a2e01-2f2f-4873-b28a-947f2f69c2c3"); }
+    static VectorImage* PlaneShape()    { return Get("c5a0b53b-2750-4d67-b765-fbe9d63948d2"); }
     static VectorImage* RigidBody()     { return Get("d06d74b9-dfa5-4126-981a-4b9872ab540a"); }
     static VectorImage* Character()     { return Get("37661651-475f-4abb-9aab-8d05e8da1fc0"); }
     static VectorImage* Animation()     { return Get("3f0e57a2-1c4b-4d90-9d0e-7a1b2c3d4e5f"); }

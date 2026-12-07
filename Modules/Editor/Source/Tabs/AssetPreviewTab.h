@@ -1,6 +1,7 @@
 #pragma once
 #include "MinorTab.h"
 #include "Object/Pointer.h"
+#include <functional>
 #include "AssetPreviewTab.gen.h"
 
 class Material;
@@ -39,6 +40,8 @@ public:
     void SetMaterial(Material* InMaterial);
     /** Leave unset to preview on the default cube. */
     void SetMesh(Mesh* InMesh);
+
+    std::function<void(World*, const StaticMeshNode&)> DrawOverlay;
 
 private:
     Mesh* ResolveMesh() const;
