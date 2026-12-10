@@ -34,7 +34,6 @@ static constexpr float s_TreeIndent = 14.0f;
 static constexpr float s_TreeWidth = 360.0f;
 static constexpr float s_TreeHeight = 480.0f;
 
-static const Vec4 s_DisabledText = HexColor(0x5C5C5C);
 static const Vec4 s_SeparatorLine = Vec4(1.0f, 1.0f, 1.0f, 0.09f);
 static const Vec4 s_Shadow = Vec4(0.0f, 0.0f, 0.0f, 0.35f);
 
@@ -46,13 +45,6 @@ static float MeasureText(const String& InText, float InFontSize) {
     return font ? font->GetTextWidth(InText, InFontSize) : (float)InText.size() * InFontSize * 0.5f;
 }
 
-static String ToLower(const String& InText) {
-    String lowered = InText;
-    for (char& character : lowered) {
-        character = (char)std::tolower((unsigned char)character);
-    }
-    return lowered;
-}
 
 static Array<String> SplitCategory(const String& InPath) {
     Array<String> segments;
@@ -201,7 +193,7 @@ void UIMenuRow::ApplyColors(bool InHighlighted) {
     if (m_Entry.Type != UIMenuEntry::Kind::Action) {
         text = EditorStyle::TextDim;
     } else if (!m_Entry.Enabled) {
-        text = s_DisabledText;
+        text = EditorStyle::TextDisabled;
     } else if (InHighlighted) {
         text = EditorStyle::TextBright;
     }
@@ -210,7 +202,7 @@ void UIMenuRow::ApplyColors(bool InHighlighted) {
     m_Icon->Tint = (m_Entry.IsChecked && !m_Entry.IsChecked()) ? EditorStyle::TextDim : text;
     m_Arrow->Tint = text;
     m_Shortcut->Color = InHighlighted ? EditorStyle::TextBright
-                                      : (m_Entry.Enabled ? EditorStyle::TextDim : s_DisabledText);
+                                      : (m_Entry.Enabled ? EditorStyle::TextDim : EditorStyle::TextDisabled);
 }
 
 void UIMenuRow::Paint(UIDrawList& OutDrawList) {
@@ -237,7 +229,7 @@ void UIMenuRow::Paint(UIDrawList& OutDrawList) {
 
     if (m_Entry.Checked && !m_Entry.Icon) {
         const Vec2 center(m_Geometry.Min().x + s_SidePadding + 7.0f, m_Geometry.Center().y);
-        const Vec4 tick = m_Entry.Enabled ? EditorStyle::AccentBright : s_DisabledText;
+        const Vec4 tick = m_Entry.Enabled ? EditorStyle::AccentBright : EditorStyle::TextDisabled;
         OutDrawList.AddLine(center + Vec2(-5.0f, 0.0f), center + Vec2(-1.5f, 3.5f), 2.0f, tick, m_WorldMatrix);
         OutDrawList.AddLine(center + Vec2(-1.5f, 3.5f), center + Vec2(5.0f, -4.0f), 2.0f, tick, m_WorldMatrix);
     }

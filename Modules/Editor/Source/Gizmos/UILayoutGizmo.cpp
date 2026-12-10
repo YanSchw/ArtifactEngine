@@ -18,7 +18,7 @@ static constexpr float s_OutlineWidth = 1.0f;
 static constexpr float s_SnapThreshold = 6.0f;
 static constexpr float s_GridStep = 8.0f;
 static constexpr float s_FractionSnapPixels = 6.0f;
-static constexpr float s_RotateSnapDegrees = 15.0f;
+static constexpr float s_LayoutRotateSnapDegrees = 15.0f;
 static constexpr float s_MinExtent = 1.0f;
 static constexpr float s_ReadoutSize = 12.0f;
 
@@ -669,7 +669,7 @@ void UILayoutGizmo::ApplyRotate(const Vec2& InCanvasPoint) {
 
     float degrees = glm::degrees(m_DragAccumulatedAngle);
     if (IsGridSnapping()) {
-        degrees = SnapToStep(degrees, s_RotateSnapDegrees);
+        degrees = SnapToStep(degrees, s_LayoutRotateSnapDegrees);
     }
 
     for (const DragTarget& target : m_DragTargets) {

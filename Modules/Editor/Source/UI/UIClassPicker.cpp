@@ -12,19 +12,12 @@
 #include <cctype>
 #include <chrono>
 
-static constexpr float s_SearchHeight = 26.0f;
+static constexpr float s_PickerSearchHeight = 26.0f;
 static constexpr float s_RowHeight = 22.0f;
 static constexpr float s_IndentWidth = 14.0f;
-static constexpr float s_IconSize = 14.0f;
-static constexpr double s_DoubleClickSeconds = 0.35;
+static constexpr float s_PickerIconSize = 14.0f;
+static constexpr double s_PickerDoubleClickSeconds = 0.35;
 
-static String Lowered(const String& InText) {
-    String lowered = InText;
-    for (char& character : lowered) {
-        character = (char)std::tolower((unsigned char)character);
-    }
-    return lowered;
-}
 
 static double NowSeconds() {
     return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -37,7 +30,7 @@ UIClassPicker::UIClassPicker() {
     column->Gap = 4.0f;
 
     UINode* searchRow = column->Add<UINode>();
-    searchRow->Size = { 1.0_rel, UIValue(s_SearchHeight) };
+    searchRow->Size = { 1.0_rel, UIValue(s_PickerSearchHeight) };
     m_Search = searchRow->Add<UITextArea>();
     m_Search->Fill();
     m_Search->Padding = UIPadding(24.0f, 0.0f, 6.0f, 0.0f);
@@ -50,7 +43,7 @@ UIClassPicker::UIClassPicker() {
     m_Search->FocusedBorderColor = EditorStyle::Accent;
     m_Search->CornerRadius = EditorStyle::ButtonRadius;
     m_Search->TextChanged = [this](const String& InText) {
-        m_Filter = Lowered(InText);
+        m_Filter = ToLower(InText);
         m_Dirty = true;
     };
     UISvg* searchIcon = searchRow->Add<UISvg>();
@@ -106,7 +99,7 @@ bool UIClassPicker::IsVisible(const Class& InClass) const {
     if (!m_Pickable.ContainsKey(InClass.Name)) {
         return false;
     }
-    if (m_Pickable.At(InClass.Name) && (m_Filter.empty() || Lowered(InClass.GetDisplayName()).find(m_Filter) != String::npos)) {
+    if (m_Pickable.At(InClass.Name) && (m_Filter.empty() || ToLower(InClass.GetDisplayName()).find(m_Filter) != String::npos)) {
         return true;
     }
     if (m_Children.ContainsKey(InClass.Name)) {
@@ -150,7 +143,7 @@ void UIClassPicker::AddRow(const Class& InClass, int32_t InDepth) {
     }
     const bool pickable = m_Pickable.At(InClass.Name);
     const bool expanded = !m_Filter.empty() || m_Expanded.Contains(InClass.Name);
-    const bool matches = !m_Filter.empty() && Lowered(InClass.GetDisplayName()).find(m_Filter) != String::npos;
+    const bool matches = !m_Filter.empty() && ToLower(InClass.GetDisplayName()).find(m_Filter) != String::npos;
     const float indent = 4.0f + (float)InDepth * s_IndentWidth;
 
     UIButton* row = m_Rows->Add<UIButton>();
@@ -187,13 +180,13 @@ void UIClassPicker::AddRow(const Class& InClass, int32_t InDepth) {
     UISvg* icon = row->Add<UISvg>();
     icon->Anchor = icon->Pivot = Vec2(0.0f, 0.5f);
     icon->Position = Vec2(indent + 16.0f, 0.0f);
-    icon->Size = Vec2(s_IconSize);
+    icon->Size = Vec2(s_PickerIconSize);
     icon->Image = EditorIcons::GetNodeIcon(InClass);
     icon->Tint = pickable ? EditorStyle::Text : EditorStyle::TextDim;
 
     UILabel* label = row->Add<UILabel>();
     label->Anchor = label->Pivot = Vec2(0.0f, 0.5f);
-    label->Position = Vec2(indent + 16.0f + s_IconSize + 6.0f, 0.0f);
+    label->Position = Vec2(indent + 16.0f + s_PickerIconSize + 6.0f, 0.0f);
     label->Size = { 1.0_rel - UIValue::Px(indent + 42.0f), 1.0_rel };
     label->FontSize = EditorStyle::FontSize;
     label->VAlign = UIVAlign::Middle;
@@ -223,7 +216,7 @@ void UIClassPicker::OnRowClicked(const Class& InClass) {
     }
 
     const double now = NowSeconds();
-    const bool doubleClick = m_LastClicked == InClass && now - m_LastClickTime < s_DoubleClickSeconds;
+    const bool doubleClick = m_LastClicked == InClass && now - m_LastClickTime < s_PickerDoubleClickSeconds;
     m_LastClicked = InClass;
     m_LastClickTime = now;
     const bool changed = Selected != InClass;

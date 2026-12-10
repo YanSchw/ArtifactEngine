@@ -38,7 +38,7 @@ static const Vec4 s_EventColor = HexColor(0xE8E8E8);
 static constexpr float s_KeyRadius = 5.0f;
 static constexpr float s_MinThumbWidth = 16.0f;
 
-static bool IsShiftHeld() {
+static bool IsTimelineShiftHeld() {
     KeyboardDevice* keyboard = KeyboardDevice::Instance();
     return keyboard && (keyboard->IsPressed(KeyCode::LeftShift) || keyboard->IsPressed(KeyCode::RightShift));
 }
@@ -83,7 +83,7 @@ bool AnimationTimelineStrip::OnScroll(const Vec2& InDelta) {
     }
     // A horizontal wheel (or shift-wheel) pans; ctrl-wheel always zooms, a plain wheel only
     // where nothing else needs it, so the track list keeps its vertical scrolling.
-    const float pan = InDelta.x != 0.0f ? InDelta.x : (IsShiftHeld() ? InDelta.y : 0.0f);
+    const float pan = InDelta.x != 0.0f ? InDelta.x : (IsTimelineShiftHeld() ? InDelta.y : 0.0f);
     if (pan != 0.0f) {
         Owner->PanByPixels(Strip(), pan * 24.0f);
         return true;

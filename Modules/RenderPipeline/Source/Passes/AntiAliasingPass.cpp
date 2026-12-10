@@ -7,9 +7,9 @@
 #include "Rendering/ShaderLibrary.h"
 #include "GameFramework/CameraNode.h"
 
-static constexpr uint32_t s_SourceBinding = 16;
+static constexpr uint32_t s_AASourceBinding = 16;
 static constexpr uint32_t s_HistoryBinding = 17;
-static constexpr uint32_t s_DepthBinding = 18;
+static constexpr uint32_t s_AADepthBinding = 18;
 static constexpr uint32_t s_JitterSequenceLength = 8;
 
 /** Mirrors FxaaBlock in /Shaders/PostProcess/FXAA.glsl. */
@@ -113,7 +113,7 @@ void AntiAliasingPass::ProcessFXAA(const RenderContext& InContext, ImageView& In
     desc.Target = &InTarget;
     desc.Shader = m_FxaaShader;
     desc.Buffers.Add(m_FxaaUniforms);
-    desc.ImageBindings.Add({ s_SourceBinding, &InSource, m_LinearSampler });
+    desc.ImageBindings.Add({ s_AASourceBinding, &InSource, m_LinearSampler });
     m_FxaaQuad.Draw(desc);
 }
 
@@ -132,9 +132,9 @@ void AntiAliasingPass::ProcessTAA(const RenderContext& InContext, ImageView& InS
     desc.Target = &InTarget;
     desc.Shader = m_TaaShader;
     desc.Buffers.Add(m_TaaUniforms);
-    desc.ImageBindings.Add({ s_SourceBinding, &InSource, m_LinearSampler });
+    desc.ImageBindings.Add({ s_AASourceBinding, &InSource, m_LinearSampler });
     desc.ImageBindings.Add({ s_HistoryBinding, m_History[1 - m_HistoryWrite]->GetDesc().ColorAttachments[0], m_LinearSampler });
-    desc.ImageBindings.Add({ s_DepthBinding, InContext.PostChain->GetScene().GetDesc().DepthAttachment, m_PointSampler });
+    desc.ImageBindings.Add({ s_AADepthBinding, InContext.PostChain->GetScene().GetDesc().DepthAttachment, m_PointSampler });
     m_TaaQuads[m_HistoryWrite].Draw(desc);
 
     m_PreviousViewProjection = viewProjection;

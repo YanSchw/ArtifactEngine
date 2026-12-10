@@ -16,10 +16,8 @@
 #include "InputSystem/KeyboardDevice.h"
 #include "InputSystem/KeyCodes.h"
 
-static const Vec4 s_SelectedColor = HexColor(0x0F5A9E);
-static const Vec4 s_AddGreen = HexColor(0x3C8C3C);
 static constexpr float s_HeaderHeight = 30.0f;
-static constexpr float s_RowHeight = 22.0f;
+static constexpr float s_ActionRowHeight = 22.0f;
 static constexpr float s_ActionTextLeft = 28.0f;
 static constexpr float s_BindingTextLeft = 40.0f;
 static constexpr float s_TypeColumnWidth = 96.0f;
@@ -68,7 +66,7 @@ InputActionListTab::InputActionListTab() {
     buttons->Padding = UIPadding(6.0f, 4.0f);
     buttons->Gap = 6.0f;
 
-    AddHeaderButton(*buttons, "+ Action", 72.0f, s_AddGreen, [this] {
+    AddHeaderButton(*buttons, "+ Action", 72.0f, EditorStyle::AddGreen, [this] {
         if (InputMappingEditorTab* editor = GetEditor()) {
             editor->AddAction();
         }
@@ -173,7 +171,7 @@ void InputActionListTab::RebuildRows(const Array<Object*>& InRows) {
         AddRow(target);
         m_Rows.Add(target);
     }
-    m_List->Size = { 1.0_rel, UIValue(s_RowHeight * (float)InRows.Size()) };
+    m_List->Size = { 1.0_rel, UIValue(s_ActionRowHeight * (float)InRows.Size()) };
 }
 
 void InputActionListTab::AddRow(Object* InTarget) {
@@ -182,7 +180,7 @@ void InputActionListTab::AddRow(Object* InTarget) {
     const float textLeft = isBinding ? s_BindingTextLeft : s_ActionTextLeft;
 
     UIButton* row = m_List->Add<UIButton>();
-    row->Size = { 1.0_rel, s_RowHeight };
+    row->Size = { 1.0_rel, s_ActionRowHeight };
     row->PressedColor = EditorStyle::ButtonPressed;
     row->Clicked = [this, target] {
         if (InputMappingEditorTab* editor = GetEditor()) {
@@ -202,8 +200,8 @@ void InputActionListTab::AddRow(Object* InTarget) {
     row->Bind = [this, row, target] {
         InputMappingEditorTab* editor = GetEditor();
         const bool selected = editor && editor->IsSelected(target.Get());
-        row->NormalColor = selected ? s_SelectedColor : Vec4(0.0f);
-        row->HoverColor = selected ? s_SelectedColor : EditorStyle::TabHover;
+        row->NormalColor = selected ? EditorStyle::Selection : Vec4(0.0f);
+        row->HoverColor = selected ? EditorStyle::Selection : EditorStyle::TabHover;
     };
 
     if (!isBinding) {

@@ -8,21 +8,21 @@
 #include <cmath>
 #include <numbers>
 
-static AudioEngine* s_Instance = nullptr;
+static AudioEngine* s_AudioEngineInstance = nullptr;
 static constexpr float s_DeclickTime = 0.005f;
 
 AudioEngine& AudioEngine::Get() {
-    AE_ASSERT(s_Instance, "AudioEngine instance is not initialized yet!");
-    return *s_Instance;
+    AE_ASSERT(s_AudioEngineInstance, "AudioEngine instance is not initialized yet!");
+    return *s_AudioEngineInstance;
 }
 
 bool AudioEngine::IsAvailable() {
-    return s_Instance != nullptr;
+    return s_AudioEngineInstance != nullptr;
 }
 
 void AudioEngine::Initialize(bool InOpenDevice) {
-    AE_ASSERT(!s_Instance, "AudioEngine instance is already initialized!");
-    s_Instance = this;
+    AE_ASSERT(!s_AudioEngineInstance, "AudioEngine instance is already initialized!");
+    s_AudioEngineInstance = this;
 
     m_Buses.Add(AudioBus{ "Master" });
     m_MaxVoices = std::max(EngineConfig::GetConfigVar<int>("AudioMaxVoices"), 1);
@@ -50,9 +50,9 @@ void AudioEngine::Initialize(bool InOpenDevice) {
 }
 
 void AudioEngine::Shutdown() {
-    AE_ASSERT(s_Instance, "AudioEngine instance is not initialized!");
-    delete s_Instance;
-    s_Instance = nullptr;
+    AE_ASSERT(s_AudioEngineInstance, "AudioEngine instance is not initialized!");
+    delete s_AudioEngineInstance;
+    s_AudioEngineInstance = nullptr;
 }
 
 AudioEngine::~AudioEngine() {
@@ -60,7 +60,7 @@ AudioEngine::~AudioEngine() {
         m_Device->Close();
         m_Device = nullptr;
     }
-    s_Instance = nullptr;
+    s_AudioEngineInstance = nullptr;
 }
 
 void AudioEngine::Update() {

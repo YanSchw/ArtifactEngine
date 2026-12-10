@@ -11,12 +11,12 @@
 #include <format>
 
 static constexpr float s_FitMargin = 0.9f;
-static constexpr float s_ZoomStep = 1.1f;
-static constexpr float s_MinZoom = 0.01f;
-static constexpr float s_MaxZoom = 256.0f;
+static constexpr float s_CanvasZoomStep = 1.1f;
+static constexpr float s_CanvasMinZoom = 0.01f;
+static constexpr float s_CanvasMaxZoom = 256.0f;
 static constexpr float s_CheckerCell = 8.0f;
-static const Vec4 s_CheckerDark = HexColor(0x353535);
-static const Vec4 s_CheckerLight = HexColor(0x454545);
+static const Vec4 s_CanvasCheckerDark = HexColor(0x353535);
+static const Vec4 s_CanvasCheckerLight = HexColor(0x454545);
 
 VectorImageViewTab::VectorImageViewTab() {
     Interactable = true;
@@ -69,7 +69,7 @@ void VectorImageViewTab::ShowActualSize() {
 void VectorImageViewTab::ZoomAbout(const Vec2& InScreenPos, float InZoom) {
     const Vec2 local = InScreenPos - GetContentRect().Min();
     const Vec2 documentPoint = (local - m_Offset) / m_Zoom;
-    m_Zoom = std::clamp(InZoom, s_MinZoom, s_MaxZoom);
+    m_Zoom = std::clamp(InZoom, s_CanvasMinZoom, s_CanvasMaxZoom);
     m_Offset = local - documentPoint * m_Zoom;
     m_Framing = Framing::Free;
 }
@@ -94,7 +94,7 @@ bool VectorImageViewTab::OnScroll(const Vec2& InDelta) {
     if (!IsHovered()) {
         return false;
     }
-    ZoomAbout(m_Cursor, m_Zoom * std::pow(s_ZoomStep, InDelta.y));
+    ZoomAbout(m_Cursor, m_Zoom * std::pow(s_CanvasZoomStep, InDelta.y));
     return true;
 }
 
@@ -106,7 +106,7 @@ void VectorImageViewTab::PaintChecker(UIDrawList& OutDrawList, const UIRectF& In
         return;
     }
     const UIRectF visible(visibleMin, visibleMax - visibleMin);
-    OutDrawList.AddRect(visible, s_CheckerDark, m_WorldMatrix);
+    OutDrawList.AddRect(visible, s_CanvasCheckerDark, m_WorldMatrix);
 
     OutDrawList.PushClipRect(visible);
     const int32_t firstColumn = (int32_t)std::floor((visibleMin.x - InImageRect.Position.x) / s_CheckerCell);
@@ -116,7 +116,7 @@ void VectorImageViewTab::PaintChecker(UIDrawList& OutDrawList, const UIRectF& In
     for (int32_t row = firstRow; row < lastRow; row++) {
         for (int32_t column = firstColumn + ((firstColumn + row) & 1); column < lastColumn; column += 2) {
             const Vec2 cell = InImageRect.Position + Vec2((float)column, (float)row) * s_CheckerCell;
-            OutDrawList.AddRect(UIRectF(cell, Vec2(s_CheckerCell)), s_CheckerLight, m_WorldMatrix);
+            OutDrawList.AddRect(UIRectF(cell, Vec2(s_CheckerCell)), s_CanvasCheckerLight, m_WorldMatrix);
         }
     }
     OutDrawList.PopClipRect();

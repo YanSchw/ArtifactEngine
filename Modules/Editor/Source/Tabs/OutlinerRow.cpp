@@ -19,10 +19,7 @@
 #include "Assets/Font.h"
 #include <algorithm>
 
-static const Vec4 s_SelectedColor = HexColor(0x0F5A9E);
-static const Vec4 s_DropColor = HexColor(0x26BBFF, 0.35f);
 static const Vec4 s_AltRowColor = Vec4(1.0f, 1.0f, 1.0f, 0.03f);
-static const Vec4 s_DisabledText = HexColor(0x5C5C5C);
 
 OutlinerRow::OutlinerRow() {
     const auto leftAligned = [](UINode& InNode) {
@@ -104,7 +101,7 @@ void OutlinerRow::Refresh() {
     const bool nodeEnabled = node->IsEnabled();
     m_Eye->SetEnabled(IsHovered() || !nodeEnabled);
     m_Eye->Image = Owner->GetEyeIcon(selfEnabled);
-    m_Eye->Tint = selfEnabled ? (nodeEnabled ? EditorStyle::TextDim : s_DisabledText) : EditorStyle::Text;
+    m_Eye->Tint = selfEnabled ? (nodeEnabled ? EditorStyle::TextDim : EditorStyle::TextDisabled) : EditorStyle::Text;
 
     const float indent = EyeColumnWidth + row->Depth * IndentStep;
 
@@ -115,7 +112,7 @@ void OutlinerRow::Refresh() {
     const bool inherited = node->IsInherited();
     m_Icon->Position = Vec2(indent + 16.0f, 0.0f);
     m_Icon->Image = EditorIcons::GetNodeIcon(node->GetClass());
-    m_Icon->Tint = nodeEnabled ? EditorStyle::Text : s_DisabledText;
+    m_Icon->Tint = nodeEnabled ? EditorStyle::Text : EditorStyle::TextDisabled;
 
     const float textLeft = indent + 36.0f;
     m_Label->Position = Vec2(textLeft, 0.0f);
@@ -124,9 +121,9 @@ void OutlinerRow::Refresh() {
     if (Owner->HasFilter()) {
         // Hits pop in the accent color even when disabled; ancestors just trace the path.
         m_Label->Color = row->Matches ? EditorStyle::AccentBright
-                                      : (nodeEnabled ? EditorStyle::TextDim : s_DisabledText);
+                                      : (nodeEnabled ? EditorStyle::TextDim : EditorStyle::TextDisabled);
     } else if (!nodeEnabled) {
-        m_Label->Color = s_DisabledText;
+        m_Label->Color = EditorStyle::TextDisabled;
     } else if (inherited) {
         m_Label->Color = Owner->IsSelected(node) ? EditorStyle::Text : EditorStyle::TextDim;
     } else {
@@ -141,7 +138,7 @@ void OutlinerRow::Refresh() {
     if (node->GetBlueprintId().IsValid()) {
         m_TypeLabel->Color = m_TypeHovered ? EditorStyle::TextBright : EditorStyle::AccentBright;
     } else {
-        m_TypeLabel->Color = nodeEnabled ? EditorStyle::TextDim : s_DisabledText;
+        m_TypeLabel->Color = nodeEnabled ? EditorStyle::TextDim : EditorStyle::TextDisabled;
     }
 
     const bool renaming = Owner->GetRenamingNode() == node;
@@ -185,9 +182,9 @@ void OutlinerRow::Paint(UIDrawList& OutDrawList) {
 
     Vec4 background(0.0f);
     if (isDropRef && dropMode == OutlinerTab::DropMode::Onto) {
-        background = s_DropColor;
+        background = EditorStyle::DropHighlight;
     } else if (Owner->IsSelected(node)) {
-        background = s_SelectedColor;
+        background = EditorStyle::Selection;
     } else if (IsHovered()) {
         background = EditorStyle::TabHover;
     } else if ((RowIndex & 1) == 1) {

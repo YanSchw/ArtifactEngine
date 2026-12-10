@@ -14,23 +14,23 @@
 #include "GameFramework/AmbientLightNode.h"
 #include <cmath>
 
-static constexpr uint32_t s_ThumbnailSize = 128;
+static constexpr uint32_t s_ThumbnailResolution = 128;
 static constexpr int32_t s_MaxCache = 128;
 static constexpr int32_t s_PerFrameBudget = 2;
 static constexpr int32_t s_MaxAttempts = 90;
-static constexpr float s_FieldOfView = 35.0f;
+static constexpr float s_ThumbnailFieldOfView = 35.0f;
 static constexpr float s_BoundsPadding = 1.08f;
 
 static constexpr const char* s_SphereMeshId = "f70b2731-f584-44ec-9ccb-d6c9eb7f01b6";
 static const Vec3 s_ViewDirection = glm::normalize(Vec3(0.5f, -0.42f, 0.95f));
-static const Vec3 s_LightDirection = glm::normalize(Vec3(0.45f, -0.8f, 0.4f));
+static const Vec3 s_ThumbnailLightDirection = glm::normalize(Vec3(0.45f, -0.8f, 0.4f));
 
 /** How far back along InForward the camera has to sit for the whole box to fall inside the frame. */
 static float FitDistance(const Vec3& InExtents, const Vec3& InForward) {
     const Vec3 right = glm::normalize(glm::cross(VecUtils::Up, InForward));
     const Vec3 up = glm::cross(InForward, right);
     const Vec3 extents = InExtents * s_BoundsPadding;
-    const float tanHalfFov = std::tan(glm::radians(s_FieldOfView) * 0.5f);
+    const float tanHalfFov = std::tan(glm::radians(s_ThumbnailFieldOfView) * 0.5f);
 
     float distance = 0.0f;
     for (int32_t corner = 0; corner < 8; corner++) {
@@ -122,14 +122,14 @@ void ThumbnailRenderer::RenderEntry(const UUID& InId, Entry& InEntry) {
         const float distance = FitDistance(mesh->GetBoundsExtents(), s_ViewDirection);
 
         CameraNode* camera = scene->Spawn<CameraNode>();
-        camera->SetPerspective(s_FieldOfView, distance * 0.01f, distance + mesh->GetBoundsRadius() * 4.0f);
+        camera->SetPerspective(s_ThumbnailFieldOfView, distance * 0.01f, distance + mesh->GetBoundsRadius() * 4.0f);
         camera->SetPosition(mesh->GetBoundsCenter() - s_ViewDirection * distance);
         camera->SetLookDirection(s_ViewDirection);
         scene->SetMainCamera(camera);
 
         DirectionalLightNode* light = scene->Spawn<DirectionalLightNode>();
         light->SetCastShadows(false);
-        light->SetLookDirection(s_LightDirection);
+        light->SetLookDirection(s_ThumbnailLightDirection);
         scene->Spawn<AmbientLightNode>();
 
         InEntry.Scene = scene;
@@ -148,8 +148,8 @@ void ThumbnailRenderer::RenderEntry(const UUID& InId, Entry& InEntry) {
     }
 
     RenderParams params;
-    params.Width = s_ThumbnailSize;
-    params.Height = s_ThumbnailSize;
+    params.Width = s_ThumbnailResolution;
+    params.Height = s_ThumbnailResolution;
     params.m_World = InEntry.Scene.Get();
     InEntry.Pipeline->Render(0.016, params);
     InEntry.Texture->SetView(InEntry.Pipeline->GetFinalImageView());

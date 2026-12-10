@@ -3,9 +3,9 @@
 #include "Particles/ParticleModules.h"
 #include "Rendering/UIDrawList.h"
 
-static constexpr float s_KeyRadius = 4.0f;
+static constexpr float s_CurveKeyRadius = 4.0f;
 static constexpr float s_PickRadius = 8.0f;
-static constexpr int32_t s_Samples = 64;
+static constexpr int32_t s_CurveSamples = 64;
 
 UICurveEditor::UICurveEditor() {
     Interactable = true;
@@ -13,7 +13,7 @@ UICurveEditor::UICurveEditor() {
 }
 
 UIRectF UICurveEditor::GetPlot() const {
-    return m_Geometry.Deflate(UIPadding(s_KeyRadius + 3.0f));
+    return m_Geometry.Deflate(UIPadding(s_CurveKeyRadius + 3.0f));
 }
 
 Vec2 UICurveEditor::ToScreen(float InTime, float InValue) const {
@@ -81,16 +81,16 @@ void UICurveEditor::Paint(UIDrawList& OutDrawList) {
         OutDrawList.AddLine(ToScreen(0.0f, value), ToScreen(1.0f, value), 1.0f, EditorStyle::FieldBorder, m_WorldMatrix);
     }
     Vec2 previous = ToScreen(0.0f, curve->Evaluate(0.0f));
-    for (int32_t i = 1; i <= s_Samples; i++) {
-        const float time = (float)i / (float)s_Samples;
+    for (int32_t i = 1; i <= s_CurveSamples; i++) {
+        const float time = (float)i / (float)s_CurveSamples;
         const Vec2 point = ToScreen(time, curve->Evaluate(time));
         OutDrawList.AddLine(previous, point, 1.5f, EditorStyle::AccentBright, m_WorldMatrix);
         previous = point;
     }
     for (int32_t i = 0; i < curve->Keys.Size(); i++) {
         const Vec2 center = ToScreen(curve->Keys[i].Time, curve->Keys[i].Value);
-        OutDrawList.AddCircle(center, s_KeyRadius + 1.0f, EditorStyle::Border, 16, m_WorldMatrix);
-        OutDrawList.AddCircle(center, s_KeyRadius, i == m_DraggedKey ? EditorStyle::TextBright : EditorStyle::Text, 16, m_WorldMatrix);
+        OutDrawList.AddCircle(center, s_CurveKeyRadius + 1.0f, EditorStyle::Border, 16, m_WorldMatrix);
+        OutDrawList.AddCircle(center, s_CurveKeyRadius, i == m_DraggedKey ? EditorStyle::TextBright : EditorStyle::Text, 16, m_WorldMatrix);
     }
 }
 

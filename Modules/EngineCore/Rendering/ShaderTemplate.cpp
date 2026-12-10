@@ -9,7 +9,7 @@
 
 namespace {
 
-Array<String> SplitLines(const String& InText) {
+Array<String> SplitTemplateLines(const String& InText) {
     Array<String> lines;
     size_t start = 0;
     while (start <= InText.size()) {
@@ -28,7 +28,7 @@ Array<String> SplitLines(const String& InText) {
     return lines;
 }
 
-String Trim(const String& InText) {
+String TrimTemplateLine(const String& InText) {
     size_t begin = InText.find_first_not_of(" \t");
     if (begin == String::npos) {
         return "";
@@ -55,11 +55,11 @@ Array<String> SplitArguments(const String& InText) {
         } else if (c == ')' || c == ']') {
             depth--;
         } else if (c == ',' && depth == 0) {
-            arguments.Add(Trim(InText.substr(start, i - start)));
+            arguments.Add(TrimTemplateLine(InText.substr(start, i - start)));
             start = i + 1;
         }
     }
-    arguments.Add(Trim(InText.substr(start)));
+    arguments.Add(TrimTemplateLine(InText.substr(start)));
     return arguments;
 }
 
@@ -97,7 +97,7 @@ Vec4 ParseDefaultValue(const String& InText, ShaderValueType InType) {
     const size_t open = InText.find('(');
     if (open == String::npos) {
         try {
-            value = Vec4(std::stof(Trim(InText)));
+            value = Vec4(std::stof(TrimTemplateLine(InText)));
         } catch (const std::exception&) {
             value = Vec4(0.0f);
         }
@@ -203,8 +203,8 @@ String ShaderTemplate::GetStageAliases(ShaderStage InStage) {
 }
 
 bool ShaderTemplate::IsTemplateSource(const String& InSource) {
-    for (const String& line : SplitLines(InSource)) {
-        if (Trim(line).starts_with(Directive)) {
+    for (const String& line : SplitTemplateLines(InSource)) {
+        if (TrimTemplateLine(line).starts_with(Directive)) {
             return true;
         }
     }
@@ -266,21 +266,21 @@ bool ShaderTemplate::Parse(const String& InPath, ShaderTemplate& OutTemplate, St
 bool ShaderTemplate::ParseSource(const String& InPath, const String& InSource, ShaderTemplate& OutTemplate, String& OutError) {
     OutTemplate = ShaderTemplate();
     OutTemplate.m_Path = InPath;
-    OutTemplate.m_Lines = SplitLines(InSource);
+    OutTemplate.m_Lines = SplitTemplateLines(InSource);
 
     ShaderStage stage = ShaderStage::Vertex;
 
     for (int32_t i = 0; i < OutTemplate.m_Lines.Size(); i++) {
         const String& line = OutTemplate.m_Lines[i];
-        const String trimmed = Trim(line);
+        const String trimmed = TrimTemplateLine(line);
 
         if (trimmed.starts_with(Directive)) {
-            OutTemplate.m_DisplayName = Unquote(Trim(trimmed.substr(strlen(Directive))));
+            OutTemplate.m_DisplayName = Unquote(TrimTemplateLine(trimmed.substr(strlen(Directive))));
             continue;
         }
 
         if (trimmed.starts_with(FlagsDirective)) {
-            const String argument = Trim(trimmed.substr(strlen(FlagsDirective)));
+            const String argument = TrimTemplateLine(trimmed.substr(strlen(FlagsDirective)));
             const size_t close = argument.find(')');
             if (!argument.starts_with("(") || close == String::npos) {
                 OutError = std::format("{0}:{1}: #flags expects a list, e.g. #flags (StaticSurface, SkeletalSurface)", InPath, i + 1);
@@ -308,7 +308,7 @@ bool ShaderTemplate::ParseSource(const String& InPath, const String& InSource, S
             if (delimiter != ' ' && delimiter != '\t' && delimiter != '(') {
                 continue;
             }
-            const String argument = Trim(trimmed.substr(token.size()));
+            const String argument = TrimTemplateLine(trimmed.substr(token.size()));
             Array<String> values;
             if (argument.starts_with("(")) {
                 const size_t close = argument.find(')');
@@ -333,7 +333,7 @@ bool ShaderTemplate::ParseSource(const String& InPath, const String& InSource, S
         }
 
         if (trimmed.starts_with("#type") || trimmed.starts_with("#stage")) {
-            const String name = Trim(trimmed.substr(trimmed.find_first_of(" \t")));
+            const String name = TrimTemplateLine(trimmed.substr(trimmed.find_first_of(" \t")));
             if (!ShaderSource::ParseStageName(name, stage)) {
                 OutError = std::format("{0}:{1}: unknown shader stage '{2}'", InPath, i + 1, name);
                 return false;
@@ -448,7 +448,7 @@ String ShaderTemplate::Expand(const Map<String, ShaderPropertyCode>& InCode, con
     String result;
     for (int32_t i = 0; i < m_Lines.Size(); i++) {
         const String& line = m_Lines[i];
-        const String trimmed = Trim(line);
+        const String trimmed = TrimTemplateLine(line);
 
         if (trimmed.starts_with(Directive) || trimmed.starts_with(FlagsDirective)) {
             continue;
@@ -485,7 +485,7 @@ String ShaderTemplate::Expand(const Map<String, ShaderPropertyCode>& InCode, con
 
         if (ParseCall(line, "gen_buffers", arguments, begin, end)) {
             ShaderStage bufferStage = ShaderStage::Fragment;
-            ShaderSource::ParseStageName(Trim(arguments), bufferStage);
+            ShaderSource::ParseStageName(TrimTemplateLine(arguments), bufferStage);
 
             result += GetStageDeclarations(bufferStage, renderPath, InFlag);
             result += InDeclarations;

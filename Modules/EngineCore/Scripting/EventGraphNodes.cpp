@@ -33,7 +33,7 @@ static WeakObjectPtrProperty s_CastResultProperty("Result", offsetof(CastFrame, 
 static BoolProperty s_ConditionProperty("Condition", offsetof(BranchFrame, Condition));
 static WeakObjectPtrProperty s_TargetProperty("Target", offsetof(CallFrame, Target), Class("Object"));
 
-static Vec4 Accent(uint32_t InHex) {
+static Vec4 EventNodeAccent(uint32_t InHex) {
     return Vec4((float)((InHex >> 16) & 0xFF), (float)((InHex >> 8) & 0xFF), (float)(InHex & 0xFF), 255.0f) / 255.0f;
 }
 
@@ -42,7 +42,7 @@ static EventGraphPinValue ValueOf(Property& InProperty, void* InFrame) {
 }
 
 Vec4 EventNode::GetAccentColor() const {
-    return Accent(0x8C1D1D);
+    return EventNodeAccent(0x8C1D1D);
 }
 
 void EventBeginPlayNode::ConstructPins() {
@@ -155,7 +155,7 @@ String CallFunctionNode::GetTitle() const {
 }
 
 Vec4 CallFunctionNode::GetAccentColor() const {
-    return IsPure() ? Accent(0x2F6B3A) : Accent(0x1F4E8C);
+    return IsPure() ? EventNodeAccent(0x2F6B3A) : EventNodeAccent(0x1F4E8C);
 }
 
 bool CallFunctionNode::IsPure() const {
@@ -214,7 +214,7 @@ void CastNode::ConstructPins() {
 }
 
 Vec4 CastNode::GetAccentColor() const {
-    return Accent(0x2A6E7A);
+    return EventNodeAccent(0x2A6E7A);
 }
 
 String CastNode::GetPinLabel(const GraphPin& InPin) const {
@@ -249,7 +249,7 @@ void BranchNode::ConstructPins() {
 }
 
 Vec4 BranchNode::GetAccentColor() const {
-    return Accent(0x4A4A4A);
+    return EventNodeAccent(0x4A4A4A);
 }
 
 std::shared_ptr<void> BranchNode::MakeFrame() const {
@@ -270,7 +270,7 @@ void SelfNode::ConstructPins() {
 }
 
 Vec4 SelfNode::GetAccentColor() const {
-    return Accent(0x3D3D5C);
+    return EventNodeAccent(0x3D3D5C);
 }
 
 std::shared_ptr<void> SelfNode::MakeFrame() const {
@@ -291,7 +291,7 @@ void NodeReferenceNode::ConstructPins() {
 }
 
 Vec4 NodeReferenceNode::GetAccentColor() const {
-    return Accent(0x3D3D5C);
+    return EventNodeAccent(0x3D3D5C);
 }
 
 String NodeReferenceNode::GetPinLabel(const GraphPin& InPin) const {

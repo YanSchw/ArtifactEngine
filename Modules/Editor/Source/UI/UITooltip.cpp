@@ -6,9 +6,9 @@
 #include <algorithm>
 
 static constexpr float s_Delay = 0.6f;
-static constexpr float s_Margin = 6.0f;
+static constexpr float s_TooltipMargin = 6.0f;
 static constexpr float s_MaxWidth = 420.0f;
-static const Vec2 s_Padding = Vec2(8.0f, 5.0f);
+static const Vec2 s_TooltipPadding = Vec2(8.0f, 5.0f);
 
 static Array<String> WrapLines(Font& InFont, const String& InText) {
     Array<String> lines;
@@ -69,20 +69,20 @@ void UITooltipLayer::PaintOverlay(UIDrawList& OutDrawList) {
     for (const String& line : lines) {
         width = std::max(width, font->GetTextWidth(line, EditorStyle::FontSize));
     }
-    const Vec2 size = Vec2(width, lineHeight * (float)lines.Size()) + s_Padding * 2.0f;
-    Vec2 position(m_Anchor.Min().x, m_Anchor.Max().y + s_Margin);
-    if (position.y + size.y > m_Geometry.Max().y - s_Margin) {
-        position.y = m_Anchor.Min().y - size.y - s_Margin;
+    const Vec2 size = Vec2(width, lineHeight * (float)lines.Size()) + s_TooltipPadding * 2.0f;
+    Vec2 position(m_Anchor.Min().x, m_Anchor.Max().y + s_TooltipMargin);
+    if (position.y + size.y > m_Geometry.Max().y - s_TooltipMargin) {
+        position.y = m_Anchor.Min().y - size.y - s_TooltipMargin;
     }
-    position.x = std::min(position.x, m_Geometry.Max().x - s_Margin - size.x);
-    position = Vec2(std::max(position.x, m_Geometry.Min().x + s_Margin),
-                    std::max(position.y, m_Geometry.Min().y + s_Margin));
+    position.x = std::min(position.x, m_Geometry.Max().x - s_TooltipMargin - size.x);
+    position = Vec2(std::max(position.x, m_Geometry.Min().x + s_TooltipMargin),
+                    std::max(position.y, m_Geometry.Min().y + s_TooltipMargin));
 
     const UIRectF rect(position, size);
     OutDrawList.AddRoundedRect(rect, EditorStyle::Border, 4.0f);
     OutDrawList.AddRoundedRect(rect.Deflate(UIPadding(1.0f)), EditorStyle::ToolBar, 3.0f);
     for (int32_t i = 0; i < lines.Size(); i++) {
-        OutDrawList.AddText(font, lines[i], position + s_Padding + Vec2(0.0f, lineHeight * (float)i), EditorStyle::FontSize, EditorStyle::Text);
+        OutDrawList.AddText(font, lines[i], position + s_TooltipPadding + Vec2(0.0f, lineHeight * (float)i), EditorStyle::FontSize, EditorStyle::Text);
     }
 
     m_Text.clear();  // the hovered node asks for it again in the next update pass

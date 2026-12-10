@@ -24,7 +24,7 @@
 static const Vec4 s_WarnColor = HexColor(0xE0A63A);
 static const Vec4 s_ErrorColor = HexColor(0xE0574B);
 static constexpr float s_ToolbarHeight = 36.0f;
-static constexpr float s_RowHeight = 20.0f;
+static constexpr float s_LogRowHeight = 20.0f;
 static constexpr float s_RowIconX = 8.0f;
 static constexpr float s_TimeX = 26.0f;
 static constexpr float s_TimeWidth = 64.0f;
@@ -34,15 +34,8 @@ static constexpr float s_MessageX = s_CategoryX + s_CategoryWidth;
 static constexpr float s_BadgeWidth = 44.0f;
 static constexpr int32_t s_RowMargin = 4;
 
-static String Lowered(const String& InText) {
-    String lowered = InText;
-    for (char& character : lowered) {
-        character = (char)std::tolower((unsigned char)character);
-    }
-    return lowered;
-}
 
-static String FormatTime(int64_t InTimeMs) {
+static String FormatLogTime(int64_t InTimeMs) {
     const std::time_t seconds = (std::time_t)(InTimeMs / 1000);
     std::tm local = {};
 #if defined(_WIN32)
@@ -242,7 +235,7 @@ void ConsoleTool::Tick(float InDeltaTime) {
         m_RowCount = -1;
     }
 
-    m_List->Size = { 1.0_rel, UIValue((float)m_Lines.size() * s_RowHeight) };
+    m_List->Size = { 1.0_rel, UIValue((float)m_Lines.size() * s_LogRowHeight) };
     RebuildVisibleRows();
 }
 
@@ -251,15 +244,15 @@ void ConsoleTool::RefilterLines() {
     m_SeverityCounts[0] = m_SeverityCounts[1] = m_SeverityCounts[2] = 0;
 
     std::map<String, int32_t> categories;
-    const String search = Lowered(m_Search);
+    const String search = ToLower(m_Search);
     for (const LogEntry& entry : m_Entries) {
         const int32_t severity = (int32_t)SeverityOf(entry.Level);
         categories[entry.Category]++;
         if (!m_Category.empty() && entry.Category != m_Category) {
             continue;
         }
-        if (!search.empty() && Lowered(entry.Message).find(search) == String::npos
-            && Lowered(entry.Category).find(search) == String::npos) {
+        if (!search.empty() && ToLower(entry.Message).find(search) == String::npos
+            && ToLower(entry.Category).find(search) == String::npos) {
             continue;
         }
         m_SeverityCounts[severity]++;
@@ -285,8 +278,8 @@ void ConsoleTool::RefilterLines() {
 
 void ConsoleTool::RebuildVisibleRows() {
     const float viewHeight = m_Scroll->GetGeometry().Size.y;
-    const int32_t first = std::max(0, (int32_t)(m_Scroll->ScrollOffset.y / s_RowHeight) - s_RowMargin);
-    const int32_t count = std::min((int32_t)m_Lines.size() - first, (int32_t)(viewHeight / s_RowHeight) + 2 * s_RowMargin + 1);
+    const int32_t first = std::max(0, (int32_t)(m_Scroll->ScrollOffset.y / s_LogRowHeight) - s_RowMargin);
+    const int32_t count = std::min((int32_t)m_Lines.size() - first, (int32_t)(viewHeight / s_LogRowHeight) + 2 * s_RowMargin + 1);
     if (first == m_FirstRow && count == m_RowCount) {
         return;
     }
@@ -308,8 +301,8 @@ void ConsoleTool::AddRow(const Line& InLine, int32_t InIndex) {
 
     UIQuad* row = m_List->Add<UIQuad>();
     row->Anchor = row->Pivot = Vec2(0.0f);
-    row->Position = Vec2(0.0f, (float)InIndex * s_RowHeight);
-    row->Size = { 1.0_rel, UIValue(s_RowHeight) };
+    row->Position = Vec2(0.0f, (float)InIndex * s_LogRowHeight);
+    row->Size = { 1.0_rel, UIValue(s_LogRowHeight) };
     row->Color = severity == 2 ? Vec4(Vec3(s_ErrorColor), 0.10f)
                : severity == 1 ? Vec4(Vec3(s_WarnColor), 0.07f)
                : (InIndex % 2 == 1 ? Vec4(1.0f, 1.0f, 1.0f, 0.02f) : Vec4(0.0f));
@@ -332,7 +325,7 @@ void ConsoleTool::AddRow(const Line& InLine, int32_t InIndex) {
         label->Text = InText;
         return label;
     };
-    addLabel(s_TimeX, UIValue(s_TimeWidth), FormatTime(InLine.Entry.TimeMs), EditorStyle::TextDim);
+    addLabel(s_TimeX, UIValue(s_TimeWidth), FormatLogTime(InLine.Entry.TimeMs), EditorStyle::TextDim);
     addLabel(s_CategoryX, UIValue(s_CategoryWidth - 8.0f), InLine.Entry.Category, Vec4(Vec3(EditorStyle::TextDim), 0.85f));
     const float badge = InLine.Repeats > 1 ? s_BadgeWidth + 8.0f : 8.0f;
     addLabel(s_MessageX, 1.0_rel - UIValue::Px(s_MessageX + badge), InLine.Entry.Message,

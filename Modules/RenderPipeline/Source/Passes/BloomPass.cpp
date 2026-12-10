@@ -5,7 +5,7 @@
 #include "Rendering/Shader.h"
 #include "Rendering/ShaderLibrary.h"
 
-static constexpr uint32_t s_SourceBinding = 16;
+static constexpr uint32_t s_BloomSourceBinding = 16;
 static constexpr uint32_t s_SecondBinding = 17;
 
 /** Mirrors BloomBlock in /Shaders/PostProcess/BloomCommon.glsl. */
@@ -62,7 +62,7 @@ void BloomPass::RenderIntermediates(const RenderContext& InContext, ImageView& I
         desc.Target = m_Down[mip];
         desc.Shader = mip == 0 ? m_PrefilterShader : m_DownsampleShader;
         desc.Buffers.Add(m_Uniforms);
-        desc.ImageBindings.Add({ s_SourceBinding, source, m_LinearSampler });
+        desc.ImageBindings.Add({ s_BloomSourceBinding, source, m_LinearSampler });
         m_DownQuads[mip].Draw(desc);
         source = ColorOf(m_Down[mip]);
     }
@@ -76,7 +76,7 @@ void BloomPass::RenderIntermediates(const RenderContext& InContext, ImageView& I
         desc.Target = m_Up[mip];
         desc.Shader = m_UpsampleShader;
         desc.Buffers.Add(m_Uniforms);
-        desc.ImageBindings.Add({ s_SourceBinding, coarse, m_LinearSampler });
+        desc.ImageBindings.Add({ s_BloomSourceBinding, coarse, m_LinearSampler });
         desc.ImageBindings.Add({ s_SecondBinding, detail.ColorAttachments[0], m_LinearSampler });
         m_UpQuads[mip].Draw(desc);
         coarse = ColorOf(m_Up[mip]);
@@ -90,7 +90,7 @@ void BloomPass::Process(const RenderContext& InContext, ImageView& InSource, Fra
     desc.Target = &InTarget;
     desc.Shader = m_CompositeShader;
     desc.Buffers.Add(m_Uniforms);
-    desc.ImageBindings.Add({ s_SourceBinding, &InSource, m_LinearSampler });
+    desc.ImageBindings.Add({ s_BloomSourceBinding, &InSource, m_LinearSampler });
     desc.ImageBindings.Add({ s_SecondBinding, m_Result, m_LinearSampler });
     m_CompositeQuad.Draw(desc);
 }

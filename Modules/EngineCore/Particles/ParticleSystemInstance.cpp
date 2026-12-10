@@ -4,7 +4,7 @@
 #include <atomic>
 #include <cmath>
 
-static constexpr float s_MaxStep = 1.0f / 20.0f;
+static constexpr float s_SystemMaxStep = 1.0f / 20.0f;
 static constexpr int32_t s_MaxStepsPerFrame = 20;
 
 static uint32_t NextAutoSeed() {
@@ -92,7 +92,7 @@ void ParticleSystemInstance::Seek(float InTime) {
     PlayEmitters(*system, m_Seed);
 
     const float time = glm::max(InTime, 0.0f);
-    const int32_t steps = (int32_t)std::ceil(time / s_MaxStep);
+    const int32_t steps = (int32_t)std::ceil(time / s_SystemMaxStep);
     for (int32_t i = 0; i < steps; i++) {
         Step(*system, time / (float)steps, m_Transform, m_Transform, {});
     }
@@ -106,10 +106,10 @@ void ParticleSystemInstance::Simulate(float InDeltaTime, const ParticleRayCast& 
         m_HasTransformHistory = true;
     }
 
-    const float total = glm::min(InDeltaTime * m_SimulationSpeed, s_MaxStep * (float)s_MaxStepsPerFrame);
+    const float total = glm::min(InDeltaTime * m_SimulationSpeed, s_SystemMaxStep * (float)s_MaxStepsPerFrame);
     if (system && !m_Paused && total > 0.0f) {
         SyncEmitters(*system);
-        const int32_t steps = glm::max((int32_t)std::ceil(total / s_MaxStep), 1);
+        const int32_t steps = glm::max((int32_t)std::ceil(total / s_SystemMaxStep), 1);
         for (int32_t i = 0; i < steps; i++) {
             Step(*system, total / (float)steps,
                  ParticleEmitterInstance::BlendTranslation(m_PreviousTransform, m_Transform, (float)i / (float)steps),

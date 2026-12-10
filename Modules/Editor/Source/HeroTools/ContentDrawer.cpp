@@ -57,12 +57,9 @@
 
 namespace fs = std::filesystem;
 
-static const Vec4 s_SelectedColor = HexColor(0x0F5A9E);
-static const Vec4 s_AddGreen = HexColor(0x3C8C3C);
 static const Vec4 s_CardBase = HexColor(0x2A2A2A);
 static const Vec4 s_CardHover = HexColor(0x3C3C3C);
 static const Vec4 s_ThumbBackground = HexColor(0x141414);
-static const Vec4 s_DropColor = HexColor(0x26BBFF, 0.35f);
 
 static constexpr float s_CardWidth = 104.0f;
 static constexpr float s_CardHeight = 128.0f;
@@ -82,7 +79,7 @@ static String Lowercase(const String& InText) {
     return lowered;
 }
 
-static void ClearChildren(UINode* InNode) {
+static void ClearDrawerChildren(UINode* InNode) {
     while (InNode->HasChildren()) {
         delete InNode->GetChild(0);
     }
@@ -291,8 +288,8 @@ void ContentDrawer::BuildDrawer(UINode& InBody) {
     const auto applyAddStyle = [](UIButton& InButton, bool InAdd) {
         EditorStyle::StyleButton(InButton);
         if (InAdd) {
-            InButton.NormalColor = s_AddGreen;
-            InButton.HoverColor = Vec4(glm::mix(Vec3(s_AddGreen), Vec3(1.0f), 0.12f), 1.0f);
+            InButton.NormalColor = EditorStyle::AddGreen;
+            InButton.HoverColor = Vec4(glm::mix(Vec3(EditorStyle::AddGreen), Vec3(1.0f), 0.12f), 1.0f);
             InButton.BorderColor = InButton.HoverColor;
         }
     };
@@ -441,7 +438,7 @@ void ContentDrawer::RebuildContent() {
 }
 
 void ContentDrawer::BuildBreadcrumb() {
-    ClearChildren(m_Breadcrumb);
+    ClearDrawerChildren(m_Breadcrumb);
 
     Array<String> segments;
     segments.Add(m_Mount);
@@ -473,7 +470,7 @@ void ContentDrawer::BuildBreadcrumb() {
         crumb->PressedColor = EditorStyle::ButtonPressed;
         const String mount = m_Mount;
         crumb->Clicked = [this, mount, targetRel] { NavigateTo(mount, targetRel); };
-        crumb->Bind = [this, crumb] { crumb->NormalColor = IsDropHighlight(*crumb) ? s_DropColor : Vec4(0.0f); };
+        crumb->Bind = [this, crumb] { crumb->NormalColor = IsDropHighlight(*crumb) ? EditorStyle::DropHighlight : Vec4(0.0f); };
         if (!isCollection) {
             RegisterDropTarget(*crumb, mount, targetRel);
         }
@@ -698,7 +695,7 @@ void ContentDrawer::BuildCollectionMenu(UIMenuModel& OutMenu, CollectionAsset* I
 /* -------------------------------- Tree -------------------------------- */
 
 void ContentDrawer::BuildTree() {
-    ClearChildren(m_Tree);
+    ClearDrawerChildren(m_Tree);
     for (const String& mount : EngineConfig::GetContentMountKeys()) {
         BuildTreeNode(mount, "", mount, 0);
     }
@@ -725,8 +722,8 @@ void ContentDrawer::BuildTreeNode(const String& InMount, const String& InRel, co
         UIContextMenu::OpenAt(*row, InCursorPos, menu);
     };
     row->Bind = [this, row, mount, rel] {
-        row->NormalColor = IsDropHighlight(*row) ? s_DropColor
-                         : (IsCurrent(mount, rel) ? s_SelectedColor : Vec4(0.0f));
+        row->NormalColor = IsDropHighlight(*row) ? EditorStyle::DropHighlight
+                         : (IsCurrent(mount, rel) ? EditorStyle::Selection : Vec4(0.0f));
     };
     RegisterDropTarget(*row, mount, rel);
 
@@ -825,7 +822,7 @@ Array<ContentDrawer::Item> ContentDrawer::CollectItems() const {
 }
 
 void ContentDrawer::BuildGrid() {
-    ClearChildren(m_Grid);
+    ClearDrawerChildren(m_Grid);
     if (UINode* empty = m_EmptyLabel.Get()) {
         delete empty;
     }
@@ -920,7 +917,7 @@ void ContentDrawer::BuildFolderTile(const Item& InItem) {
         card->DragEnded = [this] { EndDrag(); };
         card->Bind = [this, card, item] {
             const bool selected = (m_SelectedPath == item.Path);
-            const Vec4 highlight = IsDropHighlight(*card) ? s_DropColor : (selected ? s_SelectedColor : Vec4(0.0f));
+            const Vec4 highlight = IsDropHighlight(*card) ? EditorStyle::DropHighlight : (selected ? EditorStyle::Selection : Vec4(0.0f));
             card->NormalColor = highlight;
             card->HoverColor = (highlight.a > 0.0f) ? highlight : Vec4(1.0f, 1.0f, 1.0f, 0.05f);
         };
@@ -1085,7 +1082,7 @@ void ContentDrawer::BuildAssetTile(const Item& InItem) {
         frame->Bind = [this, card, frame, playButton, item] {
             const bool selected = (m_SelectedPath == item.Path);
             const bool hovered = card->IsHovered() || (playButton && playButton->IsHovered());
-            frame->Color = selected ? s_SelectedColor : (hovered ? s_CardHover : s_CardBase);
+            frame->Color = selected ? EditorStyle::Selection : (hovered ? s_CardHover : s_CardBase);
         };
     }
 

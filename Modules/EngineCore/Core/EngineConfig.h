@@ -50,3 +50,10 @@ private:
 
     friend int ArtifactMain(const Array<String>& InArgs);
 };
+
+template<> String EngineConfig::GetConfigVar<String>(const String& InName);
+template<> int EngineConfig::GetConfigVar<int>(const String& InName);
+template<> bool EngineConfig::GetConfigVar<bool>(const String& InName);
+template<> float EngineConfig::GetConfigVar<float>(const String& InName);
+template<> Class EngineConfig::GetConfigVar<Class>(const String& InName);
+template<> UUID EngineConfig::GetConfigVar<UUID>(const String& InName);

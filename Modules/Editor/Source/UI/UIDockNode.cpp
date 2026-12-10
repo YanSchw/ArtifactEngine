@@ -134,17 +134,17 @@ UIRectF UIDockNode::GetHeaderRect() const {
     return UIRectF(m_Geometry.Position, Vec2(m_Geometry.Size.x, EditorStyle::TabHeaderHeight));
 }
 
-static constexpr float s_IconInset = 8.0f;
-static constexpr float s_IconSize = 14.0f;
-static constexpr float s_IconTextGap = 6.0f;
-static constexpr float s_TextCloseGap = 8.0f;
-static constexpr float s_CloseSize = 14.0f;
+static constexpr float s_DockIconInset = 8.0f;
+static constexpr float s_DockIconSize = 14.0f;
+static constexpr float s_DockIconTextGap = 6.0f;
+static constexpr float s_DockTextCloseGap = 8.0f;
+static constexpr float s_DockCloseSize = 14.0f;
 static constexpr float s_CloseRightPad = 7.0f;
-static constexpr float s_CornerRadius = 8.0f;
+static constexpr float s_DockCornerRadius = 8.0f;
 static constexpr float s_ActiveBarHeight = 2.0f;
 
 float UIDockNode::TabHandleWidthFor(MinorTab* InTab) {
-    const float fixed = s_IconInset + s_IconSize + s_IconTextGap + s_TextCloseGap + s_CloseSize + s_CloseRightPad;
+    const float fixed = s_DockIconInset + s_DockIconSize + s_DockIconTextGap + s_DockTextCloseGap + s_DockCloseSize + s_CloseRightPad;
     if (Font* font = GetDefaultFont()) {
         return font->MeasureText(InTab->GetTabTitle(), EditorStyle::FontSize).x + fixed;
     }
@@ -153,23 +153,23 @@ float UIDockNode::TabHandleWidthFor(MinorTab* InTab) {
 
 UIRectF UIDockNode::TabCloseRect(const UIRectF& InHandle) {
     return UIRectF(
-        Vec2(InHandle.Position.x + InHandle.Size.x - s_CloseRightPad - s_CloseSize,
-             InHandle.Position.y + (InHandle.Size.y - s_CloseSize) * 0.5f),
-        Vec2(s_CloseSize, s_CloseSize));
+        Vec2(InHandle.Position.x + InHandle.Size.x - s_CloseRightPad - s_DockCloseSize,
+             InHandle.Position.y + (InHandle.Size.y - s_DockCloseSize) * 0.5f),
+        Vec2(s_DockCloseSize, s_DockCloseSize));
 }
 
 void UIDockNode::PaintTabHandleContent(UIDrawList& OutDrawList, MinorTab* InTab, const UIRectF& InHandle,
                                        const Vec4& InTextColor, bool InShowClose, bool InCloseHovered,
                                        const Mat4& InTransform) {
     const UIRectF iconRect(
-        Vec2(InHandle.Position.x + s_IconInset, InHandle.Position.y + (InHandle.Size.y - s_IconSize) * 0.5f),
-        Vec2(s_IconSize, s_IconSize));
+        Vec2(InHandle.Position.x + s_DockIconInset, InHandle.Position.y + (InHandle.Size.y - s_DockIconSize) * 0.5f),
+        Vec2(s_DockIconSize, s_DockIconSize));
     EditorIcons::Paint(OutDrawList, InTab->GetTabIcon(), iconRect, InTextColor, InTransform);
 
     if (Font* font = GetDefaultFont()) {
         const String title = InTab->GetTabTitle();
         const Vec2 textSize = font->MeasureText(title, EditorStyle::FontSize);
-        const Vec2 textPos(iconRect.Position.x + s_IconSize + s_IconTextGap,
+        const Vec2 textPos(iconRect.Position.x + s_DockIconSize + s_DockIconTextGap,
                            InHandle.Position.y + (InHandle.Size.y - textSize.y) * 0.5f);
         OutDrawList.AddText(font, title, textPos, EditorStyle::FontSize, InTextColor, InTransform);
     }
@@ -261,12 +261,12 @@ void UIDockNode::Paint(UIDrawList& OutDrawList) {
         const bool active = (tab == m_ActiveTab);
         const bool hovered = IsHovered() && handle.Contains(m_LastCursor);
         const Vec4 background = active ? EditorStyle::TabActive : (hovered ? EditorStyle::TabHover : EditorStyle::TabBar);
-        OutDrawList.AddRoundedRectEx(handle, background, background, s_CornerRadius, s_CornerRadius, 0.0f, 0.0f, m_WorldMatrix);
+        OutDrawList.AddRoundedRectEx(handle, background, background, s_DockCornerRadius, s_DockCornerRadius, 0.0f, 0.0f, m_WorldMatrix);
 
         if (active) {
             UIRectF accentBar = handle;
-            accentBar.Position.x += s_CornerRadius;
-            accentBar.Size.x = std::max(0.0f, accentBar.Size.x - s_CornerRadius * 2.0f);
+            accentBar.Position.x += s_DockCornerRadius;
+            accentBar.Size.x = std::max(0.0f, accentBar.Size.x - s_DockCornerRadius * 2.0f);
             accentBar.Size.y = s_ActiveBarHeight;
             OutDrawList.AddRoundedRect(accentBar, EditorStyle::Accent, s_ActiveBarHeight * 0.5f, m_WorldMatrix);
         }

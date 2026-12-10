@@ -11,7 +11,7 @@
 #include "InputSystem/KeyCodes.h"
 #include <cctype>
 
-static constexpr float s_Margin = 14.0f;
+static constexpr float s_DialogMargin = 14.0f;
 static constexpr float s_Gap = 8.0f;
 static constexpr float s_CaptionHeight = 16.0f;
 static constexpr float s_CaptionWidth = 92.0f;
@@ -51,7 +51,7 @@ void DialogWindow::BuildFrame() {
 
     UIVStack* column = background->Add<UIVStack>();
     column->Fill();
-    column->Padding = UIPadding(s_Margin, s_Margin);
+    column->Padding = UIPadding(s_DialogMargin, s_DialogMargin);
     column->Gap = s_Gap;
 
     m_Body = column->Add<UIVStack>();

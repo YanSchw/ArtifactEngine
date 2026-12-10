@@ -12,9 +12,7 @@
 #include "InputSystem/InputSystem.h"
 #include "InputSystem/Clipboard.h"
 
-#define GLFW_INCLUDE_NONE
-#define GLFW_INCLUDE_VULKAN
-#include <GLFW/glfw3.h>
+#include "GLFWInclude.h"
 
 #if defined(AE_PLATFORM_MACOS)
 // glfw3native.h drags in the Cocoa headers, whose `Class` typedef collides with the engine's

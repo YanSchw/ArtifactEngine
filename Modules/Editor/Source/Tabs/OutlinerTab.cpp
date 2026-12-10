@@ -206,12 +206,6 @@ const OutlinerTab::VisibleRow* OutlinerTab::GetVisibleRow(int InIndex) const {
     return &m_Visible[InIndex];
 }
 
-static String ToLower(const String& InText) {
-    String lower = InText;
-    std::transform(lower.begin(), lower.end(), lower.begin(),
-                   [](unsigned char c) { return (char)std::tolower(c); });
-    return lower;
-}
 
 static bool ContainsIgnoreCase(const String& InHaystack, const String& InLowerNeedle) {
     return ToLower(InHaystack).find(InLowerNeedle) != String::npos;

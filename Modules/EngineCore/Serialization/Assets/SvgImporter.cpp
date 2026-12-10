@@ -175,7 +175,7 @@ constexpr NamedColor s_NamedColors[] = {
     { "khaki", 0xf0e68c }, { "turquoise", 0x40e0d0 }, { "beige", 0xf5f5dc }
 };
 
-int HexDigit(char InChar) {
+int SvgHexDigit(char InChar) {
     if (InChar >= '0' && InChar <= '9') return InChar - '0';
     if (InChar >= 'a' && InChar <= 'f') return InChar - 'a' + 10;
     if (InChar >= 'A' && InChar <= 'F') return InChar - 'A' + 10;
@@ -207,8 +207,8 @@ bool ParseColor(const String& InValue, const Vec4& InCurrentColor, Vec4& OutColo
         p++;
         int digits[8];
         int count = 0;
-        while (count < 8 && HexDigit(p[count]) >= 0) {
-            digits[count] = HexDigit(p[count]);
+        while (count < 8 && SvgHexDigit(p[count]) >= 0) {
+            digits[count] = SvgHexDigit(p[count]);
             count++;
         }
         if (count == 3 || count == 4) {

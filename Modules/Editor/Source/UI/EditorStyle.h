@@ -42,6 +42,7 @@ public:
     inline static Vec4 Text = HexColor(0xC8C8C8);
     inline static Vec4 TextDim = HexColor(0x8F8F8F);
     inline static Vec4 TextBright = HexColor(0xFFFFFF);
+    inline static const Vec4 TextDisabled = HexColor(0x5C5C5C);
 
     // Interaction
     inline static Vec4 Accent = HexColor(0x0070E0);
@@ -54,6 +55,9 @@ public:
     inline static const Vec4 CaptionHover = Vec4(1.0f, 1.0f, 1.0f, 0.07f);
     inline static const Vec4 CaptionCloseHover = HexColor(0xC42B1C);
     inline static const Vec4 DropPreview = HexColor(0x26BBFF, 0.28f);
+    inline static const Vec4 DropHighlight = HexColor(0x26BBFF, 0.35f);
+    inline static const Vec4 Selection = HexColor(0x0F5A9E);
+    inline static const Vec4 AddGreen = HexColor(0x3C8C3C);
 
     inline static const Vec4 TransformX = HexColor(0xD84A4A);
     inline static const Vec4 TransformY = HexColor(0x71B33C);

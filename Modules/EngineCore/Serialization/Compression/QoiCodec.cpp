@@ -26,7 +26,7 @@ constexpr uint8_t g_OpMask = 0xc0;
 constexpr int32_t g_MaxRun = 62;
 constexpr size_t g_MaxOpSize = 5;
 
-int32_t Hash(const Pixel& InPixel) {
+int32_t QoiHash(const Pixel& InPixel) {
     return (InPixel.R * 3 + InPixel.G * 5 + InPixel.B * 7 + InPixel.A * 11) % 64;
 }
 
@@ -58,7 +58,7 @@ void QoiCodec::Encode(const byte* InPixels, size_t InPixelCount, ChunkWriter& Ou
             run = 0;
         }
 
-        const int32_t hash = Hash(pixel);
+        const int32_t hash = QoiHash(pixel);
         if (seen[hash] == pixel) {
             encoded.Add((byte)(g_OpIndex | hash));
         } else if (pixel.A != previous.A) {
@@ -136,7 +136,7 @@ void QoiCodec::Decode(ChunkReader& InReader, byte* OutPixels, size_t InPixelCoun
             } else {
                 run = op & 0x3f;
             }
-            seen[Hash(pixel)] = pixel;
+            seen[QoiHash(pixel)] = pixel;
         }
         std::memcpy(OutPixels + i * 4, &pixel, 4);
     }

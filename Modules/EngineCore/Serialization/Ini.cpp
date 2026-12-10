@@ -1,7 +1,7 @@
 #include "Ini.h"
 
 namespace {
-    String Trim(const String& InString) {
+    String TrimIniValue(const String& InString) {
         size_t first = InString.find_first_not_of(" \t\r\n");
         if (first == String::npos) {
             return "";
@@ -12,7 +12,7 @@ namespace {
 }
 
 bool IniFile::Line::IsBlank() const {
-    return Trim(Text).empty();
+    return TrimIniValue(Text).empty();
 }
 
 IniFile IniFile::Parse(const String& InText) {
@@ -31,17 +31,17 @@ IniFile IniFile::Parse(const String& InText) {
         }
         start = end + 1;
 
-        const String trimmed = Trim(line.Text);
+        const String trimmed = TrimIniValue(line.Text);
         if (trimmed.size() >= 2 && trimmed.front() == '[' && trimmed.back() == ']') {
-            section = Trim(trimmed.substr(1, trimmed.size() - 2));
+            section = TrimIniValue(trimmed.substr(1, trimmed.size() - 2));
             line.Section = section;
             line.IsHeader = true;
         } else if (!trimmed.empty() && trimmed[0] != ';' && trimmed[0] != '#') {
             const size_t equals = trimmed.find('=');
             if (equals != String::npos) {
                 line.Section = section;
-                line.Key = Trim(trimmed.substr(0, equals));
-                line.Value = Trim(trimmed.substr(equals + 1));
+                line.Key = TrimIniValue(trimmed.substr(0, equals));
+                line.Value = TrimIniValue(trimmed.substr(equals + 1));
             }
         }
         file.m_Lines.Add(line);

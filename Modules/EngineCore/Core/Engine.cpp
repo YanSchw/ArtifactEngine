@@ -8,10 +8,10 @@
 #include "Platform/PlatformHooks.h"
 #include "Rendering/RenderingAPI.h"
 
-static Engine* s_Instance = nullptr;
+static Engine* s_EngineInstance = nullptr;
 
 Engine::Engine() {
-    s_Instance = this;
+    s_EngineInstance = this;
 }
 
 GameInstance* Engine::GetGameInstance() const {
@@ -87,5 +87,5 @@ void Engine::ShutdownSubsystems() {
 }
 
 Engine& Engine::Get() {
-    return *s_Instance;
+    return *s_EngineInstance;
 }

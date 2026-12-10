@@ -14,21 +14,14 @@
 
 static constexpr float s_ItemHeight = 22.0f;
 static constexpr float s_ThumbnailItemHeight = 30.0f;
-static constexpr float s_SearchHeight = 30.0f;
+static constexpr float s_DropdownSearchHeight = 30.0f;
 static constexpr float s_MinPopupWidth = 100.0f;
 static constexpr float s_MinThumbnailPopupWidth = 190.0f;
 static constexpr float s_MaxPopupHeight = 300.0f;
-static constexpr float s_IconSize = 14.0f;
+static constexpr float s_DropdownIconSize = 14.0f;
 static constexpr float s_TextInset = 8.0f;
 static constexpr float s_IconTextInset = 27.0f;
 
-static String ToLower(const String& InText) {
-    String lowered = InText;
-    for (char& character : lowered) {
-        character = (char)std::tolower((unsigned char)character);
-    }
-    return lowered;
-}
 
 UIDropdown::UIDropdown() {
     Size = { 1.0_rel, 20.0f };
@@ -38,7 +31,7 @@ UIDropdown::UIDropdown() {
     m_ValueIcon = Add<UISvg>();
     m_ValueIcon->Anchor = m_ValueIcon->Pivot = Vec2(0.0f, 0.5f);
     m_ValueIcon->Position = Vec2(7.0f, 0.0f);
-    m_ValueIcon->Size = Vec2(s_IconSize);
+    m_ValueIcon->Size = Vec2(s_DropdownIconSize);
     m_ValueIcon->Tint = EditorStyle::Text;
     m_ValueIcon->SetEnabled(false);
 
@@ -164,7 +157,7 @@ void UIDropdownPopup::Build(UIDropdown* InOwner, const Array<UIDropdownOption>& 
 
     if (!InOwner->SearchPlaceholder.empty()) {
         UINode* searchRow = column->Add<UINode>();
-        searchRow->Size = { 1.0_rel, UIValue(s_SearchHeight) };
+        searchRow->Size = { 1.0_rel, UIValue(s_DropdownSearchHeight) };
 
         UISvg* icon = searchRow->Add<UISvg>();
         icon->Anchor = icon->Pivot = Vec2(0.0f, 0.5f);
@@ -260,7 +253,7 @@ void UIDropdownPopup::AddRow(int32_t InIndex) {
         UISvg* icon = item->Add<UISvg>();
         icon->Anchor = icon->Pivot = Vec2(0.0f, 0.5f);
         icon->Position = Vec2(7.0f, 0.0f);
-        icon->Size = Vec2(s_IconSize);
+        icon->Size = Vec2(s_DropdownIconSize);
         icon->Image = option.Icon;
         icon->Tint = option.IconTint;
     }
@@ -292,7 +285,7 @@ void UIDropdownPopup::OnBind() {
     }
 
     const UIRectF field = owner->GetGeometry();
-    const float chrome = 8.0f + (m_Search ? s_SearchHeight : 0.0f);
+    const float chrome = 8.0f + (m_Search ? s_DropdownSearchHeight : 0.0f);
     const float minWidth = m_Custom ? owner->PopupSize.x : (m_HasThumbnails ? s_MinThumbnailPopupWidth : s_MinPopupWidth);
     float height = m_Custom ? owner->PopupSize.y : std::min(m_ListHeight + chrome, s_MaxPopupHeight);
 

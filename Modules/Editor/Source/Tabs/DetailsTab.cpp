@@ -13,12 +13,6 @@
 #include <algorithm>
 #include <cctype>
 
-static String ToLower(const String& InText) {
-    String lower = InText;
-    std::transform(lower.begin(), lower.end(), lower.begin(),
-                   [](unsigned char c) { return (char)std::tolower(c); });
-    return lower;
-}
 
 VectorImage* DetailsTab::GetTabIcon() const {
     return EditorIcons::Details();

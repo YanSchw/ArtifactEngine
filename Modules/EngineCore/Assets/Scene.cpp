@@ -20,10 +20,6 @@ static const String s_NodeFileExtension = ".node";
 static constexpr size_t s_MaxNodeFileStem = 64;
 static constexpr int64_t s_NodeOrderStride = 1000;
 
-static String ToLower(String InText) {
-    std::transform(InText.begin(), InText.end(), InText.begin(), [](unsigned char c) { return (char)std::tolower(c); });
-    return InText;
-}
 
 static bool IsReservedFileName(const String& InStem) {
     String upper = InStem;
