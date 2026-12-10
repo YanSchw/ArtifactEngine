@@ -64,6 +64,15 @@ CMAKE_GENERATOR = "Ninja Multi-Config"
 NINJA_PROGRESS_PATTERN = re.compile(r'^\s*\[(\d+)/(\d+)\]\s*(.*)$')
 
 
+BUILD_ROOT = "Build"
+
+def get_build_dir(args) -> str:
+    """e.g. Build/MacOS-Dev or Build/MacOS-Dist-Packaged"""
+    target = f"{args.target}Simulator" if getattr(args, "simulator", False) else args.target
+    packaged = "-Packaged" if getattr(args, "packaged", False) else ""
+    return f"{BUILD_ROOT}/{target}-{args.configuration}{packaged}"
+
+
 class BuildError(JobError):
     """Raised when the CMake build fails; carries the process return code."""
 
@@ -114,7 +123,7 @@ def get_toolchain_file(target, simulator: bool = False):
     return str(get_emscripten_toolchain(root)).replace("\\", "/")
 
 
-def build_cmake(job=None, target=None, simulator: bool = False, cmake_targets: list[str] = ()):
+def build_cmake(build_dir: str, job=None, target=None, simulator: bool = False, cmake_targets: list[str] = ()):
     """Configure and build via CMake + Ninja.
 
     When a ``job`` is supplied, subprocess output is streamed into the job's
@@ -127,12 +136,12 @@ def build_cmake(job=None, target=None, simulator: bool = False, cmake_targets: l
 
     env = build_environment(target)
     toolchain = get_toolchain_file(target, simulator)
-    _clear_stale_cache(toolchain)
+    _clear_stale_cache(build_dir, toolchain)
 
-    configure_cmd = ["cmake", "-S", ".", "-G", CMAKE_GENERATOR, "-B", "Build", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"]
+    configure_cmd = ["cmake", "-S", ".", "-G", CMAKE_GENERATOR, "-B", build_dir, "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"]
     if toolchain is not None:
         configure_cmd.append(f"-DCMAKE_TOOLCHAIN_FILE={toolchain}")
-    build_cmd = ["cmake", "--build", "Build", "--config", "Debug"]
+    build_cmd = ["cmake", "--build", build_dir, "--config", "Debug"]
     if cmake_targets:
         build_cmd += ["--target", *cmake_targets]
 
@@ -149,11 +158,12 @@ def build_cmake(job=None, target=None, simulator: bool = False, cmake_targets: l
                               encoding="utf-8", errors="replace", env=env)
         returncode, combined = proc.returncode, proc.stdout
 
-    with open("Build/CMakeBuild.log", "w", encoding="utf-8", errors="replace") as log_file:
+    log_path = os.path.join(build_dir, "CMakeBuild.log")
+    with open(log_path, "w", encoding="utf-8", errors="replace") as log_file:
         log_file.write(combined)
 
     errors, warnings = parse_output(combined)
-    _report_diagnostics(job, errors, warnings, returncode, combined)
+    _report_diagnostics(job, errors, warnings, returncode, combined, log_path)
 
     if returncode != 0:
         # Surface the failure through the job's error handling so the spinner
@@ -171,14 +181,14 @@ def clear_binaries():
             os.remove(entry.path)
 
 
-def _clear_stale_cache(toolchain=None):
+def _clear_stale_cache(build_dir: str, toolchain=None):
     """Wipe the CMake cache if it was configured for a different generator or toolchain.
 
     Switching generators (e.g. the old Xcode/VS setup -> Ninja) or targets (host <-> Web) leaves a
     CMakeCache.txt that CMake refuses to reuse. Only the cache and CMakeFiles are removed; the
     generated Intermediate sources are kept.
     """
-    cache = os.path.join("Build", "CMakeCache.txt")
+    cache = os.path.join(build_dir, "CMakeCache.txt")
     if not os.path.exists(cache):
         return
     entries = {}
@@ -192,7 +202,7 @@ def _clear_stale_cache(toolchain=None):
     toolchain_changed = entries.get("CMAKE_TOOLCHAIN_FILE", "") != (toolchain or "")
     if generator_changed or toolchain_changed:
         os.remove(cache)
-        cmake_files = os.path.join("Build", "CMakeFiles")
+        cmake_files = os.path.join(build_dir, "CMakeFiles")
         if os.path.isdir(cmake_files):
             shutil.rmtree(cmake_files)
 
@@ -256,10 +266,10 @@ def _dedupe(diagnostics: list[dict]) -> list[dict]:
     return unique
 
 
-def _report_diagnostics(job, errors, warnings, returncode, combined):
+def _report_diagnostics(job, errors, warnings, returncode, combined, log_path):
     """Persist a readable warning/error report past the job's live region."""
     project_path = os.getcwd()
-    log_path = os.path.abspath("Build/CMakeBuild.log")
+    log_path = os.path.abspath(log_path)
 
     errors = _dedupe(errors)
     warnings = _dedupe(warnings)

@@ -237,7 +237,7 @@ endif()
             if module_dir.startswith(f"{project_path}/"):
                 f.write(f"add_subdirectory({module_dir[len(project_path) + 1:]})\n")
             else:
-                f.write(f"add_subdirectory({module_dir} {project_path}/Build/Intermediate/ModuleBuild/{module_name})\n")
+                f.write(f"add_subdirectory({module_dir} ${{CMAKE_BINARY_DIR}}/ModuleBuild/{module_name})\n")
             f.write(f"target_link_libraries(Artifact PUBLIC {module_name})\n")
             if is_prebuilt:
                 f.write(f'target_link_libraries(Artifact PUBLIC "{prebuilt_library}")\n')

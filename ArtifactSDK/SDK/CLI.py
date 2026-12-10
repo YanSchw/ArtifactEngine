@@ -7,7 +7,7 @@ from HeaderTool.CSharpBindings import generate_csharp_bindings
 from BuildTool import DotNet
 from IL2CPP.IL2CPP import transpile
 from BuildTool.Generate import generate_cmake
-from BuildTool.Build import build_cmake, clear_binaries
+from BuildTool.Build import build_cmake, clear_binaries, get_build_dir
 from BuildTool.Prebuild import get_variant_name, remove_stale_prebuilds
 from BuildTool.IDEGen import generate_ide_project
 from SDK.Paths import get_engine_path, get_project_path
@@ -26,12 +26,9 @@ def _generate(args):
     engine_path = get_engine_path()
     project_path = get_project_path()
 
-    # Clean build if requested
-    clean = getattr(args, 'clean', False)
-    if clean:
-        build_dir = f"{project_path}/Build"
-        if os.path.exists(build_dir):
-            shutil.rmtree(build_dir)
+    # Only clean the variant we're building, the others keep their objects
+    if getattr(args, 'clean', False):
+        shutil.rmtree(f"{project_path}/{get_build_dir(args)}", ignore_errors=True)
 
     with Job("Generating project files"):
         header_tool = HeaderTool(args.target)
@@ -81,7 +78,7 @@ def cmd_build(args):
         _generate(args)
 
         with Job("Building", dump_on_error=False) as job:
-            build_cmake(job, args.target, getattr(args, "simulator", False))
+            build_cmake(get_build_dir(args), job, args.target, getattr(args, "simulator", False))
 
         if not getattr(args, "packaged", False) and DotNet.is_enabled(get_engine_path(), get_project_path()):
             with Job("Building scripting modules"):
@@ -105,7 +102,7 @@ def cmd_prebuild(args):
             stale_modules = _generate(args)
             with Job(f"Prebuilding {get_variant_name(args)} ({len(stale_modules)} modules)", dump_on_error=False) as job:
                 if stale_modules:
-                    build_cmake(job, args.target, args.simulator, stale_modules)
+                    build_cmake(get_build_dir(args), job, args.target, args.simulator, stale_modules)
     except KeyboardInterrupt:
         print("Prebuild cancelled by user.")
         sys.exit(1)
