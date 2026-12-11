@@ -15,7 +15,7 @@ from SDK.Platforms import get_current_platform, get_platform, get_platform_names
 from SDK.Util import png_to_ico
 from SDK.Job import Job, JobError
 from SDK.Config import stage_packaged_config
-from Lint.Lint import lint_files
+from Lint.Lint import lint_files, lint_unity_modules
 import itertools
 import os
 import sys
@@ -246,6 +246,7 @@ def cmd_lint(args):
     files = _collect_lint_files(get_engine_path())
     files += _collect_lint_files(get_project_path())
     lint_errors = lint_files(files, fix=args.fix)
+    lint_errors += lint_unity_modules(list(dict.fromkeys([f"{get_engine_path()}/Modules", f"{get_project_path()}/Modules"])), fix=args.fix)
     if lint_errors > 0:
         print(f"{Fore.RED}Found {lint_errors} linting errors!{Style.RESET_ALL}")
     else:
@@ -303,6 +304,7 @@ def main():
     generate_args_parser.add_argument("--packaged", action="store_true", default=False, help="Whether to build a packaged version (binary may be embedded into an application bundle)")
     generate_args_parser.add_argument("--clean", action="store_true", default=False, help="Clean build artifacts before generating/building")
     generate_args_parser.add_argument("--simulator", action="store_true", default=False, help="iOS: build for the iOS Simulator instead of a device")
+    generate_args_parser.add_argument("--no-unity-builds", action="store_true", default=False, help="Turn off unity builds for every module")
     generate_args_parser.add_argument("--skip-ide-project", action="store_true", default=False, help="Skip regenerating the native IDE project (used by IDE-triggered builds so the project file isn't rewritten mid-build)")
 
     generate_parser = subparsers.add_parser("generate", parents=[generate_args_parser], help="Generate project files (CMake + native IDE project) without building")

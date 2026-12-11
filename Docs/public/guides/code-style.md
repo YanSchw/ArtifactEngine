@@ -15,6 +15,7 @@ runs in CI on every push.
 
 - Function parameters are prefixed with `In`: `void SetName(const String& InName)`.
 - File-static members are prefixed `s_`, member variables `m_`.
+- File-local names have to be unique within modules that use [unity builds](/guides/building).
 
 ## Containers and strings
 

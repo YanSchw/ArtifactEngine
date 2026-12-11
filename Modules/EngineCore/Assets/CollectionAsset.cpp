@@ -15,7 +15,6 @@
 #include "Serialization/Assets/CollectionImporter.h"
 #include "Serialization/ThirdParty/nlohmann/json.hpp"
 
-#define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtx/matrix_decompose.hpp>
 #include <glm/gtx/quaternion.hpp>

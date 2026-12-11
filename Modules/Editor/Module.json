@@ -20,5 +20,6 @@
         "Win64",
         "Linux",
         "MacOS"
-    ]
+    ],
+    "UseUnityBuild": true
 }

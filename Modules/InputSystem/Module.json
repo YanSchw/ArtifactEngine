@@ -7,5 +7,6 @@
     ],
     "ExportIncludePaths": [
         "Source"
-    ]
+    ],
+    "UseUnityBuild": true
 }

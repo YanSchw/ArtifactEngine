@@ -19,5 +19,6 @@
     "LinkLibraries": [
         "msdfgen-core"
     ],
-    "MountContentDir": "Content"
+    "MountContentDir": "Content",
+    "UseUnityBuild": true
 }

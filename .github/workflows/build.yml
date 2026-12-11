@@ -8,17 +8,18 @@ on:
 
 jobs:
   Build:
-    name: ${{ matrix.platform }} ${{ matrix.configuration }}
+    name: ${{ matrix.platform }} ${{ matrix.configuration }}${{ matrix.unity && ' Unity' || '' }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
 
     strategy:
-      # All nine jobs run independently, so one broken configuration does not
-      # cancel the other eight.
+      # All jobs run independently, so one broken configuration does not
+      # cancel the others.
       fail-fast: false
       matrix:
         platform: [Win64, MacOS, Linux]
         configuration: [Debug, Dev, Dist]
+        unity: [true, false]
         include:
           - platform: Win64
             runner: windows-latest
@@ -73,4 +74,4 @@ jobs:
 
       - name: Build
         shell: bash
-        run: artifact build --target ${{ matrix.platform }} --configuration ${{ matrix.configuration }} --clean --skip-ide-project
+        run: artifact build --target ${{ matrix.platform }} --configuration ${{ matrix.configuration }} --clean --skip-ide-project ${{ !matrix.unity && '--no-unity-builds' || '' }}

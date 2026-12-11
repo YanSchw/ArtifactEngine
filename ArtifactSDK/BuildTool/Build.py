@@ -67,10 +67,11 @@ NINJA_PROGRESS_PATTERN = re.compile(r'^\s*\[(\d+)/(\d+)\]\s*(.*)$')
 BUILD_ROOT = "Build"
 
 def get_build_dir(args) -> str:
-    """e.g. Build/MacOS-Dev or Build/MacOS-Dist-Packaged"""
+    """e.g. Build/MacOS-Dev, Build/MacOS-Dist-Packaged or Build/MacOS-Dev-NoUnity"""
     target = f"{args.target}Simulator" if getattr(args, "simulator", False) else args.target
     packaged = "-Packaged" if getattr(args, "packaged", False) else ""
-    return f"{BUILD_ROOT}/{target}-{args.configuration}{packaged}"
+    no_unity = "-NoUnity" if getattr(args, "no_unity_builds", False) else ""
+    return f"{BUILD_ROOT}/{target}-{args.configuration}{packaged}{no_unity}"
 
 
 class BuildError(JobError):

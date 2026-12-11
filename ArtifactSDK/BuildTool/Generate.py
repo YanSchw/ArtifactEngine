@@ -195,6 +195,8 @@ endif()
                 else:
                     mf.write(f'file(GLOB_RECURSE cpp_src {" ".join(module.get_source_files_pattern(target_platform))})\n')
                     mf.write(f"add_library({module_name} ${{cpp_src}} {owning_root}/Build/Intermediate/Modules/{module_name}.gen.cpp)\n")
+                    if module.UseUnityBuild and not getattr(args, "no_unity_builds", False):
+                        mf.write(f"set_target_properties({module_name} PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE {module.UnityBuildBatchSize})\n")
                     if is_engine_module:
                         compiled_engine_modules.append(module_name)
                         if getattr(args, "prebuild", False):

@@ -7,5 +7,6 @@
     ],
     "ImportModules": [
         "EngineCore"
-    ]
+    ],
+    "UseUnityBuild": true
 }

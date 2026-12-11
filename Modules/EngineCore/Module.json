@@ -7,5 +7,6 @@
     ],
     "ImportModules": [
         "GLM_Math"
-    ]
+    ],
+    "UseUnityBuild": true
 }

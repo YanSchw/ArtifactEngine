@@ -37,7 +37,7 @@ static ShaderAPI GetActiveShaderAPI() {
     return renderingAPI ? renderingAPI->GetShaderAPI() : ShaderAPI::Unknown;
 }
 
-static void TrackKey(const String& InKey) {
+static void TrackShaderKey(const String& InKey) {
     if (!s_KeyOrder.Contains(InKey)) {
         s_KeyOrder.Add(InKey);
     }
@@ -109,7 +109,7 @@ void ShaderLibrary::Initialize() {
     for (const auto& [key, compiled] : s_CookedShaders) {
         if (SharedObjectPtr<Shader> shader = Shader::Create(compiled)) {
             s_Shaders[key] = shader;
-            TrackKey(key);
+            TrackShaderKey(key);
         } else {
             AE_ERROR("Failed to create shader '{0}' from the cooked shader library", key);
         }
@@ -213,7 +213,7 @@ SharedObjectPtr<Shader> ShaderLibrary::CreateShader(const String& InKey) {
     }
 
     s_Shaders[key] = shader;
-    TrackKey(key);
+    TrackShaderKey(key);
     return shader;
 }
 
@@ -241,7 +241,7 @@ bool ShaderLibrary::Reload(const String& InKey, String& OutError) {
             return false;
         }
         s_Shaders[key] = shader;
-        TrackKey(key);
+        TrackShaderKey(key);
         return true;
     }
 
@@ -253,7 +253,7 @@ bool ShaderLibrary::Reload(const String& InKey, String& OutError) {
 void ShaderLibrary::RegisterSource(const String& InKey, const String& InSource) {
     const String key = NormalizeKey(InKey);
     s_RegisteredSources[key] = InSource;
-    TrackKey(key);
+    TrackShaderKey(key);
 }
 
 bool ShaderLibrary::CompileForKey(const String& InKey, ShaderAPI InAPI, CompiledShader& OutCompiled, String& OutError) {

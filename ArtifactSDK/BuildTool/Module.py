@@ -26,6 +26,8 @@ class ArtifactModule:
         MountContentDir: Optional[str] = None,
         IsNonPackageOnly: bool = False,
         Type: str = "Native",
+        UseUnityBuild: bool = False,
+        UnityBuildBatchSize: int = 8,
     ):
         """
         Initialize an ArtifactModule with metadata.
@@ -46,6 +48,8 @@ class ArtifactModule:
             MountContentDir: Module-local content directory to mount at runtime (relative to the module)
             IsNonPackageOnly: Strip the module (and its content) from packaged builds
             Type: "Native" (C++, built by CMake) or "Scripting" (C#, built as a .csproj)
+            UseUnityBuild: Build the module as a unity build
+            UnityBuildBatchSize: .cpp files per unity batch
         """
         if Type not in MODULE_TYPES:
             raise ValueError(f"Module '{name}' has unknown Type '{Type}', expected one of {', '.join(MODULE_TYPES)}")
@@ -62,6 +66,8 @@ class ArtifactModule:
         self.MountContentDir = MountContentDir
         self.IsNonPackageOnly = IsNonPackageOnly
         self.Type = Type
+        self.UseUnityBuild = UseUnityBuild
+        self.UnityBuildBatchSize = UnityBuildBatchSize
 
     @classmethod
     def load_from_json(cls, module_path: str) -> "ArtifactModule":
@@ -103,6 +109,8 @@ class ArtifactModule:
             MountContentDir=data.get("MountContentDir", None),
             IsNonPackageOnly=data.get("IsNonPackageOnly", False),
             Type=data.get("Type", "Native"),
+            UseUnityBuild=data.get("UseUnityBuild", False),
+            UnityBuildBatchSize=data.get("UnityBuildBatchSize", 8),
         )
 
     @property
@@ -149,6 +157,8 @@ class ArtifactModule:
             "MountContentDir": self.MountContentDir,
             "IsNonPackageOnly": self.IsNonPackageOnly or None,
             "Type": self.Type if self.IsScripting else None,
+            "UseUnityBuild": self.UseUnityBuild or None,
+            "UnityBuildBatchSize": self.UnityBuildBatchSize if self.UnityBuildBatchSize != 8 else None,
         }
     
     def write_to_json(self):

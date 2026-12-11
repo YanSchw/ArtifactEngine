@@ -10,6 +10,8 @@
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #define STBI_WRITE_NO_STDIO
 #include "Serialization/ThirdParty/stb/stb_image_write.h"
+#undef STB_IMAGE_WRITE_IMPLEMENTATION
+#undef STBI_WRITE_NO_STDIO
 #if defined(__clang__)
 #pragma clang diagnostic pop
 #elif defined(_MSC_VER)
