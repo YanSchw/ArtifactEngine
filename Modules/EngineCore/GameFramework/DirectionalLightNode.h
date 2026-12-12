@@ -2,17 +2,21 @@
 #include "Node3D.h"
 #include "Object/Pointer.h"
 #include "Rendering/SceneUniforms.h"
+#include "ShadowDepthRenderer.h"
 #include "DirectionalLightNode.gen.h"
 
 class CameraNode;
 class FrameBuffer;
 class Image;
 class ImageView;
-class Pipeline;
 class Sampler;
-class Shader;
-class UniformBuffer;
 class World;
+
+struct ShadowMaps {
+    static SharedObjectPtr<Sampler> CreateSampler();
+    static SharedObjectPtr<Image> CreateImage(uint32_t InResolution, uint32_t InLayers);
+    static SharedObjectPtr<ImageView> CreateView(const SharedObjectPtr<Image>& InImage, uint32_t InBaseLayer, uint32_t InLayerCount, bool InArray);
+};
 
 /** A 1x1 stand-in a renderer binds while no light has rendered a shadow map */
 struct ShadowMapPlaceholder {
@@ -35,8 +39,6 @@ public:
     ARTIFACT_CLASS();
 
     static constexpr int32_t CascadeCount = SceneUniformData::ShadowCascadeCount;
-    static constexpr const char* ShadowShaderKey = "/Shaders/ShadowDepth.glsl";
-    static constexpr const char* SkinnedShadowShaderKey = "/Shaders/ShadowDepthSkinned.glsl";
 
     DirectionalLightNode();
     ~DirectionalLightNode();
@@ -61,9 +63,8 @@ public:
     FUNCTION()
     void SetCastShadows(bool InCastShadows);
 
-    /** Fits the cascades to InCamera's view and records one depth-only pass per cascade, drawing
-     *  every shadow-casting StaticMeshNode and SkeletalMeshNode of InWorld. Returns false while
-     *  shadows are off or the targets could not be built, in which case nothing was recorded. */
+    /** Fits the cascades to InCamera's view and records one depth-only pass per cascade. Returns
+     *  false while shadows are off or the targets could not be built, in which case nothing was recorded. */
     bool RenderShadowMaps(World& InWorld, const CameraNode& InCamera);
 
     ImageView* GetShadowMapView() const;
@@ -81,20 +82,6 @@ private:
     bool EnsureShadowMaps();
     void ReleaseShadowMaps();
     void UpdateCascades(const CameraNode& InCamera);
-    void RecordCascadePass(World& InWorld, int32_t InCascade);
-    Pipeline* ResolveSkinnedPipeline(class SkeletalMeshNode& InNode, UniformBuffer& InBones, int32_t InCascade);
-    void RetireReleasedSkinnedCasters();
-
-    struct SkinnedCaster {
-        WeakObjectPtr<Object> Node;
-        WeakObjectPtr<Object> Bones;
-        Array<SharedObjectPtr<Pipeline>> Pipelines;
-    };
-
-    struct RetiredPipelines {
-        Array<SharedObjectPtr<Pipeline>> Pipelines;
-        uint64_t Frame = 0;
-    };
 
     PROPERTY()
     Color m_Color = Color(1.0f, 0.97f, 0.91f, 1.0f);
@@ -135,14 +122,8 @@ private:
     SharedObjectPtr<Image> m_ShadowImage;
     SharedObjectPtr<ImageView> m_ShadowArrayView;
     SharedObjectPtr<Sampler> m_ShadowSampler;
-    SharedObjectPtr<Shader> m_ShadowShader;
-    SharedObjectPtr<Shader> m_SkinnedShadowShader;
-    Array<SkinnedCaster> m_SkinnedCasters;
-    Array<RetiredPipelines> m_RetiredSkinnedPipelines;
     Array<SharedObjectPtr<ImageView>> m_CascadeViews;
-    Array<SharedObjectPtr<FrameBuffer>> m_CascadeTargets;
-    Array<SharedObjectPtr<UniformBuffer>> m_CascadeBuffers;
-    Array<SharedObjectPtr<Pipeline>> m_CascadePipelines;
+    ShadowDepthRenderer m_CascadeRenderers[CascadeCount];
     Array<Mat4> m_CascadeMatrices;
     Vec4 m_CascadeTexelSizes = Vec4(0.0f);
     uint32_t m_ShadowMapsResolution = 0;

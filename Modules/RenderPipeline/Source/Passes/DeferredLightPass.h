@@ -54,3 +54,12 @@ protected:
     virtual const char* GetShaderKey() const override { return "/Shaders/Deferred/PointLights.glsl"; }
     virtual void Execute(const RenderContext& InContext) override;
 };
+
+class DeferredSpotLightPass : public DeferredLightPass {
+public:
+    ARTIFACT_CLASS();
+
+protected:
+    virtual const char* GetShaderKey() const override { return "/Shaders/Deferred/SpotLights.glsl"; }
+    virtual void Execute(const RenderContext& InContext) override;
+};

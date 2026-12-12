@@ -9,6 +9,7 @@
 #include "Rendering/ShaderTemplate.h"
 #include "GameFramework/World.h"
 #include "GameFramework/PointLightNode.h"
+#include "GameFramework/SpotLightNode.h"
 #include "GameFramework/AmbientLightNode.h"
 
 template<typename T>
@@ -32,6 +33,7 @@ PipelineDesc DeferredLightPass::DescribeGBufferRead(FrameBuffer& InTarget, Frame
     desc.Shader = &InShader;
     desc.Buffers.Add(InContext.SceneUniforms);
     desc.ImageBindings.Add({ ShaderTemplate::ShadowMapBinding, InContext.ShadowMap, InContext.ShadowSampler });
+    desc.ImageBindings.Add({ ShaderTemplate::SpotShadowMapBinding, InContext.SpotShadowMap, InContext.SpotShadowSampler });
 
     const FrameBufferDesc& gbuffer = InGBuffer.GetDesc();
     for (int32_t attachment = 0; attachment < GBufferLayout::AttachmentCount; attachment++) {
@@ -64,6 +66,12 @@ void DeferredAmbientLightPass::Execute(const RenderContext& InContext) {
 
 void DeferredPointLightPass::Execute(const RenderContext& InContext) {
     if (HasEnabledNode<PointLightNode>(InContext.World)) {
+        DeferredLightPass::Execute(InContext);
+    }
+}
+
+void DeferredSpotLightPass::Execute(const RenderContext& InContext) {
+    if (HasEnabledNode<SpotLightNode>(InContext.World)) {
         DeferredLightPass::Execute(InContext);
     }
 }

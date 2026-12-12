@@ -1,6 +1,7 @@
 #include "/Shaders/Common/Scene.glsl"
 
 layout(binding = 2) uniform sampler2DArrayShadow u_ShadowMap;
+layout(binding = 8) uniform sampler2DArrayShadow u_SpotShadowMap;
 layout(binding = 16) uniform sampler2D u_Texture;
 layout(binding = 17) uniform sampler2D u_SceneDepth;
 
@@ -35,7 +36,8 @@ void main() {
 
     if (v_Params.w > 0.0) {
         vec3 normal = normalize(v_Normal);
-        color.rgb *= SunLighting(v_WorldPosition, normal) + PointLighting(v_WorldPosition, normal) + AmbientLighting(normal);
+        color.rgb *= SunLighting(v_WorldPosition, normal) + PointLighting(v_WorldPosition, normal)
+                   + SpotLighting(v_WorldPosition, normal) + AmbientLighting(normal);
     }
 
     float cameraDistance = distance(v_WorldPosition, u_CameraPosition.xyz);

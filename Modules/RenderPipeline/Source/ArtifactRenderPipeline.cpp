@@ -12,7 +12,9 @@
 #include "GameFramework/World.h"
 #include "GameFramework/CameraNode.h"
 #include "GameFramework/PointLightNode.h"
+#include "GameFramework/SpotLightNode.h"
 #include "GameFramework/AmbientLightNode.h"
+#include <algorithm>
 
 static const Vec4 s_BackgroundColor = Vec4(0.08f, 0.09f, 0.11f, 1.0f);
 
@@ -102,7 +104,126 @@ void ArtifactRenderPipeline::PrepareFrame(RenderContext& InOutContext) {
     InOutContext.PostChain = &m_PostChain;
     InOutContext.ShadowMap = shadowsRendered ? sun->GetShadowMapView() : m_ShadowPlaceholder.GetView();
     InOutContext.ShadowSampler = shadowsRendered ? sun->GetShadowSampler() : m_ShadowPlaceholder.GetSampler();
+
+    CollectLights(InOutContext);
+    RenderSpotShadowMaps(InOutContext);
+    InOutContext.SpotShadowMap = m_SpotShadows.GetView();
+    InOutContext.SpotShadowSampler = m_SpotShadows.GetSampler();
     UploadSceneUniforms(InOutContext, sun);
+}
+
+struct LightCullFrustum {
+    Vec4 Planes[6];
+    int32_t PlaneCount = 0;
+
+    explicit LightCullFrustum(const Mat4& InViewProjection) {
+        const Mat4 m = glm::transpose(InViewProjection);
+        const Vec4 candidates[6] = { m[3] + m[0], m[3] - m[0], m[3] + m[1], m[3] - m[1], m[2], m[3] - m[2] };
+        for (const Vec4& plane : candidates) {
+            const float length = glm::length(Vec3(plane));
+            if (length > 1e-6f) {
+                Planes[PlaneCount++] = plane / length;
+            }
+        }
+    }
+
+    bool Overlaps(const Vec3& InCenter, float InRadius) const {
+        for (int32_t i = 0; i < PlaneCount; i++) {
+            if (glm::dot(Vec3(Planes[i]), InCenter) + Planes[i].w < -InRadius) {
+                return false;
+            }
+        }
+        return true;
+    }
+};
+
+template<typename TLight>
+static void KeepMostRelevant(Array<std::pair<float, TLight*>>& InOutRanked, int32_t InMax, Array<TLight*>& OutLights) {
+    std::stable_sort(InOutRanked.Data(), InOutRanked.Data() + InOutRanked.Size(),
+              [](const auto& InA, const auto& InB) { return InA.first < InB.first; });
+    for (int32_t i = 0; i < InOutRanked.Size() && i < InMax; i++) {
+        OutLights.Add(InOutRanked[i].second);
+    }
+}
+
+void ArtifactRenderPipeline::CollectLights(const RenderContext& InContext) {
+    m_PointLights.Clear();
+    m_SpotLights.Clear();
+    if (!InContext.World) {
+        return;
+    }
+
+    CameraNode* camera = InContext.Camera;
+    const Vec3 eye = camera ? camera->GetPosition() : Vec3(0.0f);
+    const LightCullFrustum frustum(camera ? camera->GetViewProjectionMatrix() : Mat4(1.0f));
+    const auto rank = [&](Node3D& InLight, float InRadius, float& OutScore) {
+        OutScore = glm::max(glm::length(InLight.GetPosition() - eye) - InRadius, 0.0f);
+        return !camera || frustum.Overlaps(InLight.GetPosition(), InRadius);
+    };
+
+    Array<std::pair<float, PointLightNode*>> points;
+    Array<std::pair<float, SpotLightNode*>> spots;
+    uint32_t shadowResolution = 1;
+    int32_t casters = 0;
+    for (Node* node : InContext.World->GetAllNodes()) {
+        float score = 0.0f;
+        if (PointLightNode* point = node->As<PointLightNode>()) {
+            if (point->IsEnabled() && rank(*point, point->GetRadius(), score)) {
+                points.Add({ score, point });
+            }
+        } else if (SpotLightNode* spot = node->As<SpotLightNode>()) {
+            if (!spot->IsEnabled()) {
+                continue;
+            }
+            if (spot->GetCastShadows()) {
+                shadowResolution = glm::max(shadowResolution, spot->GetShadowMapResolution());
+                casters++;
+            }
+            if (rank(*spot, spot->GetRadius(), score)) {
+                spots.Add({ score, spot });
+            }
+        }
+    }
+    KeepMostRelevant(points, SceneUniformData::MaxPointLights, m_PointLights);
+    KeepMostRelevant(spots, SceneUniformData::MaxSpotLights, m_SpotLights);
+    m_SpotShadows.Resize(shadowResolution, glm::clamp(casters, 1, SpotShadowMaps::MaxLayers));
+}
+
+void ArtifactRenderPipeline::RenderSpotShadowMaps(const RenderContext& InContext) {
+    const int32_t layerCount = m_SpotShadows.GetLayerCount();
+    Array<SpotLightNode*> casters;
+    for (SpotLightNode* light : m_SpotLights) {
+        if (light->GetCastShadows() && casters.Size() < layerCount) {
+            casters.Add(light);
+        }
+    }
+
+    Array<SpotLightNode*> owners;
+    owners.Resize(layerCount);
+    for (int32_t layer = 0; layer < layerCount && layer < m_SpotLayerOwners.Size(); layer++) {
+        if (casters.Contains(m_SpotLayerOwners[layer])) {
+            owners[layer] = m_SpotLayerOwners[layer];
+        }
+    }
+    for (SpotLightNode* light : casters) {
+        if (!owners.Contains(light)) {
+            owners[owners.IndexOf(nullptr)] = light;
+        }
+    }
+    m_SpotLayerOwners = owners;
+
+    for (int32_t layer = 0; layer < layerCount; layer++) {
+        SpotLightNode* owner = owners[layer];
+        if (!owner || !owner->RenderShadowMap(*InContext.World, m_SpotShadows.GetLayerTarget(layer))) {
+            owners[layer] = nullptr;
+            m_SpotShadows.ClearLayer(layer);
+        }
+    }
+
+    m_SpotShadowLayers.Clear();
+    for (SpotLightNode* light : m_SpotLights) {
+        m_SpotShadowLayers.Add(light->GetCastShadows() ? owners.IndexOf(light) : -1);
+    }
 }
 
 void ArtifactRenderPipeline::TransitionRenderStage(RenderStage* InFrom, RenderStage& InTo, const RenderContext& InContext) {
@@ -185,18 +306,30 @@ void ArtifactRenderPipeline::UploadSceneUniforms(const RenderContext& InContext,
             AmbientLightNode* ambient = node->As<AmbientLightNode>();
             if (ambient && ambient->IsEnabled()) {
                 ambient->AccumulateCube(data.AmbientCube);
-                continue;
             }
-            PointLightNode* light = node->As<PointLightNode>();
-            if (!light || !light->IsEnabled() || data.PointLightCount >= SceneUniformData::MaxPointLights) {
-                continue;
-            }
-            const int32_t index = (int32_t)data.PointLightCount;
-            data.PointLightPositions[index] = Vec4(light->GetPosition(), light->GetRadius());
-            data.PointLightColors[index] = light->GetColor() * light->GetIntensity();
-            data.PointLightCount += 1.0f;
         }
     }
+
+    for (int32_t i = 0; i < m_PointLights.Size(); i++) {
+        data.PointLightPositions[i] = Vec4(m_PointLights[i]->GetPosition(), m_PointLights[i]->GetRadius());
+        data.PointLightColors[i] = m_PointLights[i]->GetColor() * m_PointLights[i]->GetIntensity();
+    }
+    data.PointLightCount = (float)m_PointLights.Size();
+
+    for (int32_t i = 0; i < m_SpotLights.Size(); i++) {
+        SpotLightNode* light = m_SpotLights[i];
+        const int32_t layer = m_SpotShadowLayers[i];
+        data.SpotLightPositions[i] = Vec4(light->GetPosition(), light->GetRadius());
+        const float cosOuter = glm::cos(glm::radians(light->GetOuterConeAngle()));
+        const float cosInner = glm::max(glm::cos(glm::radians(light->GetInnerConeAngle())), cosOuter + 1e-4f);
+        data.SpotLightDirections[i] = Vec4(light->GetDirection(), cosOuter);
+        data.SpotLightColors[i] = Vec4(Vec3(light->GetColor()) * light->GetIntensity(), cosInner);
+        data.SpotShadowParams[i] = layer >= 0 ? light->GetShadowParams(layer, m_SpotShadows.GetResolution()) : Vec4(-1.0f, 0.0f, 0.0f, 0.0f);
+        if (layer >= 0) {
+            data.SpotShadowMatrices[layer] = light->GetShadowMatrix();
+        }
+    }
+    data.SpotLightCount = (float)m_SpotLights.Size();
 
     void* mapped = m_SceneUniforms->MapData(sizeof(data), 0);
     memcpy(mapped, &data, sizeof(data));

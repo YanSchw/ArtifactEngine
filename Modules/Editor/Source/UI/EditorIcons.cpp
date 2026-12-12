@@ -38,6 +38,7 @@ VectorImage* EditorIcons::GetNodeIcon(const Class& InClass) {
         s_NodeIcons["ParticleSystemEmitterNode"] = Particles();
         s_NodeIcons["PostProcessVolumeNode"] = PostProcessVolume();
         s_NodeIcons["PointLightNode"] = PointLight();
+        s_NodeIcons["SpotLightNode"] = SpotLight();
         s_NodeIcons["DirectionalLightNode"] = DirectionalLight();
         s_NodeIcons["AmbientLightNode"] = AmbientLight();
         s_NodeIcons["SkyboxNode"] = Skybox();

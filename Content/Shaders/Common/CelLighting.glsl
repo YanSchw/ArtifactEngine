@@ -1,6 +1,6 @@
 #pragma once
 
-// Expects the SceneBlock of Scene.glsl and u_ShadowMap.
+// Expects the SceneBlock of Scene.glsl, u_ShadowMap and u_SpotShadowMap.
 
 #include "/Shaders/Common/Lighting.glsl"
 
@@ -40,14 +40,22 @@ vec3 CelPointLighting(CelSurface InSurface, vec3 InNormal) {
     for (int i = 0; i < count; i++) {
         vec3 toLight = u_PointLightPositions[i].xyz - InSurface.WorldPosition;
         float distanceSquared = max(dot(toLight, toLight), 1e-4);
-        float radius = max(u_PointLightPositions[i].w, 1e-3);
-
-        float window = clamp(1.0 - (distanceSquared * distanceSquared) / pow(radius, 4.0), 0.0, 1.0);
-        float attenuation = (window * window) / distanceSquared;
         float band = CelBand(dot(InNormal, toLight * inversesqrt(distanceSquared)),
                              InSurface.ShadeThreshold, InSurface.ShadeSoftness);
 
-        result += u_PointLightColors[i].rgb * band * attenuation;
+        result += u_PointLightColors[i].rgb * band * RangeAttenuation(distanceSquared, u_PointLightPositions[i].w);
+    }
+    return result;
+}
+
+vec3 CelSpotLighting(CelSurface InSurface, vec3 InNormal) {
+    vec3 result = vec3(0.0);
+    int count = int(u_SpotLightCount);
+    for (int i = 0; i < count; i++) {
+        vec3 toLight;
+        float attenuation = SpotAttenuation(i, InSurface.WorldPosition, InNormal, toLight);
+        float band = CelBand(dot(InNormal, toLight), InSurface.ShadeThreshold, InSurface.ShadeSoftness);
+        result += u_SpotLightColors[i].rgb * band * attenuation;
     }
     return result;
 }
@@ -76,7 +84,7 @@ vec3 ShadeCel(CelSurface InSurface) {
                + InSurface.BaseColor * skyLight;
 
     vec3 diffuse = mix(shade, lit, sunTerm)
-                 + InSurface.BaseColor * CelPointLighting(InSurface, normal);
+                 + InSurface.BaseColor * (CelPointLighting(InSurface, normal) + CelSpotLighting(InSurface, normal));
 
     float gloss = exp2(mix(1.0, 9.0, clamp(InSurface.SpecularSmoothness, 0.0, 1.0)));
     float highlight = pow(max(dot(normal, normalize(toSun + toEye)), 0.0), gloss);

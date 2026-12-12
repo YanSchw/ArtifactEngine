@@ -73,6 +73,7 @@ public:
     static VectorImage* Particles()     { return Get("e189f678-8272-4319-862f-1b80e116b2ce"); }
     static VectorImage* AudioListener() { return Get("a012916e-b923-43e3-bb3d-e85d3d191de2"); }
     static VectorImage* PointLight()    { return Get("1c3c5fc9-c4ae-4b78-99ac-a84fe1b5feb5"); }
+    static VectorImage* SpotLight()     { return Get("5df9ada3-74c3-4ee9-a258-7d37931b0feb"); }
     static VectorImage* DirectionalLight() { return Get("b8fd4487-6c48-48a7-bb71-bf8645260b58"); }
     static VectorImage* PostProcessVolume() { return Get("020164d8-0b57-4f63-b4b1-d99a99d668b3"); }
     static VectorImage* AmbientLight() { return Get("27aa4090-ce8a-484c-bb1a-f71f78e0e326"); }

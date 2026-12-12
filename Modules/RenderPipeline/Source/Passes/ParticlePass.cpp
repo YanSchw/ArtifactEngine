@@ -528,7 +528,7 @@ Pipeline* ParticlePass::FindPipeline(const Batch& InBatch, const RenderContext& 
     FrameBuffer* target = GetStage()->GetTarget();
     ImageView* depth = InSceneDepth ? InSceneDepth : m_DefaultTexture->GetDefaultView().Get();
     const bool instanced = InBatch.MeshBuffer != nullptr;
-    const Array<Object*> resources = { target, InContext.SceneUniforms, InContext.ShadowMap, depth, InBatch.View.Get() };
+    const Array<Object*> resources = { target, InContext.SceneUniforms, InContext.ShadowMap, InContext.SpotShadowMap, depth, InBatch.View.Get() };
     const auto matches = [&resources](const Array<WeakObjectPtr<Object>>& InCached) {
         if (InCached.Size() != resources.Size()) {
             return false;
@@ -565,6 +565,7 @@ Pipeline* ParticlePass::FindPipeline(const Batch& InBatch, const RenderContext& 
     desc.Buffers.Add(InContext.SceneUniforms);
     desc.ImageBindings.Add({ s_TextureBinding, InBatch.View, m_Sampler });
     desc.ImageBindings.Add({ ShaderTemplate::ShadowMapBinding, InContext.ShadowMap, InContext.ShadowSampler });
+    desc.ImageBindings.Add({ ShaderTemplate::SpotShadowMapBinding, InContext.SpotShadowMap, InContext.SpotShadowSampler });
     desc.ImageBindings.Add({ s_SceneDepthBinding, depth, m_DepthSampler });
 
     CachedPipeline cached;

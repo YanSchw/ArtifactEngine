@@ -296,7 +296,7 @@ static void BuildAddChildMenu(UIMenuModel& OutMenu, const WeakObjectPtr<Outliner
     OutMenu.Submenu("3D", [InOwner, InParent](UIMenuModel& OutSub) {
         BuildQuickAccessMenu(OutSub, InOwner, InParent,
                              {"Node3D", "StaticMeshNode", "SkeletonNode", "SkeletalMeshNode", "CameraNode", "CameraController",
-                              "DirectionalLightNode", "PointLightNode", "AmbientLightNode", "SkyboxNode"});
+                              "DirectionalLightNode", "PointLightNode", "SpotLightNode", "AmbientLightNode", "SkyboxNode"});
     });
     OutMenu.Submenu("Physics", [InOwner, InParent](UIMenuModel& OutSub) {
         BuildQuickAccessMenu(OutSub, InOwner, InParent,

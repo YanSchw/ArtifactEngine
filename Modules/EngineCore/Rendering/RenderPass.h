@@ -48,6 +48,8 @@ struct RenderContext {
     class UniformBuffer* SceneUniforms = nullptr;
     class ImageView* ShadowMap = nullptr;
     class Sampler* ShadowSampler = nullptr;
+    class ImageView* SpotShadowMap = nullptr;
+    class Sampler* SpotShadowSampler = nullptr;
 
     /** The world's PostProcessVolumeNodes, already blended for the camera. */
     PostProcessParams PostProcess;

@@ -343,6 +343,7 @@ static void BuildGizmoMenu(UIMenuModel& OutMenu) {
     toggle("Cameras", gizmos.Cameras).Icon(EditorIcons::GetNodeIcon(CameraNode::StaticClass()));
     toggle("Directional Lights", gizmos.DirectionalLights).Icon(EditorIcons::DirectionalLight());
     toggle("Point Lights", gizmos.PointLights).Icon(EditorIcons::PointLight());
+    toggle("Spot Lights", gizmos.SpotLights).Icon(EditorIcons::SpotLight());
     toggle("Audio Sources", gizmos.AudioSources).Icon(EditorIcons::Audio());
     toggle("Audio Listeners", gizmos.AudioListeners).Icon(EditorIcons::AudioListener());
     toggle("Colliders", gizmos.Colliders).Icon(EditorIcons::BoxShape());

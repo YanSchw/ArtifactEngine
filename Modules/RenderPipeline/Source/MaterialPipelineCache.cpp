@@ -55,12 +55,13 @@ void MaterialPipelineCache::PruneReleasedInstances() {
 Pipeline* MaterialPipelineCache::Resolve(Material& InMaterial, FrameBuffer& InTarget, const RenderContext& InContext,
                                          ShaderGraphFlag InFlag, Object* InInstance, const Array<ShaderBuffer*>& InInstanceBuffers) {
     Shader* shader = InMaterial.GetShader(InFlag);
-    Array<Object*> resources = { &InTarget, shader, InMaterial.GetPropertyBuffer(), InContext.SceneUniforms, InContext.ShadowMap };
+    Array<Object*> resources = { &InTarget, shader, InMaterial.GetPropertyBuffer(), InContext.SceneUniforms, InContext.ShadowMap, InContext.SpotShadowMap };
     for (ShaderBuffer* buffer : InInstanceBuffers) {
         resources.Add(buffer);
     }
     Array<SampledImageBinding> imageBindings;
     imageBindings.Add({ ShaderTemplate::ShadowMapBinding, InContext.ShadowMap, InContext.ShadowSampler });
+    imageBindings.Add({ ShaderTemplate::SpotShadowMapBinding, InContext.SpotShadowMap, InContext.SpotShadowSampler });
     for (const MaterialTextureBinding& binding : InMaterial.GetTextureBindings()) {
         Texture* texture = binding.Texture ? binding.Texture->GetTexture() : nullptr;
         if (!texture) {

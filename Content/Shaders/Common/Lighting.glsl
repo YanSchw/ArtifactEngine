@@ -1,6 +1,6 @@
 #pragma once
 
-// Expects the SceneBlock of Scene.glsl and u_ShadowMap.
+// Expects the SceneBlock of Scene.glsl, u_ShadowMap and u_SpotShadowMap.
 
 float SampleCascade(int InCascade, vec2 InUV, float InDepth) {
     float tapStep = u_ShadowParams.w;
@@ -35,19 +35,73 @@ float SunShadow(vec3 InWorldPosition, vec3 InNormal) {
     return 1.0;
 }
 
+float RangeAttenuation(float InDistanceSquared, float InRadius) {
+    float radius = max(InRadius, 1e-3);
+    float window = clamp(1.0 - (InDistanceSquared * InDistanceSquared) / pow(radius, 4.0), 0.0, 1.0);
+    return (window * window) / InDistanceSquared;
+}
+
 vec3 PointLighting(vec3 InWorldPosition, vec3 InNormal) {
     vec3 result = vec3(0.0);
     int count = int(u_PointLightCount);
     for (int i = 0; i < count; i++) {
         vec3 toLight = u_PointLightPositions[i].xyz - InWorldPosition;
         float distanceSquared = max(dot(toLight, toLight), 1e-4);
-        float radius = max(u_PointLightPositions[i].w, 1e-3);
-
-        float window = clamp(1.0 - (distanceSquared * distanceSquared) / pow(radius, 4.0), 0.0, 1.0);
-        float attenuation = (window * window) / distanceSquared;
         float lambert = max(dot(InNormal, toLight * inversesqrt(distanceSquared)), 0.0);
 
-        result += u_PointLightColors[i].rgb * lambert * attenuation;
+        result += u_PointLightColors[i].rgb * lambert * RangeAttenuation(distanceSquared, u_PointLightPositions[i].w);
+    }
+    return result;
+}
+
+float SpotShadow(int InLight, vec3 InWorldPosition, vec3 InNormal) {
+    vec4 params = u_SpotShadowParams[InLight];
+    if (params.x < 0.0) {
+        return 1.0;
+    }
+    int layer = int(params.x);
+    float distanceToLight = distance(InWorldPosition, u_SpotLightPositions[InLight].xyz);
+    vec4 shadowClip = u_SpotShadowMatrices[layer] * vec4(InWorldPosition + InNormal * (params.z * distanceToLight), 1.0);
+    if (shadowClip.w <= 0.0) {
+        return 1.0;
+    }
+    vec3 projected = shadowClip.xyz / shadowClip.w;
+    if (any(greaterThan(abs(projected.xy), vec2(1.0))) || projected.z > 1.0) {
+        return 1.0;
+    }
+
+    vec2 uv = projected.xy * 0.5 + 0.5;
+    float lit = 0.0;
+    for (int y = 0; y < 4; y++) {
+        for (int x = 0; x < 4; x++) {
+            vec2 offset = (vec2(x, y) - 1.5) * params.w;
+            lit += texture(u_SpotShadowMap, vec4(uv + offset, float(layer), projected.z - params.y));
+        }
+    }
+    return lit / 16.0;
+}
+
+float SpotAttenuation(int InLight, vec3 InWorldPosition, vec3 InNormal, out vec3 OutToLight) {
+    vec3 toLight = u_SpotLightPositions[InLight].xyz - InWorldPosition;
+    float distanceSquared = max(dot(toLight, toLight), 1e-4);
+    OutToLight = toLight * inversesqrt(distanceSquared);
+
+    float cone = smoothstep(u_SpotLightDirections[InLight].w, u_SpotLightColors[InLight].a,
+                            dot(-OutToLight, u_SpotLightDirections[InLight].xyz));
+    if (cone <= 0.0) {
+        return 0.0;
+    }
+    return cone * RangeAttenuation(distanceSquared, u_SpotLightPositions[InLight].w)
+                * SpotShadow(InLight, InWorldPosition, InNormal);
+}
+
+vec3 SpotLighting(vec3 InWorldPosition, vec3 InNormal) {
+    vec3 result = vec3(0.0);
+    int count = int(u_SpotLightCount);
+    for (int i = 0; i < count; i++) {
+        vec3 toLight;
+        float attenuation = SpotAttenuation(i, InWorldPosition, InNormal, toLight);
+        result += u_SpotLightColors[i].rgb * max(dot(InNormal, toLight), 0.0) * attenuation;
     }
     return result;
 }
@@ -66,6 +120,7 @@ vec3 AmbientLighting(vec3 InNormal) {
 
 vec3 ShadeSurface(vec3 InBaseColor, vec3 InNormal, vec3 InWorldPosition) {
     vec3 normal = normalize(InNormal);
-    vec3 light = SunLighting(InWorldPosition, normal) + PointLighting(InWorldPosition, normal);
+    vec3 light = SunLighting(InWorldPosition, normal) + PointLighting(InWorldPosition, normal)
+               + SpotLighting(InWorldPosition, normal);
     return InBaseColor * (light + AmbientLighting(normal));
 }

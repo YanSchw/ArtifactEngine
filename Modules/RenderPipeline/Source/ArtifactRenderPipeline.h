@@ -5,9 +5,11 @@
 #include "Rendering/PostProcessPass.h"
 #include "Object/Pointer.h"
 #include "GameFramework/DirectionalLightNode.h"
+#include "GameFramework/SpotLightNode.h"
 #include "ArtifactRenderPipeline.gen.h"
 
 class FrameBuffer;
+class PointLightNode;
 class Sampler;
 class Shader;
 class UniformBuffer;
@@ -29,6 +31,8 @@ protected:
 
 private:
     void CreateTargets(uint32_t InWidth, uint32_t InHeight);
+    void CollectLights(const RenderContext& InContext);
+    void RenderSpotShadowMaps(const RenderContext& InContext);
     void UploadSceneUniforms(const RenderContext& InContext, DirectionalLightNode* InSun);
     void ResolveGBuffer(RenderStage& InGeometry, RenderStage& InLighting, const RenderContext& InContext);
     /** Carries the post processed image, the scene's depth and node ids into the UI stage's target. */
@@ -51,6 +55,11 @@ private:
     PostProcessChain m_PostChain;
     ShadowMapPlaceholder m_ShadowPlaceholder;
     WeakObjectPtr<DirectionalLightNode> m_ShadowSource;
+    SpotShadowMaps m_SpotShadows;
+    Array<PointLightNode*> m_PointLights;
+    Array<SpotLightNode*> m_SpotLights;
+    Array<int32_t> m_SpotShadowLayers;
+    Array<SpotLightNode*> m_SpotLayerOwners;
     uint32_t m_Width = 0;
     uint32_t m_Height = 0;
     float m_Time = 0.0f;

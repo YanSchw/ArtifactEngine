@@ -1,22 +1,14 @@
 #include "DirectionalLightNode.h"
 
-#include "Assets/Mesh.h"
 #include "CameraNode.h"
-#include "SkeletalMeshNode.h"
-#include "StaticMeshNode.h"
-#include "Assets/SkeletalMesh.h"
 #include "World.h"
-#include "Rendering/Buffer.h"
 #include "Rendering/FrameBuffer.h"
 #include "Rendering/Image.h"
-#include "Rendering/Pipeline.h"
 #include "Rendering/RenderingAPI.h"
 #include "Rendering/RenderingCommand.h"
 #include "Rendering/Sampler.h"
-#include "Rendering/ShaderLibrary.h"
-#include "Rendering/VertexBuffer.h"
 
-static SharedObjectPtr<Sampler> CreateShadowSampler() {
+SharedObjectPtr<Sampler> ShadowMaps::CreateSampler() {
     SamplerDesc samplerDesc;
     samplerDesc.MinFilter = FilterMode::Linear;
     samplerDesc.MagFilter = FilterMode::Linear;
@@ -27,21 +19,21 @@ static SharedObjectPtr<Sampler> CreateShadowSampler() {
     return Sampler::Create(samplerDesc);
 }
 
-static SharedObjectPtr<Image> CreateShadowImage(uint32_t InResolution) {
+SharedObjectPtr<Image> ShadowMaps::CreateImage(uint32_t InResolution, uint32_t InLayers) {
     ImageDesc imageDesc;
     imageDesc.Width = InResolution;
     imageDesc.Height = InResolution;
-    imageDesc.ArrayLayers = DirectionalLightNode::CascadeCount;
+    imageDesc.ArrayLayers = InLayers;
     imageDesc.Format = ImageFormat::Depth32F;
     imageDesc.Usage = ImageUsage::DepthStencil | ImageUsage::Sampled;
     return Image::Create(imageDesc);
 }
 
-static SharedObjectPtr<ImageView> CreateShadowView(const SharedObjectPtr<Image>& InImage, ImageViewType InType,
-                                                   uint32_t InBaseLayer, uint32_t InLayerCount) {
+SharedObjectPtr<ImageView> ShadowMaps::CreateView(const SharedObjectPtr<Image>& InImage, uint32_t InBaseLayer,
+                                                  uint32_t InLayerCount, bool InArray) {
     ImageViewDesc viewDesc;
     viewDesc.ImagePtr = InImage;
-    viewDesc.ViewType = InType;
+    viewDesc.ViewType = InArray ? ImageViewType::Type2DArray : ImageViewType::Type2D;
     viewDesc.Format = ImageFormat::Depth32F;
     viewDesc.Aspect = ImageAspect::Depth;
     viewDesc.BaseLayer = InBaseLayer;
@@ -50,9 +42,9 @@ static SharedObjectPtr<ImageView> CreateShadowView(const SharedObjectPtr<Image>&
 }
 
 void ShadowMapPlaceholder::Create() {
-    m_Image = CreateShadowImage(1);
-    m_View = CreateShadowView(m_Image, ImageViewType::Type2DArray, 0, DirectionalLightNode::CascadeCount);
-    m_Sampler = CreateShadowSampler();
+    m_Image = ShadowMaps::CreateImage(1, DirectionalLightNode::CascadeCount);
+    m_View = ShadowMaps::CreateView(m_Image, 0, DirectionalLightNode::CascadeCount, true);
+    m_Sampler = ShadowMaps::CreateSampler();
 
     FrameBufferDesc targetDesc;
     targetDesc.Width = 1;
@@ -125,14 +117,6 @@ bool DirectionalLightNode::EnsureShadowMaps() {
         return false;
     }
 
-    if (!m_ShadowShader.Get()) {
-        m_ShadowShader = ShaderLibrary::CreateShader(ShadowShaderKey);
-        if (!m_ShadowShader.Get()) {
-            return false;
-        }
-        m_SkinnedShadowShader = ShaderLibrary::CreateShader(SkinnedShadowShaderKey);
-    }
-
     const uint32_t resolution = GetClampedResolution();
     if (m_ShadowArrayView.Get() && m_ShadowMapsResolution == resolution) {
         return true;
@@ -140,29 +124,23 @@ bool DirectionalLightNode::EnsureShadowMaps() {
 
     ReleaseShadowMaps();
 
-    m_ShadowImage = CreateShadowImage(resolution);
-    m_ShadowArrayView = CreateShadowView(m_ShadowImage, ImageViewType::Type2DArray, 0, CascadeCount);
-    m_ShadowSampler = CreateShadowSampler();
+    m_ShadowImage = ShadowMaps::CreateImage(resolution, CascadeCount);
+    m_ShadowArrayView = ShadowMaps::CreateView(m_ShadowImage, 0, CascadeCount, true);
+    m_ShadowSampler = ShadowMaps::CreateSampler();
+    m_ShadowMapsResolution = resolution;
 
     for (int32_t cascade = 0; cascade < CascadeCount; cascade++) {
-        m_CascadeViews.Add(CreateShadowView(m_ShadowImage, ImageViewType::Type2D, (uint32_t)cascade, 1));
+        m_CascadeViews.Add(ShadowMaps::CreateView(m_ShadowImage, (uint32_t)cascade, 1, false));
 
         FrameBufferDesc targetDesc;
         targetDesc.Width = resolution;
         targetDesc.Height = resolution;
         targetDesc.DepthAttachment = m_CascadeViews[cascade];
-        m_CascadeTargets.Add(FrameBuffer::Create(targetDesc));
-
-        m_CascadeBuffers.Add(UniformBuffer::Create(0, sizeof(Mat4)));
-
-        PipelineDesc pipelineDesc;
-        pipelineDesc.Target = m_CascadeTargets[cascade];
-        pipelineDesc.Shader = m_ShadowShader;
-        pipelineDesc.Buffers.Add(m_CascadeBuffers[cascade]);
-        m_CascadePipelines.Add(Pipeline::Create(pipelineDesc));
+        if (!m_CascadeRenderers[cascade].Initialize(FrameBuffer::Create(targetDesc))) {
+            ReleaseShadowMaps();
+            return false;
+        }
     }
-
-    m_ShadowMapsResolution = resolution;
     return true;
 }
 
@@ -172,11 +150,9 @@ void DirectionalLightNode::ReleaseShadowMaps() {
     }
     RenderingAPI::GetInstance()->WaitIdle();
 
-    m_SkinnedCasters.Clear();
-    m_RetiredSkinnedPipelines.Clear();
-    m_CascadePipelines.Clear();
-    m_CascadeBuffers.Clear();
-    m_CascadeTargets.Clear();
+    for (ShadowDepthRenderer& renderer : m_CascadeRenderers) {
+        renderer.Release();
+    }
     m_CascadeViews.Clear();
     m_ShadowSampler = nullptr;
     m_ShadowArrayView = nullptr;
@@ -266,105 +242,14 @@ DirectionalLightNode* DirectionalLightNode::FindSun(World* InWorld) {
     return nullptr;
 }
 
-void DirectionalLightNode::RecordCascadePass(World& InWorld, int32_t InCascade) {
-    RenderCommandQueue& renderQueue = RenderingAPI::GetInstance()->GetRenderQueue();
-    renderQueue.Push(RenderCommandType::BeginRenderPass, CmdBeginRenderPass{ m_CascadeTargets[InCascade] });
-
-    for (Node* node : InWorld.GetAllNodes()) {
-        StaticMeshNode* staticMesh = node->As<StaticMeshNode>();
-        if (!staticMesh || !staticMesh->IsEnabled() || !staticMesh->DoesCastShadow()) {
-            continue;
-        }
-
-        Mesh* mesh = staticMesh->GetMesh();
-        VertexBuffer* vertexBuffer = mesh ? mesh->GetVertexBuffer() : nullptr;
-        if (!vertexBuffer) {
-            continue;
-        }
-
-        renderQueue.Push(RenderCommandType::BindPipeline, CmdBindPipeline{ m_CascadePipelines[InCascade] });
-        renderQueue.Push(RenderCommandType::SetShaderData, CmdSetShaderData{ staticMesh->GetPerMeshShaderData() });
-        vertexBuffer->Draw();
-    }
-
-    if (!m_SkinnedShadowShader.Get()) {
-        return;
-    }
-    for (Node* node : InWorld.GetAllNodes()) {
-        SkeletalMeshNode* skeletalMesh = node->As<SkeletalMeshNode>();
-        if (!skeletalMesh || !skeletalMesh->IsEnabled() || !skeletalMesh->DoesCastShadow()) {
-            continue;
-        }
-
-        SkeletalMesh* mesh = skeletalMesh->GetMesh();
-        VertexBuffer* vertexBuffer = mesh ? mesh->GetVertexBuffer() : nullptr;
-        UniformBuffer* bones = vertexBuffer ? skeletalMesh->UpdateBoneMatrices() : nullptr;
-        Pipeline* pipeline = bones ? ResolveSkinnedPipeline(*skeletalMesh, *bones, InCascade) : nullptr;
-        if (!pipeline) {
-            continue;
-        }
-
-        renderQueue.Push(RenderCommandType::BindPipeline, CmdBindPipeline{ pipeline });
-        renderQueue.Push(RenderCommandType::SetShaderData, CmdSetShaderData{ skeletalMesh->GetPerMeshShaderData() });
-        vertexBuffer->Draw();
-    }
-}
-
-Pipeline* DirectionalLightNode::ResolveSkinnedPipeline(SkeletalMeshNode& InNode, UniformBuffer& InBones, int32_t InCascade) {
-    SkinnedCaster* caster = nullptr;
-    for (SkinnedCaster& candidate : m_SkinnedCasters) {
-        caster = candidate.Node.Get() == &InNode ? &candidate : caster;
-    }
-    if (caster && caster->Bones.Get() != &InBones) {
-        caster->Pipelines.Clear();
-    }
-    if (!caster) {
-        m_SkinnedCasters.Add(SkinnedCaster{ &InNode, &InBones, {} });
-        caster = &m_SkinnedCasters[m_SkinnedCasters.Last()];
-    }
-    caster->Bones = &InBones;
-
-    if (caster->Pipelines.IsEmpty()) {
-        for (int32_t cascade = 0; cascade < CascadeCount; cascade++) {
-            PipelineDesc pipelineDesc;
-            pipelineDesc.Target = m_CascadeTargets[cascade];
-            pipelineDesc.Shader = m_SkinnedShadowShader;
-            pipelineDesc.VertexLayout = SkeletalVertex::GetLayout();
-            pipelineDesc.Buffers.Add(m_CascadeBuffers[cascade]);
-            pipelineDesc.Buffers.Add(&InBones);
-            caster->Pipelines.Add(Pipeline::Create(pipelineDesc));
-        }
-    }
-    return caster->Pipelines[InCascade].Get();
-}
-
-void DirectionalLightNode::RetireReleasedSkinnedCasters() {
-    RenderingAPI* api = RenderingAPI::GetInstance();
-    const uint64_t completed = api->GetCompletedFrames();
-    m_RetiredSkinnedPipelines.Filter([completed](const RetiredPipelines& InRetired) { return InRetired.Frame > completed; });
-
-    for (int32_t i = m_SkinnedCasters.Size() - 1; i >= 0; i--) {
-        if (!m_SkinnedCasters[i].Node.Get()) {
-            m_RetiredSkinnedPipelines.Add({ m_SkinnedCasters[i].Pipelines, api->GetSubmittedFrames() + 1 });
-            m_SkinnedCasters.RemoveAt(i);
-        }
-    }
-}
-
 bool DirectionalLightNode::RenderShadowMaps(World& InWorld, const CameraNode& InCamera) {
     if (!m_CastShadows || !IsEnabled() || !EnsureShadowMaps()) {
         return false;
     }
 
     UpdateCascades(InCamera);
-    RetireReleasedSkinnedCasters();
-
     for (int32_t cascade = 0; cascade < CascadeCount; cascade++) {
-        void* mapped = m_CascadeBuffers[cascade]->MapData(sizeof(Mat4), 0);
-        memcpy(mapped, &m_CascadeMatrices[cascade], sizeof(Mat4));
-        m_CascadeBuffers[cascade]->UnmapData();
-
-        RecordCascadePass(InWorld, cascade);
+        m_CascadeRenderers[cascade].Record(InWorld, m_CascadeMatrices[cascade]);
     }
     return true;
 }

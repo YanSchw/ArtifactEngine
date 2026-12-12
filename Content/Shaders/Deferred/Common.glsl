@@ -11,6 +11,7 @@ layout(binding = 4) uniform sampler2D u_GBufferNormal;
 layout(binding = 5) uniform sampler2D u_GBufferEmissive;
 layout(binding = 6) uniform sampler2D u_GBufferNodeId;
 layout(binding = 7) uniform sampler2D u_GBufferDepth;
+layout(binding = 8) uniform sampler2DArrayShadow u_SpotShadowMap;
 
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outNodeId;

@@ -63,6 +63,9 @@ struct EditorGizmoSettings {
     bool PointLights = true;
 
     PROPERTY()
+    bool SpotLights = true;
+
+    PROPERTY()
     bool AudioSources = true;
 
     PROPERTY()

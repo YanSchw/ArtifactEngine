@@ -11,6 +11,7 @@
 #include "GameFramework/DebugDraw.h"
 #include "GameFramework/DirectionalLightNode.h"
 #include "GameFramework/PointLightNode.h"
+#include "GameFramework/SpotLightNode.h"
 #include "GameFramework/AudioSourceNode.h"
 #include "GameFramework/AudioListenerNode.h"
 #include "GameFramework/Node3D.h"
@@ -35,6 +36,7 @@ static const Vec4 s_BoneColor = HexColor(0xE8DFC4);
 static constexpr float s_BoneInFrontOpacity = 0.5f;
 static constexpr float s_RangeAlpha = 0.45f;
 static constexpr float s_MarkerSize = 0.35f;
+static constexpr float s_LightGizmoSize = 0.7f;
 static constexpr float s_ScreenScale = 0.13f;
 static constexpr float s_MinScale = 0.12f;
 static constexpr float s_MaxScale = 8.0f;
@@ -43,9 +45,13 @@ static constexpr float s_FrustumLength = 6.0f;
 static constexpr float s_SunArrowLength = 1.6f;
 static constexpr float s_SunArrowHeadLength = 0.4f;
 static constexpr float s_SunArrowHeadRadius = 0.16f;
+static constexpr int32_t s_SpotConeSegments = 32;
+static constexpr int32_t s_SpotConeEdges = 4;
 
 EditorGizmoLayer::EditorGizmoLayer() {
     m_CameraMesh = AssetManager::Get().GetAsset<Mesh>(UUID::FromString("b1c2d3e4-0007-4a00-9000-000000000007"));
+    m_PointLightMesh = AssetManager::Get().GetAsset<Mesh>(UUID::FromString("201cc9a5-d222-4b46-a70a-e511ba4935ac"));
+    m_SpotLightMesh = AssetManager::Get().GetAsset<Mesh>(UUID::FromString("22d5d3f3-ba69-4457-aaf0-0fdfc1ecf6e4"));
 }
 
 float EditorGizmoLayer::ScaleForDistance(const Vec3& InGizmoPos, CameraNode* InViewCamera) const {
@@ -170,11 +176,54 @@ void EditorGizmoLayer::DrawMarker(World* InWorld, const Vec3& InCenter, float In
     }
 }
 
-void EditorGizmoLayer::DrawPointLight(World* InWorld, PointLightNode* InLight, float InMarkerScale, bool InSelected) const {
+void EditorGizmoLayer::AddLightMesh(Mesh* InMesh, Node3D* InLight, const Quat& InRotation, float InMarkerScale, const Vec4& InColor, Array<GizmoDraw>& OutGizmos) const {
+    if (!InMesh) {
+        return;
+    }
+    GizmoDraw draw;
+    draw.MeshPtr = InMesh;
+    draw.Transform = Node3D::CalculateTransformMatrix(InLight->GetPosition(), InRotation, Vec3(s_LightGizmoSize * InMarkerScale));
+    draw.Color = InColor;
+    draw.NodeId = InLight->GetNodeId();
+    OutGizmos.Add(draw);
+}
+
+void EditorGizmoLayer::DrawPointLight(World* InWorld, PointLightNode* InLight, float InMarkerScale, bool InSelected, Array<GizmoDraw>& OutGizmos) const {
     const Vec4 lightColor = WithAlpha(InLight->GetColor(), 1.0f);
-    DrawMarker(InWorld, InLight->GetPosition(), s_MarkerSize * InMarkerScale, InSelected ? s_CameraSelectedColor : lightColor);
+    AddLightMesh(m_PointLightMesh.Get(), InLight, Quat(1.0f, 0.0f, 0.0f, 0.0f), InMarkerScale, InSelected ? s_CameraSelectedColor : lightColor, OutGizmos);
     if (InSelected) {
         DebugDraw::Sphere(InWorld, InLight->GetPosition(), InLight->GetRadius(), WithAlpha(lightColor, s_RangeAlpha), s_GizmoThickness);
+    }
+}
+
+void EditorGizmoLayer::DrawSpotLight(World* InWorld, SpotLightNode* InLight, float InMarkerScale, bool InSelected, Array<GizmoDraw>& OutGizmos) const {
+    const Vec4 lightColor = WithAlpha(InLight->GetColor(), 1.0f);
+    AddLightMesh(m_SpotLightMesh.Get(), InLight, InLight->GetRotation(), InMarkerScale, InSelected ? s_CameraSelectedColor : lightColor, OutGizmos);
+    if (InSelected) {
+        DrawSpotCone(InWorld, InLight, InLight->GetOuterConeAngle(), WithAlpha(lightColor, s_RangeAlpha), true);
+        DrawSpotCone(InWorld, InLight, InLight->GetInnerConeAngle(), WithAlpha(lightColor, s_RangeAlpha * 0.5f), false);
+    }
+}
+
+void EditorGizmoLayer::DrawSpotCone(World* InWorld, SpotLightNode* InLight, float InAngle, const Vec4& InColor, bool InWithEdges) const {
+    const Vec3 apex = InLight->GetPosition();
+    const Vec3 right = InLight->GetRightVector();
+    const Vec3 up = InLight->GetUpVector();
+    const float angle = glm::radians(InAngle);
+    const Vec3 center = apex + InLight->GetDirection() * (InLight->GetRadius() * glm::cos(angle));
+    const float radius = InLight->GetRadius() * glm::sin(angle);
+
+    const auto rim = [&](int32_t InSegment) {
+        const float theta = glm::two_pi<float>() * (float)InSegment / (float)s_SpotConeSegments;
+        return center + (right * glm::cos(theta) + up * glm::sin(theta)) * radius;
+    };
+    for (int32_t segment = 0; segment < s_SpotConeSegments; segment++) {
+        DebugDraw::Line(InWorld, rim(segment), rim(segment + 1), InColor, s_GizmoThickness);
+    }
+    if (InWithEdges) {
+        for (int32_t edge = 0; edge < s_SpotConeEdges; edge++) {
+            DebugDraw::Line(InWorld, apex, rim(edge * s_SpotConeSegments / s_SpotConeEdges), InColor, s_GizmoThickness);
+        }
     }
 }
 
@@ -243,7 +292,11 @@ void EditorGizmoLayer::CollectNode(World* InWorld, Node3D* InNode, CameraNode* I
         }
     } else if (PointLightNode* pointLight = InNode->As<PointLightNode>()) {
         if (InSettings.PointLights) {
-            DrawPointLight(InWorld, pointLight, ScaleForDistance(pointLight->GetPosition(), InViewCamera), InSelected);
+            DrawPointLight(InWorld, pointLight, ScaleForDistance(pointLight->GetPosition(), InViewCamera), InSelected, OutGizmos);
+        }
+    } else if (SpotLightNode* spotLight = InNode->As<SpotLightNode>()) {
+        if (InSettings.SpotLights) {
+            DrawSpotLight(InWorld, spotLight, ScaleForDistance(spotLight->GetPosition(), InViewCamera), InSelected, OutGizmos);
         }
     } else if (AudioSourceNode* source = InNode->As<AudioSourceNode>()) {
         if (InSettings.AudioSources) {

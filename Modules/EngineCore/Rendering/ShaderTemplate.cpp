@@ -183,7 +183,8 @@ String ShaderTemplate::GetStageDeclarations(ShaderStage InStage, RenderPath InPa
         "layout(location = 2) in vec2 v_UV;\n"
         "layout(location = 3) in vec3 v_WorldPosition;\n"
         "layout(location = 4) in vec3 v_Normal;\n") + GetFragmentOutputs(InPath) + GetSceneDeclarations() +
-        std::format("layout(binding = {0}) uniform sampler2DArrayShadow u_ShadowMap;\n", ShadowMapBinding);
+        std::format("layout(binding = {0}) uniform sampler2DArrayShadow u_ShadowMap;\n"
+                    "layout(binding = {1}) uniform sampler2DArrayShadow u_SpotShadowMap;\n", ShadowMapBinding, SpotShadowMapBinding);
 }
 
 String ShaderTemplate::GetStageAliases(ShaderStage InStage) {
