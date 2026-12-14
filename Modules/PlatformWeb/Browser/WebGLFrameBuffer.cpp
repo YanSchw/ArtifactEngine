@@ -101,9 +101,12 @@ void WebGLFrameBuffer::BeginPass() {
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     glDepthMask(GL_TRUE);
 
+    if (m_Desc.LoadContents) {
+        return;
+    }
     for (int32_t i = 0; i < m_Desc.ColorAttachments.Size(); i++) {
         const Vec4 clearColor = m_Desc.GetClearColor(i);
-        if (m_Desc.ColorAttachments[i]->GetDesc().Format == ImageFormat::R32UI) {
+        if (IsIntegerFormat(m_Desc.ColorAttachments[i]->GetDesc().Format)) {
             const GLuint value[4] = { (GLuint)clearColor.x, 0, 0, 0 };
             glClearBufferuiv(GL_COLOR, i, value);
         } else {

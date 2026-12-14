@@ -12,6 +12,7 @@ enum class ImageFormat {
     RGBA16F,
     RGBA32F,
     R32UI,
+    R8UI,
 
     Depth24Stencil8,
     Depth32F
@@ -42,9 +43,12 @@ inline bool IsMultisampled(SampleCount InSamples) { return InSamples != SampleCo
 
 inline bool IsDepthFormat(ImageFormat InFormat) { return InFormat == ImageFormat::Depth24Stencil8 || InFormat == ImageFormat::Depth32F; }
 
+inline bool IsIntegerFormat(ImageFormat InFormat) { return InFormat == ImageFormat::R32UI || InFormat == ImageFormat::R8UI; }
+
 inline uint32_t GetBytesPerPixel(ImageFormat InFormat) {
     switch (InFormat) {
         case ImageFormat::None:    return 0;
+        case ImageFormat::R8UI:    return 1;
         case ImageFormat::RGBA16F: return 8;
         case ImageFormat::RGBA32F: return 16;
         default:                   return 4;

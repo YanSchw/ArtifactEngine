@@ -60,6 +60,7 @@ VulkanFrameBuffer::VulkanFrameBuffer(const FrameBufferDesc& InFrameBufferDesc, V
     m_Desc = InFrameBufferDesc;
     m_VulkanAPI = &InVulkanAPI;
     m_Desc.Samples = ClampSampleCount(InVulkanAPI, m_Desc);
+    AE_ASSERT(!m_Desc.LoadContents || !IsMultisampled(), "a multisampled framebuffer cannot load its contents");
 
     if (IsMultisampled()) {
         CreateMultisampleAttachments();
@@ -92,13 +93,13 @@ std::vector<VkRenderingAttachmentInfo> VulkanFrameBuffer::GetColorAttachmentInfo
     std::vector<VkRenderingAttachmentInfo> attachmentInfos;
     for (size_t i = 0; i < m_ColorAttachmentViews.size(); i++) {
         const Vec4 clear = m_Desc.GetClearColor((int32_t)i);
-        const bool isInteger = m_Desc.ColorAttachments[(int32_t)i]->GetDesc().Format == ImageFormat::R32UI;
+        const bool isInteger = IsIntegerFormat(m_Desc.ColorAttachments[(int32_t)i]->GetDesc().Format);
 
         VkRenderingAttachmentInfo attachmentInfo = {};
         attachmentInfo.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
         attachmentInfo.imageView = m_ColorAttachmentViews[i];
         attachmentInfo.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-        attachmentInfo.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+        attachmentInfo.loadOp = m_Desc.LoadContents ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_CLEAR;
         attachmentInfo.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
         if (isInteger) {
             attachmentInfo.clearValue.color.uint32[0] = (uint32_t)clear.r;
@@ -129,10 +130,15 @@ static bool IsDepthSampled(const SharedObjectPtr<ImageView>& InDepthAttachment) 
     return InDepthAttachment && (InDepthAttachment->GetDesc().ImagePtr->GetDesc().Usage & ImageUsage::Sampled) != ImageUsage::None;
 }
 
+static VkImageLayout GetShaderReadLayout(const SharedObjectPtr<ImageView>& InAttachment) {
+    return InAttachment->GetDesc().ImagePtr->As<VulkanImage>()->GetShaderReadLayout();
+}
+
 void VulkanFrameBuffer::TransitionToAttachmentLayout(VkCommandBuffer InCmdBuffer) const {
     for (const SharedObjectPtr<ImageView>& colorAttachment : m_Desc.ColorAttachments) {
         TransitionAttachment(InCmdBuffer, colorAttachment,
-            VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+            m_Desc.LoadContents ? GetShaderReadLayout(colorAttachment) : VK_IMAGE_LAYOUT_UNDEFINED,
+            VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
     }
     for (const SharedObjectPtr<ImageView>& colorAttachment : m_MultisampleColorAttachments) {
         TransitionAttachment(InCmdBuffer, colorAttachment,
@@ -141,17 +147,16 @@ void VulkanFrameBuffer::TransitionToAttachmentLayout(VkCommandBuffer InCmdBuffer
 
     const SharedObjectPtr<ImageView>& depthAttachment = IsMultisampled() ? m_MultisampleDepthAttachment : m_Desc.DepthAttachment;
     if (depthAttachment) {
-        TransitionAttachment(InCmdBuffer, depthAttachment,
-            VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_DEPTH_BIT);
+        VkImageLayout previous = VK_IMAGE_LAYOUT_UNDEFINED;
+        if (m_Desc.LoadContents) {
+            previous = IsDepthSampled(depthAttachment) ? GetShaderReadLayout(depthAttachment) : VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
+        }
+        TransitionAttachment(InCmdBuffer, depthAttachment, previous, VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_DEPTH_BIT);
     }
     if (IsMultisampled() && IsDepthSampled(m_Desc.DepthAttachment)) {
         TransitionAttachment(InCmdBuffer, m_Desc.DepthAttachment,
             VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_DEPTH_BIT);
     }
-}
-
-static VkImageLayout GetShaderReadLayout(const SharedObjectPtr<ImageView>& InAttachment) {
-    return InAttachment->GetDesc().ImagePtr->As<VulkanImage>()->GetShaderReadLayout();
 }
 
 void VulkanFrameBuffer::TransitionToShaderReadLayout(VkCommandBuffer InCmdBuffer) const {
@@ -170,7 +175,7 @@ VkRenderingAttachmentInfo VulkanFrameBuffer::GetDepthAttachmentInfo() const {
     attachmentInfo.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
     attachmentInfo.imageView = m_DepthAttachmentView;
     attachmentInfo.imageLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
-    attachmentInfo.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    attachmentInfo.loadOp = m_Desc.LoadContents ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_CLEAR;
     attachmentInfo.storeOp = IsDepthSampled(m_Desc.DepthAttachment) ? VK_ATTACHMENT_STORE_OP_STORE
                                                                     : VK_ATTACHMENT_STORE_OP_DONT_CARE;
     attachmentInfo.clearValue.depthStencil = {1.0f, 0};

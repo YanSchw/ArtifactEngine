@@ -77,6 +77,7 @@ public:
     static VectorImage* DirectionalLight() { return Get("b8fd4487-6c48-48a7-bb71-bf8645260b58"); }
     static VectorImage* PostProcessVolume() { return Get("020164d8-0b57-4f63-b4b1-d99a99d668b3"); }
     static VectorImage* NavMesh() { return Get("e6db558b-e9a4-4a26-a05a-00fc4ddb598d"); }
+    static VectorImage* Decal()   { return Get("06663abb-1cb5-4e3c-9df7-0dd6d4869bbd"); }
     static VectorImage* AmbientLight() { return Get("27aa4090-ce8a-484c-bb1a-f71f78e0e326"); }
     static VectorImage* Skybox()       { return Get("65a6ac03-930c-484b-8cbd-8e937a91f909"); }
     static VectorImage* Record()        { return Get("5b2c8e14-9d33-4f61-8a72-6c0d51e9b3a4"); }

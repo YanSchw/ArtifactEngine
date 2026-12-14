@@ -20,7 +20,8 @@ enum class RenderStageName : uint32_t {
 enum class RenderBufferKind : uint8_t {
     Color,
     Depth,
-    NodeId
+    NodeId,
+    ShadingMask
 };
 
 /** One attachment of a stage's target, shown in place of the finished image. */

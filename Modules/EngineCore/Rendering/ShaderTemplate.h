@@ -28,7 +28,7 @@ public:
     static constexpr uint32_t MaterialTextureBase = 17;
     static constexpr uint32_t MaterialUniformBinding = 1;
     static constexpr uint32_t ShadowMapBinding = 2;
-    static constexpr uint32_t SpotShadowMapBinding = 8;
+    static constexpr uint32_t SpotShadowMapBinding = 9;
 
     static bool IsTemplateSource(const String& InSource);
     static Array<ShaderTemplateInfo> FindAll();
@@ -54,7 +54,7 @@ public:
                   const String& InDeclarations, ShaderGraphFlag InFlag = ShaderGraphFlag::StaticSurface) const;
 
     static String GetStageDeclarations(ShaderStage InStage, RenderPath InPath = RenderPath::Forward, ShaderGraphFlag InFlag = ShaderGraphFlag::StaticSurface);
-    static String GetStageAliases(ShaderStage InStage);
+    static String GetStageAliases(ShaderStage InStage, RenderPath InPath = RenderPath::Forward);
 
 private:
     String ResolveState(const String& InState, const Map<String, String>& InStates) const;

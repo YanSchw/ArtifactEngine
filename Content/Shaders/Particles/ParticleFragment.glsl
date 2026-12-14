@@ -1,7 +1,7 @@
 #include "/Shaders/Common/Scene.glsl"
 
 layout(binding = 2) uniform sampler2DArrayShadow u_ShadowMap;
-layout(binding = 8) uniform sampler2DArrayShadow u_SpotShadowMap;
+layout(binding = 9) uniform sampler2DArrayShadow u_SpotShadowMap;
 layout(binding = 16) uniform sampler2D u_Texture;
 layout(binding = 17) uniform sampler2D u_SceneDepth;
 

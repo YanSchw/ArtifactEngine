@@ -16,6 +16,7 @@
 static constexpr uint32_t s_PresentBinding = 16;
 static constexpr const char* s_PresentShader = "/Shaders/Passthrough.glsl";
 static constexpr const char* s_BufferViewShader = "/Shaders/Debug/BufferView.glsl";
+static constexpr const char* s_BufferViewMaskShader = "/Shaders/Debug/BufferViewMask.glsl";
 static constexpr uint32_t s_BufferViewBinding = 16;
 
 /** Mirrors BufferViewBlock in /Shaders/Debug/BufferView.glsl. */
@@ -174,13 +175,15 @@ void RenderPipeline::DrawBufferView(const RenderBufferView& InView, FrameBuffer&
 
     if (!m_BufferViewShader) {
         m_BufferViewShader = ShaderLibrary::CreateShader(s_BufferViewShader);
+        m_BufferViewMaskShader = ShaderLibrary::CreateShader(s_BufferViewMaskShader);
         m_BufferViewUniforms = UniformBuffer::Create(1, sizeof(BufferViewUniforms));
         if (!m_PresentSampler) {
             m_PresentSampler = Sampler::Create({ FilterMode::Nearest, FilterMode::Nearest,
                                                  AddressMode::Repeat, AddressMode::Repeat, AddressMode::Repeat });
         }
     }
-    if (!m_BufferViewShader) {
+    Shader* shader = InView.Kind == RenderBufferKind::ShadingMask ? m_BufferViewMaskShader.Get() : m_BufferViewShader.Get();
+    if (!shader) {
         return;
     }
 
@@ -193,8 +196,10 @@ void RenderPipeline::DrawBufferView(const RenderBufferView& InView, FrameBuffer&
 
     PipelineDesc pipelineDesc;
     pipelineDesc.Target = &InTarget;
-    pipelineDesc.Shader = m_BufferViewShader;
-    pipelineDesc.Buffers.Add(m_BufferViewUniforms);
+    pipelineDesc.Shader = shader;
+    if (shader == m_BufferViewShader.Get()) {
+        pipelineDesc.Buffers.Add(m_BufferViewUniforms);
+    }
     pipelineDesc.ImageBindings.Add({ s_BufferViewBinding, image, m_PresentSampler });
     m_BufferViewQuad.Draw(pipelineDesc);
 }

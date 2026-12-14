@@ -154,12 +154,27 @@ String GetFragmentOutputs(RenderPath InPath) {
         return "layout(location = 0) out vec4 outColor;\n"
                "layout(location = 1) out vec4 outNodeId;\n";
     }
+    if (InPath == RenderPath::Decal) {
+        return std::format("#define SG_DECAL 1\n"
+                           "layout(location = {0}) out vec4 outAlbedo;\n"
+                           "layout(location = {1}) out vec4 outNormal;\n"
+                           "layout(location = {2}) out vec4 outEmissive;\n"
+                           "layout(binding = {3}) uniform usampler2D u_GBufferShadingMask;\n"
+                           "layout(binding = {4}) uniform sampler2D u_GBufferDepth;\n"
+                           "vec2 sg_DecalUV;\n"
+                           "vec3 sg_DecalWorldPosition;\n"
+                           "vec3 sg_DecalSurfaceNormal;\n",
+                           GBufferLayout::Albedo, GBufferLayout::Normal, GBufferLayout::Emissive,
+                           GBufferLayout::ShadingMaskBinding, GBufferLayout::DepthBinding);
+    }
     return std::format("#define SG_DEFERRED 1\n"
                        "layout(location = {0}) out vec4 outAlbedo;\n"
                        "layout(location = {1}) out vec4 outNormal;\n"
                        "layout(location = {2}) out vec4 outEmissive;\n"
-                       "layout(location = {3}) out vec4 outNodeId;\n",
-                       GBufferLayout::Albedo, GBufferLayout::Normal, GBufferLayout::Emissive, GBufferLayout::NodeId);
+                       "layout(location = {3}) out vec4 outNodeId;\n"
+                       "layout(location = {4}) out uint outShadingMask;\n",
+                       GBufferLayout::Albedo, GBufferLayout::Normal, GBufferLayout::Emissive, GBufferLayout::NodeId,
+                       GBufferLayout::ShadingMask);
 }
 
 } // namespace
@@ -187,7 +202,14 @@ String ShaderTemplate::GetStageDeclarations(ShaderStage InStage, RenderPath InPa
                     "layout(binding = {1}) uniform sampler2DArrayShadow u_SpotShadowMap;\n", ShadowMapBinding, SpotShadowMapBinding);
 }
 
-String ShaderTemplate::GetStageAliases(ShaderStage InStage) {
+String ShaderTemplate::GetStageAliases(ShaderStage InStage, RenderPath InPath) {
+    if (InStage == ShaderStage::Fragment && InPath == RenderPath::Decal) {
+        return "#define sg_UV sg_DecalUV\n"
+               "#define sg_VertexColor vec4(1.0)\n"
+               "#define sg_WorldPosition sg_DecalWorldPosition\n"
+               "#define sg_Normal sg_DecalSurfaceNormal\n"
+               "#define sg_Time u_Time\n";
+    }
     if (InStage == ShaderStage::Vertex) {
         return "#define sg_UV a_UV\n"
                "#define sg_VertexColor a_Color\n"
@@ -437,9 +459,13 @@ String ShaderTemplate::ResolveState(const String& InState, const Map<String, Str
 }
 
 RenderPath ShaderTemplate::ResolveRenderPath(const Map<String, String>& InStates) const {
+    const String path = ResolveState("renderpath", InStates);
+    if (path == "Decal") {
+        return RenderPath::Decal;
+    }
     const String blend = ResolveState("blend", InStates);
     const bool opaque = blend.empty() || blend == "Opaque";
-    return opaque && ResolveState("renderpath", InStates) == "Deferred" ? RenderPath::Deferred : RenderPath::Forward;
+    return opaque && path == "Deferred" ? RenderPath::Deferred : RenderPath::Forward;
 }
 
 String ShaderTemplate::Expand(const Map<String, ShaderPropertyCode>& InCode, const Map<String, String>& InStates,
@@ -456,7 +482,7 @@ String ShaderTemplate::Expand(const Map<String, ShaderPropertyCode>& InCode, con
         }
 
         if (trimmed.starts_with("#renderpath")) {
-            result += renderPath == RenderPath::Deferred ? "#renderpath Deferred\n" : "#renderpath Forward\n";
+            result += "#renderpath " + Enum("RenderPath").ConvertValueToString((int64_t)renderPath) + "\n";
             continue;
         }
 
@@ -490,7 +516,7 @@ String ShaderTemplate::Expand(const Map<String, ShaderPropertyCode>& InCode, con
 
             result += GetStageDeclarations(bufferStage, renderPath, InFlag);
             result += InDeclarations;
-            result += GetStageAliases(bufferStage);
+            result += GetStageAliases(bufferStage, renderPath);
             continue;
         }
 

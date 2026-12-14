@@ -44,7 +44,8 @@ enum class WindingOrder : uint32_t {
 ARTIFACT_ENUM();
 enum class RenderPath : uint32_t {
     Forward,
-    Deferred
+    Deferred,
+    Decal
 };
 
 struct ShaderRenderState {

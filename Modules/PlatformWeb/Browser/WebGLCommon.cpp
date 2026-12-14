@@ -8,6 +8,7 @@ WebGLFormat GetWebGLFormat(ImageFormat InFormat) {
         case ImageFormat::RGBA16F:         return { GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT, GL_COLOR_ATTACHMENT0 };
         case ImageFormat::RGBA32F:         return { GL_RGBA32F, GL_RGBA, GL_FLOAT, GL_COLOR_ATTACHMENT0 };
         case ImageFormat::R32UI:           return { GL_R32UI, GL_RED_INTEGER, GL_UNSIGNED_INT, GL_COLOR_ATTACHMENT0 };
+        case ImageFormat::R8UI:            return { GL_R8UI, GL_RED_INTEGER, GL_UNSIGNED_BYTE, GL_COLOR_ATTACHMENT0 };
         case ImageFormat::Depth24Stencil8: return { GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8, GL_DEPTH_STENCIL_ATTACHMENT };
         case ImageFormat::Depth32F:        return { GL_DEPTH_COMPONENT32F, GL_DEPTH_COMPONENT, GL_FLOAT, GL_DEPTH_ATTACHMENT };
         case ImageFormat::None:            break;

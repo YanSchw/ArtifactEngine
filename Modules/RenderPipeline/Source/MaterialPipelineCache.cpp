@@ -53,7 +53,8 @@ void MaterialPipelineCache::PruneReleasedInstances() {
 }
 
 Pipeline* MaterialPipelineCache::Resolve(Material& InMaterial, FrameBuffer& InTarget, const RenderContext& InContext,
-                                         ShaderGraphFlag InFlag, Object* InInstance, const Array<ShaderBuffer*>& InInstanceBuffers) {
+                                         ShaderGraphFlag InFlag, Object* InInstance, const Array<ShaderBuffer*>& InInstanceBuffers,
+                                         const Array<SampledImageBinding>& InExtraImages) {
     Shader* shader = InMaterial.GetShader(InFlag);
     Array<Object*> resources = { &InTarget, shader, InMaterial.GetPropertyBuffer(), InContext.SceneUniforms, InContext.ShadowMap, InContext.SpotShadowMap };
     for (ShaderBuffer* buffer : InInstanceBuffers) {
@@ -62,6 +63,10 @@ Pipeline* MaterialPipelineCache::Resolve(Material& InMaterial, FrameBuffer& InTa
     Array<SampledImageBinding> imageBindings;
     imageBindings.Add({ ShaderTemplate::ShadowMapBinding, InContext.ShadowMap, InContext.ShadowSampler });
     imageBindings.Add({ ShaderTemplate::SpotShadowMapBinding, InContext.SpotShadowMap, InContext.SpotShadowSampler });
+    for (const SampledImageBinding& image : InExtraImages) {
+        resources.Add(std::get<1>(image).Get());
+        imageBindings.Add(image);
+    }
     for (const MaterialTextureBinding& binding : InMaterial.GetTextureBindings()) {
         Texture* texture = binding.Texture ? binding.Texture->GetTexture() : nullptr;
         if (!texture) {

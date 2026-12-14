@@ -84,6 +84,9 @@ struct EditorGizmoSettings {
     bool NavMeshVolumes = true;
 
     PROPERTY()
+    bool Decals = true;
+
+    PROPERTY()
     bool Skeletons = true;
 };
 

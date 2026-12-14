@@ -12,6 +12,7 @@
 #include "GameFramework/DirectionalLightNode.h"
 #include "GameFramework/PointLightNode.h"
 #include "GameFramework/SpotLightNode.h"
+#include "GameFramework/DecalNode.h"
 #include "GameFramework/AudioSourceNode.h"
 #include "GameFramework/AudioListenerNode.h"
 #include "GameFramework/Node3D.h"
@@ -32,6 +33,7 @@ static const Vec4 s_CharacterColor = HexColor(0xD98FA8);
 static const Vec4 s_SunColor = HexColor(0xFFD98A);
 static const Vec4 s_VolumeColor = HexColor(0xB48CF2);
 static const Vec4 s_NavMeshColor = HexColor(0x4EA7F5);
+static const Vec4 s_DecalColor = HexColor(0xF59E5B);
 static const Vec4 s_AudioColor = HexColor(0x5EEAD4);
 static const Vec4 s_ListenerColor = HexColor(0x2DD4BF);
 static const Vec4 s_BoneColor = HexColor(0xE8DFC4);
@@ -54,6 +56,7 @@ EditorGizmoLayer::EditorGizmoLayer() {
     m_CameraMesh = AssetManager::Get().GetAsset<Mesh>(UUID::FromString("b1c2d3e4-0007-4a00-9000-000000000007"));
     m_PointLightMesh = AssetManager::Get().GetAsset<Mesh>(UUID::FromString("201cc9a5-d222-4b46-a70a-e511ba4935ac"));
     m_SpotLightMesh = AssetManager::Get().GetAsset<Mesh>(UUID::FromString("22d5d3f3-ba69-4457-aaf0-0fdfc1ecf6e4"));
+    m_DecalMesh = AssetManager::Get().GetAsset<Mesh>(UUID::FromString("737fe5af-b11f-4d10-9ed7-b04154b0611c"));
 }
 
 float EditorGizmoLayer::ScaleForDistance(const Vec3& InGizmoPos, CameraNode* InViewCamera) const {
@@ -229,6 +232,19 @@ void EditorGizmoLayer::DrawSpotCone(World* InWorld, SpotLightNode* InLight, floa
     }
 }
 
+void EditorGizmoLayer::DrawDecal(World* InWorld, DecalNode* InDecal, float InMarkerScale, bool InSelected, Array<GizmoDraw>& OutGizmos) const {
+    const Vec4 color = InSelected ? s_CameraSelectedColor : s_DecalColor;
+    AddLightMesh(m_DecalMesh.Get(), InDecal, InDecal->GetRotation(), InMarkerScale, color, OutGizmos);
+
+    const Vec3 halfExtents = glm::abs(InDecal->GetExtents() * InDecal->GetScale());
+    DebugDraw::Box(InWorld, InDecal->GetPosition(), halfExtents, InDecal->GetRotation(),
+                   InSelected ? color : WithAlpha(color, s_RangeAlpha), s_GizmoThickness);
+    if (InSelected) {
+        const Vec3 forward = InDecal->GetForwardVector() * halfExtents.z;
+        DebugDraw::Line(InWorld, InDecal->GetPosition() - forward, InDecal->GetPosition() + forward, color, s_GizmoThickness);
+    }
+}
+
 void EditorGizmoLayer::DrawAudioSource(World* InWorld, AudioSourceNode* InSource, float InMarkerScale, bool InSelected) const {
     const Vec4 color = InSelected ? s_CameraSelectedColor : s_AudioColor;
     DrawMarker(InWorld, InSource->GetPosition(), s_MarkerSize * InMarkerScale, color);
@@ -299,6 +315,10 @@ void EditorGizmoLayer::CollectNode(World* InWorld, Node3D* InNode, CameraNode* I
     } else if (SpotLightNode* spotLight = InNode->As<SpotLightNode>()) {
         if (InSettings.SpotLights) {
             DrawSpotLight(InWorld, spotLight, ScaleForDistance(spotLight->GetPosition(), InViewCamera), InSelected, OutGizmos);
+        }
+    } else if (DecalNode* decal = InNode->As<DecalNode>()) {
+        if (InSettings.Decals) {
+            DrawDecal(InWorld, decal, ScaleForDistance(decal->GetPosition(), InViewCamera), InSelected, OutGizmos);
         }
     } else if (AudioSourceNode* source = InNode->As<AudioSourceNode>()) {
         if (InSettings.AudioSources) {

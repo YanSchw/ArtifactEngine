@@ -10,6 +10,7 @@ class CameraNode;
 class DirectionalLightNode;
 class PointLightNode;
 class SpotLightNode;
+class DecalNode;
 class AudioSourceNode;
 class AudioListenerNode;
 class Node3D;
@@ -37,6 +38,7 @@ private:
     void DrawPointLight(World* InWorld, PointLightNode* InLight, float InMarkerScale, bool InSelected, Array<GizmoDraw>& OutGizmos) const;
     void DrawSpotLight(World* InWorld, SpotLightNode* InLight, float InMarkerScale, bool InSelected, Array<GizmoDraw>& OutGizmos) const;
     void DrawSpotCone(World* InWorld, SpotLightNode* InLight, float InAngle, const Vec4& InColor, bool InWithEdges) const;
+    void DrawDecal(World* InWorld, DecalNode* InDecal, float InMarkerScale, bool InSelected, Array<GizmoDraw>& OutGizmos) const;
     void DrawAudioSource(World* InWorld, AudioSourceNode* InSource, float InMarkerScale, bool InSelected) const;
     void DrawAudioListener(World* InWorld, AudioListenerNode* InListener, float InMarkerScale) const;
     void DrawMarker(World* InWorld, const Vec3& InCenter, float InSize, const Vec4& InColor, bool InInFront = false) const;
@@ -47,4 +49,5 @@ private:
     WeakObjectPtr<Mesh> m_CameraMesh;
     WeakObjectPtr<Mesh> m_PointLightMesh;
     WeakObjectPtr<Mesh> m_SpotLightMesh;
+    WeakObjectPtr<Mesh> m_DecalMesh;
 };

@@ -26,6 +26,9 @@ struct FrameBufferDesc {
 
     Array<Vec4> ClearColors;
 
+    /** Begin keeps what the attachments hold instead of clearing them. Not for multisampled targets. */
+    bool LoadContents = false;
+
     Vec4 GetClearColor(int32_t InAttachment) const {
         return InAttachment < ClearColors.Size() ? ClearColors[InAttachment] : ClearColor;
     }

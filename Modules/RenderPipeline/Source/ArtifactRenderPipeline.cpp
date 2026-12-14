@@ -45,7 +45,7 @@ void ArtifactRenderPipeline::CreateTargets(uint32_t InWidth, uint32_t InHeight) 
     gbufferDesc.Width = InWidth;
     gbufferDesc.Height = InHeight;
     for (int32_t attachment = 0; attachment < GBufferLayout::AttachmentCount; attachment++) {
-        gbufferDesc.ColorAttachments.Add(ImageView::CreateAttachment(InWidth, InHeight, GBufferLayout::Format,
+        gbufferDesc.ColorAttachments.Add(ImageView::CreateAttachment(InWidth, InHeight, GBufferLayout::GetFormat(attachment),
                                                           ImageUsage::ColorAttachment | ImageUsage::Sampled | ImageUsage::TransferSrc));
     }
     gbufferDesc.DepthAttachment = ImageView::CreateAttachment(InWidth, InHeight, GBufferLayout::DepthFormat,
@@ -343,6 +343,7 @@ Array<RenderBufferView> ArtifactRenderPipeline::GetBufferViews() const {
         { "GBuffer World Normal", gbuffer, GBufferLayout::Normal, RenderBufferKind::Color },
         { "GBuffer Emissive", gbuffer, GBufferLayout::Emissive, RenderBufferKind::Color },
         { "GBuffer Node ID", gbuffer, GBufferLayout::NodeId, RenderBufferKind::NodeId },
+        { "GBuffer Shading Mask", gbuffer, GBufferLayout::ShadingMask, RenderBufferKind::ShadingMask },
         { "GBuffer Depth", gbuffer, RenderBufferView::DepthAttachment, RenderBufferKind::Depth },
         { "After Deferred Lighting", RenderStageName::DeferredLighting, 0, RenderBufferKind::Color },
         { "After Forward", RenderStageName::Forward, 0, RenderBufferKind::Color },

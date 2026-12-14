@@ -73,6 +73,7 @@ private:
     SharedObjectPtr<Sampler> m_PresentSampler;
     FullscreenQuad m_PresentQuad;
     SharedObjectPtr<class Shader> m_BufferViewShader;
+    SharedObjectPtr<class Shader> m_BufferViewMaskShader;
     SharedObjectPtr<class UniformBuffer> m_BufferViewUniforms;
     FullscreenQuad m_BufferViewQuad;
     RenderTimer m_Timer;

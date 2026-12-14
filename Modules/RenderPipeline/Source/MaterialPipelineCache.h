@@ -3,6 +3,7 @@
 #include "Common/UUID.h"
 #include "Rendering/ShaderGraphTypes.h"
 #include "Rendering/Vertex.h"
+#include "Rendering/PipelineResources.h"
 
 #include <unordered_map>
 
@@ -21,7 +22,8 @@ public:
 
     Pipeline* Resolve(Material& InMaterial, FrameBuffer& InTarget, const RenderContext& InContext,
                       ShaderGraphFlag InFlag = ShaderGraphFlag::StaticSurface,
-                      Object* InInstance = nullptr, const Array<ShaderBuffer*>& InInstanceBuffers = {});
+                      Object* InInstance = nullptr, const Array<ShaderBuffer*>& InInstanceBuffers = {},
+                      const Array<SampledImageBinding>& InExtraImages = {});
 
     void PruneReleasedInstances();
 
