@@ -349,6 +349,7 @@ static void BuildGizmoMenu(UIMenuModel& OutMenu) {
     toggle("Colliders", gizmos.Colliders).Icon(EditorIcons::BoxShape());
     toggle("Characters", gizmos.Characters).Icon(EditorIcons::Character());
     toggle("Post Process Volumes", gizmos.PostProcessVolumes).Icon(EditorIcons::PostProcessVolume());
+    toggle("NavMesh Volumes", gizmos.NavMeshVolumes).Icon(EditorIcons::NavMesh());
     toggle("Skeletons", gizmos.Skeletons).Icon(EditorIcons::Skeleton());
 }
 

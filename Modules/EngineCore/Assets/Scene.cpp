@@ -304,3 +304,28 @@ Scene* Scene::CreateEmpty(const String& InDirectory, const String& InName) {
     AssetManager::Get().SaveAsset(scene);
     return scene;
 }
+
+String Scene::GetResourceDirectory(const String& InAssetPath) {
+    const fs::path path(InAssetPath);
+    return (path.parent_path() / path.stem()).generic_string();
+}
+
+bool Scene::MoveExternalFiles(const String& InOldPath, const String& InNewPath) {
+    const String from = GetResourceDirectory(InOldPath);
+    const String to = GetResourceDirectory(InNewPath);
+    std::error_code error;
+    if (!fs::is_directory(from, error)) {
+        return true;
+    }
+    if (fs::exists(to, error)) {
+        AE_WARN("'{0}' already exists, the resources of the scene stay in '{1}'", to, from);
+        return false;
+    }
+    fs::rename(from, to, error);
+    if (error) {
+        AE_WARN("Failed to move '{0}' to '{1}': {2}", from, to, error.message());
+        return false;
+    }
+    AssetManager::Get().RebindAssetPaths(from, to);
+    return true;
+}

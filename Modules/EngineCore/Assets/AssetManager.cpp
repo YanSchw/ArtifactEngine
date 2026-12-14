@@ -423,6 +423,10 @@ bool AssetManager::MoveAsset(const UUID& InId, const String& InNewPath) {
         }
     }
 
+    if (Asset* asset = GetAsset(InId)) {
+        asset->MoveExternalFiles(oldPath, InNewPath);
+    }
+
     m_AssetPaths[InId] = InNewPath;
     RebindAssetPaths(oldPath, InNewPath);
     return true;

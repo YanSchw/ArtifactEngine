@@ -31,6 +31,7 @@ Artifact is a modular game engine written in C++.
 - Networking
 - Audio
 - Particles
+- Navigation
 
 ## Supported platforms
 

@@ -16,6 +16,7 @@
 #include "GameFramework/AudioListenerNode.h"
 #include "GameFramework/Node3D.h"
 #include "GameFramework/PostProcessVolumeNode.h"
+#include "GameFramework/NavMeshVolumeNode.h"
 #include "GameFramework/ParticleSystemEmitterNode.h"
 #include "GameFramework/SkeletonBoneNode.h"
 #include "GameFramework/SkeletonNode.h"
@@ -30,6 +31,7 @@ static const Vec4 s_TriggerColor = HexColor(0x4ADE80);
 static const Vec4 s_CharacterColor = HexColor(0xD98FA8);
 static const Vec4 s_SunColor = HexColor(0xFFD98A);
 static const Vec4 s_VolumeColor = HexColor(0xB48CF2);
+static const Vec4 s_NavMeshColor = HexColor(0x4EA7F5);
 static const Vec4 s_AudioColor = HexColor(0x5EEAD4);
 static const Vec4 s_ListenerColor = HexColor(0x2DD4BF);
 static const Vec4 s_BoneColor = HexColor(0xE8DFC4);
@@ -310,6 +312,14 @@ void EditorGizmoLayer::CollectNode(World* InWorld, Node3D* InNode, CameraNode* I
         if (InSettings.PostProcessVolumes && !volume->IsGlobal()) {
             DebugDraw::Box(InWorld, volume->GetPosition(), glm::abs(volume->GetExtents() * volume->GetScale()),
                            volume->GetRotation(), InSelected ? s_CameraSelectedColor : s_VolumeColor, s_GizmoThickness);
+        }
+    } else if (NavMeshVolumeNode* navMeshVolume = InNode->As<NavMeshVolumeNode>()) {
+        if (InSettings.NavMeshVolumes) {
+            DebugDraw::Box(InWorld, navMeshVolume->GetPosition(), glm::abs(navMeshVolume->GetExtents() * navMeshVolume->GetScale()),
+                           navMeshVolume->GetRotation(), InSelected ? s_CameraSelectedColor : s_NavMeshColor, s_GizmoThickness);
+            if (InSelected) {
+                navMeshVolume->DrawNavMesh(InWorld, s_NavMeshColor, s_GizmoThickness);
+            }
         }
     } else if (ParticleSystemEmitterNode* emitter = InNode->As<ParticleSystemEmitterNode>()) {
         if (InSelected && emitter->GetSystem()) {

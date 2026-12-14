@@ -81,6 +81,9 @@ struct EditorGizmoSettings {
     bool PostProcessVolumes = true;
 
     PROPERTY()
+    bool NavMeshVolumes = true;
+
+    PROPERTY()
     bool Skeletons = true;
 };
 
