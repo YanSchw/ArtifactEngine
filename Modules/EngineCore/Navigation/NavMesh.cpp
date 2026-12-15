@@ -2,8 +2,8 @@
 #include "Core/Log.h"
 
 #include <algorithm>
-#include <charconv>
 #include <cmath>
+#include <cstdlib>
 #include <format>
 #include <limits>
 #include <queue>
@@ -38,8 +38,9 @@ NavMesh::NavMesh(const NavMeshAgentParams& InAgent, float InVoxelSize, Array<Vec
 }
 
 static bool ParseNavMeshFloat(const String& InToken, float& OutValue) {
-    const char* end = InToken.data() + InToken.size();
-    return std::from_chars(InToken.data(), end, OutValue).ptr == end;
+    char* end = nullptr;
+    OutValue = std::strtof(InToken.c_str(), &end);
+    return !InToken.empty() && end == InToken.c_str() + InToken.size();
 }
 
 std::shared_ptr<NavMesh> NavMesh::FromObj(const String& InObj) {
