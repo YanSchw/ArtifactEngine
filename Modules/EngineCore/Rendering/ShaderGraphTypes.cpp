@@ -93,7 +93,8 @@ bool ShaderValue::IsFloatBased(ShaderValueType InType) {
 
 void ShaderValue::WriteToBlock(const Vec4& InValue, ShaderValueType InType, byte* OutBlock) {
     if (IsFloatBased(InType)) {
-        memcpy(OutBlock, &InValue, GetSize(InType));
+        const Vec4 value = InType == ShaderValueType::Color ? ColorSpace::ToLinear(InValue) : InValue;
+        memcpy(OutBlock, &value, GetSize(InType));
         return;
     }
     const float value = glm::round(InValue.x);
@@ -156,8 +157,8 @@ String ShaderValue::Literal(const Vec4& InValue, ShaderValueType InType) {
         case ShaderValueType::Float: return std::format("{:.6}", InValue.x);
         case ShaderValueType::Vec2:  return std::format("vec2({:.6}, {:.6})", InValue.x, InValue.y);
         case ShaderValueType::Vec3:  return std::format("vec3({:.6}, {:.6}, {:.6})", InValue.x, InValue.y, InValue.z);
-        case ShaderValueType::Vec4:
-        case ShaderValueType::Color: return std::format("vec4({:.6}, {:.6}, {:.6}, {:.6})", InValue.x, InValue.y, InValue.z, InValue.w);
+        case ShaderValueType::Vec4:  return std::format("vec4({:.6}, {:.6}, {:.6}, {:.6})", InValue.x, InValue.y, InValue.z, InValue.w);
+        case ShaderValueType::Color: return Literal(ColorSpace::ToLinear(InValue), ShaderValueType::Vec4);
         case ShaderValueType::Bool:  return InValue.x != 0.0f ? "true" : "false";
         case ShaderValueType::Int:   return std::format("{}", (int32_t)glm::round(InValue.x));
         case ShaderValueType::UInt:  return std::format("{}u", (uint32_t)glm::max(glm::round(InValue.x), 0.0f));

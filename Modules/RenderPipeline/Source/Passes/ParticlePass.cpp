@@ -306,7 +306,7 @@ void ParticlePass::AppendBillboards(const ParticleEmitterInstance& InEmitter, co
         const Particle& particle = particles[index];
         const Vec3 center = m_WorldPositions[index];
         const Vec2 half = 0.5f * particle.CurrentSize * axes;
-        const Color color = Color(Vec3(particle.CurrentColor) * brightness, particle.CurrentColor.a);
+        const Color color = Color(Vec3(ColorSpace::ToLinear(particle.CurrentColor)) * brightness, particle.CurrentColor.a);
         if (half.x <= 0.0f || half.y <= 0.0f || color.a <= 0.0f) {
             continue;
         }
@@ -397,7 +397,7 @@ void ParticlePass::AppendMeshes(const ParticleEmitterInstance& InEmitter, const 
     for (int32_t index : m_Order) {
         const Particle& particle = particles[index];
         const Vec3 size = particle.CurrentSize * axes;
-        const Color color = Color(Vec3(particle.CurrentColor) * brightness, particle.CurrentColor.a);
+        const Color color = Color(Vec3(ColorSpace::ToLinear(particle.CurrentColor)) * brightness, particle.CurrentColor.a);
         if (particle.CurrentSize <= 0.0f || color.a <= 0.0f) {
             continue;
         }
@@ -423,7 +423,7 @@ void ParticlePass::AppendTrails(const ParticleEmitterInstance& InEmitter, const 
 
     const auto addPoint = [&](const Particle& InParticle, const Vec3& InPosition, float InTrail) {
         const Color tint = trails.InheritParticleColor ? InParticle.CurrentColor : Color(1.0f);
-        const Color color = tint * trails.ColorOverTrail.Evaluate(InTrail);
+        const Color color = ColorSpace::ToLinear(tint * trails.ColorOverTrail.Evaluate(InTrail));
         const float width = InParticle.CurrentSize * scale * glm::max(trails.Width * trails.WidthOverTrail.Evaluate(InTrail), 0.0f);
         m_TrailPoints.Add({ InEmitter.ToWorldPosition(InPosition, InTransform), width, Color(Vec3(color) * brightness, color.a) });
     };

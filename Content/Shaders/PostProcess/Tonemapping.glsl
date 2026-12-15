@@ -22,6 +22,8 @@ const int ModeReinhard = 2;
 const int ModeHable = 3;
 const int ModeAces = 4;
 const int ModeAgX = 5;
+const int ModeNeutral = 6;
+const int ModeAgXPunchy = 7;
 
 float Luminance(vec3 InColor) {
     return dot(InColor, vec3(0.2126, 0.7152, 0.0722));
@@ -59,7 +61,7 @@ vec3 Aces(vec3 InColor) {
 }
 
 // Troy Sobotka's AgX, after Benjamin Wrensch's polynomial approximation of its base contrast.
-vec3 AgX(vec3 InColor) {
+vec3 AgX(vec3 InColor, bool InPunchy) {
     const mat3 Inset = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051,
                             0.0784335999999992, 0.878468636469772, 0.0784336,
                             0.0792237451477643, 0.0791661274605434, 0.879142973793104);
@@ -75,6 +77,11 @@ vec3 AgX(vec3 InColor) {
     vec3 x4 = x2 * x2;
     color = 15.5 * x4 * x2 - 40.14 * x4 * color + 31.96 * x4 - 6.868 * x2 * color
           + 0.4298 * x2 + 0.1191 * color - 0.00232;
+    if (InPunchy) {
+        color = pow(max(color, vec3(0.0)), vec3(1.35));
+        float luma = Luminance(color);
+        color = luma + 1.4 * (color - luma);
+    }
     return pow(max(Outset * color, vec3(0.0)), vec3(2.2));
 }
 
@@ -104,10 +111,12 @@ vec3 Tonemap(vec3 InColor, int InMode) {
         return Hable(InColor);
     } else if (InMode == ModeAces) {
         return Aces(InColor);
-    } else if (InMode == ModeAgX) {
-        return AgX(InColor);
+    } else if (InMode == ModeAgX || InMode == ModeAgXPunchy) {
+        return AgX(InColor, InMode == ModeAgXPunchy);
+    } else if (InMode == ModeNeutral) {
+        return Neutral(InColor);
     }
-    return Neutral(InColor);
+    return InColor;
 }
 
 vec3 LinearToSrgb(vec3 InColor) {

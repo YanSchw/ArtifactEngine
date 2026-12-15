@@ -16,7 +16,7 @@
 #include "GameFramework/AmbientLightNode.h"
 #include <algorithm>
 
-static const Vec4 s_BackgroundColor = Vec4(0.08f, 0.09f, 0.11f, 1.0f);
+static const Vec4 s_BackgroundColor = ColorSpace::ToLinear(Vec4(0.08f, 0.09f, 0.11f, 1.0f));
 
 void ArtifactRenderPipeline::Initialize() {
     m_GeometryStage = SetFirstStage(RenderStageName::DeferredGeometry);
@@ -293,7 +293,7 @@ void ArtifactRenderPipeline::UploadSceneUniforms(const RenderContext& InContext,
 
     if (InSun) {
         data.SunDirection = Vec4(InSun->GetDirection(), 0.0f);
-        data.SunColor = InSun->GetColor() * InSun->GetIntensity();
+        data.SunColor = ColorSpace::ToLinear(InSun->GetColor()) * InSun->GetIntensity();
         data.CascadeTexelSizes = InSun->GetCascadeTexelSizes();
         data.ShadowParams = m_ShadowSource.Get() == InSun ? InSun->GetShadowParams() : Vec4(0.0f);
         for (int32_t cascade = 0; cascade < SceneUniformData::ShadowCascadeCount; cascade++) {
@@ -312,7 +312,7 @@ void ArtifactRenderPipeline::UploadSceneUniforms(const RenderContext& InContext,
 
     for (int32_t i = 0; i < m_PointLights.Size(); i++) {
         data.PointLightPositions[i] = Vec4(m_PointLights[i]->GetPosition(), m_PointLights[i]->GetRadius());
-        data.PointLightColors[i] = m_PointLights[i]->GetColor() * m_PointLights[i]->GetIntensity();
+        data.PointLightColors[i] = ColorSpace::ToLinear(m_PointLights[i]->GetColor()) * m_PointLights[i]->GetIntensity();
     }
     data.PointLightCount = (float)m_PointLights.Size();
 
@@ -323,7 +323,7 @@ void ArtifactRenderPipeline::UploadSceneUniforms(const RenderContext& InContext,
         const float cosOuter = glm::cos(glm::radians(light->GetOuterConeAngle()));
         const float cosInner = glm::max(glm::cos(glm::radians(light->GetInnerConeAngle())), cosOuter + 1e-4f);
         data.SpotLightDirections[i] = Vec4(light->GetDirection(), cosOuter);
-        data.SpotLightColors[i] = Vec4(Vec3(light->GetColor()) * light->GetIntensity(), cosInner);
+        data.SpotLightColors[i] = Vec4(Vec3(ColorSpace::ToLinear(light->GetColor())) * light->GetIntensity(), cosInner);
         data.SpotShadowParams[i] = layer >= 0 ? light->GetShadowParams(layer, m_SpotShadows.GetResolution()) : Vec4(-1.0f, 0.0f, 0.0f, 0.0f);
         if (layer >= 0) {
             data.SpotShadowMatrices[layer] = light->GetShadowMatrix();

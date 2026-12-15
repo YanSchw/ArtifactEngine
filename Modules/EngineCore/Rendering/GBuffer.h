@@ -15,7 +15,9 @@ struct GBufferLayout {
     static constexpr int32_t DecalAttachmentCount = NodeId;
 
     static constexpr ImageFormat GetFormat(int32_t InAttachment) {
-        return InAttachment == ShadingMask ? ImageFormat::R8UI : ImageFormat::RGBA8;
+        return InAttachment == ShadingMask ? ImageFormat::R8UI
+             : InAttachment == Albedo      ? ImageFormat::RGBA8_SRGB
+                                           : ImageFormat::RGBA8;
     }
     static constexpr ImageFormat DepthFormat = ImageFormat::Depth32F;
 

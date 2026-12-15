@@ -394,7 +394,7 @@ struct SceneReader {
 
             aiColor4D color;
             if (source.Get(AI_MATKEY_BASE_COLOR, color) == AI_SUCCESS || source.Get(AI_MATKEY_COLOR_DIFFUSE, color) == AI_SUCCESS) {
-                material.BaseColor = Vec4(color.r, color.g, color.b, color.a);
+                material.BaseColor = ColorSpace::ToSrgb(Vec4(color.r, color.g, color.b, color.a));
             }
 
             aiString texturePath;

@@ -51,7 +51,7 @@ protected:
     /** Draws InSource, processed, into InTarget, whose render pass has already begun. */
     virtual void Process(const RenderContext& InContext, ImageView& InSource, FrameBuffer& InTarget) = 0;
 
-    bool IsRunning(const RenderContext& InContext) const;
+    virtual bool IsRunning(const RenderContext& InContext) const;
 
     template<typename T>
     static void Upload(UniformBuffer& InBuffer, const T& InData) {

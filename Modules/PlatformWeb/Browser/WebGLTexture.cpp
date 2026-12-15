@@ -29,12 +29,14 @@ WebGLTexture::WebGLTexture(const byte* InPixels, uint32_t InWidth, uint32_t InHe
             rgba[(int32_t)(texel * 4 + channel)] = present ? InPixels[texel * InChannels + channel] : (channel == 3 ? 255 : 0);
         }
     }
-    Create(rgba.Data(), InWidth, InHeight, ImageFormat::RGBA8, InTextureDesc.GenerateMips);
+    const ImageFormat format = IsSrgbFormat(InTextureDesc.Format) ? ImageFormat::RGBA8_SRGB : ImageFormat::RGBA8;
+    Create(rgba.Data(), InWidth, InHeight, format, InTextureDesc.GenerateMips);
 }
 
 void WebGLTexture::Create(const byte* InPixels, uint32_t InWidth, uint32_t InHeight, ImageFormat InFormat, bool InGenerateMips) {
-    // Generating mips needs a color-renderable format, which only RGBA8 is guaranteed to be.
-    const bool mipped = InGenerateMips && InFormat == ImageFormat::RGBA8 && InWidth > 1 && InHeight > 1;
+    // Generating mips needs a color-renderable format, which only RGBA8 (and its sRGB twin) is guaranteed to be.
+    const bool mipped = InGenerateMips && (InFormat == ImageFormat::RGBA8 || InFormat == ImageFormat::RGBA8_SRGB)
+                     && InWidth > 1 && InHeight > 1;
 
     ImageDesc imageDesc;
     imageDesc.Width = InWidth;

@@ -222,7 +222,8 @@ enum class TonemappingMode : uint8_t {
     Hable = 3,
     ACES = 4,
     AgX = 5,
-    Neutral = 6
+    Neutral = 6,
+    AgXPunchy = 7
 };
 
 struct TonemappingParams {

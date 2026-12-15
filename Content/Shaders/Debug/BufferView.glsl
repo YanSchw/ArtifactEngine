@@ -13,7 +13,7 @@ void main() {
 // Mirrors BufferViewUniforms in RenderPipeline.cpp.
 layout(binding = 1, std140) uniform BufferViewBlock {
     mat4 u_InverseProjection;
-    // x: RenderBufferKind
+    // x: RenderBufferKind, y: encode to sRGB
     vec4 u_BufferViewParams;
 };
 layout(binding = 16) uniform sampler2D u_Buffer;
@@ -56,6 +56,9 @@ void main() {
         color = DepthColor(texel.r);
     } else if (u_BufferViewParams.x == KindNodeId) {
         color = NodeIdColor(texel);
+    } else if (u_BufferViewParams.y > 0.5) {
+        color = clamp(color, 0.0, 1.0);
+        color = mix(color * 12.92, 1.055 * pow(color, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, color));
     }
     outColor = vec4(color, 1.0);
     outNodeId = vec4(0.0);

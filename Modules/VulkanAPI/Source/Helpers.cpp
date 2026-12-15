@@ -67,6 +67,7 @@ VkFormat VulkanHelpers::ImageFormatToVkFormat(ImageFormat format) {
     switch (format) {
     case ImageFormat::RGBA8: return VK_FORMAT_R8G8B8A8_UNORM;
     case ImageFormat::BGRA8: return VK_FORMAT_B8G8R8A8_UNORM;
+    case ImageFormat::RGBA8_SRGB: return VK_FORMAT_R8G8B8A8_SRGB;
     case ImageFormat::RGBA16F: return VK_FORMAT_R16G16B16A16_SFLOAT;
     case ImageFormat::RGBA32F: return VK_FORMAT_R32G32B32A32_SFLOAT;
     case ImageFormat::R32UI: return VK_FORMAT_R32_UINT;

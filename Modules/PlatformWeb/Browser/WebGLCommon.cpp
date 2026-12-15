@@ -5,6 +5,7 @@ WebGLFormat GetWebGLFormat(ImageFormat InFormat) {
         case ImageFormat::RGBA8:
         // WebGL 2 has no BGRA storage; the engine only asks for it to match a native swapchain.
         case ImageFormat::BGRA8:           return { GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, GL_COLOR_ATTACHMENT0 };
+        case ImageFormat::RGBA8_SRGB:      return { GL_SRGB8_ALPHA8, GL_RGBA, GL_UNSIGNED_BYTE, GL_COLOR_ATTACHMENT0 };
         case ImageFormat::RGBA16F:         return { GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT, GL_COLOR_ATTACHMENT0 };
         case ImageFormat::RGBA32F:         return { GL_RGBA32F, GL_RGBA, GL_FLOAT, GL_COLOR_ATTACHMENT0 };
         case ImageFormat::R32UI:           return { GL_R32UI, GL_RED_INTEGER, GL_UNSIGNED_INT, GL_COLOR_ATTACHMENT0 };

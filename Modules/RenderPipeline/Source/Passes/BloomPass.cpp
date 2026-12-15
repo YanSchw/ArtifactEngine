@@ -40,7 +40,7 @@ void BloomPass::RenderIntermediates(const RenderContext& InContext, ImageView& I
     BloomUniforms uniforms;
     uniforms.Params = Vec4(threshold, threshold * glm::clamp(params.SoftKnee, 0.0f, 1.0f),
                            glm::max(params.MaxBrightness, threshold + 1e-3f), glm::clamp(params.Scatter, 0.0f, 1.0f));
-    uniforms.Tint = Vec4(Vec3(params.Tint) * glm::max(params.Intensity, 0.0f), 1.0f);
+    uniforms.Tint = Vec4(Vec3(ColorSpace::ToLinear(params.Tint)) * glm::max(params.Intensity, 0.0f), 1.0f);
     Upload(*m_Uniforms, uniforms);
 
     // Halving rounds up, as the downsample shaders expect, and stops before a mip gets thinner than two texels.

@@ -27,9 +27,14 @@ public:
     Texture* GetTexture() const;
 
     void SetGenerateMips(bool InGenerateMips) { m_GenerateMips = InGenerateMips; }
+    void SetSRGB(bool InSRGB) { m_SRGB = InSRGB; }
+    bool IsSRGB() const { return m_SRGB; }
     void Reimport();
 
 private:
+    void ReloadKeepingPreviousUntilIdle();
+    ImageFormat GetSampledFormat(ImageFormat InStoredFormat) const;
+
     bool ImportSource(Array<byte>& OutPixels, uint32_t& OutWidth, uint32_t& OutHeight, ImageFormat& OutFormat) const;
 
     SharedObjectPtr<Texture> m_Texture = nullptr;
@@ -42,6 +47,10 @@ private:
 
     PROPERTY()
     bool m_FlipVertically = false;
+
+    /** Color data, decoded from sRGB when sampled. Turn off for normal maps and masks. */
+    PROPERTY(OnChanged = ReloadKeepingPreviousUntilIdle)
+    bool m_SRGB = true;
 
     PROPERTY()
     TextureCompression m_Compression = TextureCompression::UseProjectDefault;

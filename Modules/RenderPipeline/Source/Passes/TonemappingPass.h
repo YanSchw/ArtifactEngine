@@ -10,6 +10,6 @@ public:
 
 protected:
     virtual const char* GetShaderPath() const override { return "/Shaders/PostProcess/Tonemapping.glsl"; }
-    virtual bool IsActive(const RenderContext& InContext) const override;
+    virtual bool IsRunning(const RenderContext& InContext) const override;
     virtual void Process(const RenderContext& InContext, ImageView& InSource, FrameBuffer& InTarget) override;
 };

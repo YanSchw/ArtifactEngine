@@ -1,5 +1,6 @@
 #include "Texture2D.h"
 #include "Rendering/Texture.h"
+#include "Rendering/RenderingAPI.h"
 #include "Core/EngineConfig.h"
 #include "Core/EngineSettings.h"
 #include "Serialization/ChunkedBinary.h"
@@ -64,6 +65,7 @@ void Texture2D::Load() {
     desc.Format = (ImageFormat)format;
     Array<byte> pixels;
     pixels.Resize((size_t)width * height * GetBytesPerPixel(desc.Format));
+    desc.Format = GetSampledFormat(desc.Format);
     if (compression == TextureCompression::QOI) {
         QoiCodec::Decode(chunkReader, pixels.Data(), (size_t)width * height);
     } else {
@@ -74,10 +76,27 @@ void Texture2D::Load() {
     Array<byte> pixels;
     uint32_t width = 0;
     uint32_t height = 0;
-    m_Texture = ImportSource(pixels, width, height, desc.Format)
+    const bool imported = ImportSource(pixels, width, height, desc.Format);
+    desc.Format = GetSampledFormat(desc.Format);
+    m_Texture = imported
         ? Texture::Create(pixels.Data(), width, height, 4, desc)
         : Texture::Create(nullptr, 1, 1, 4, desc);
 #endif
+}
+
+ImageFormat Texture2D::GetSampledFormat(ImageFormat InStoredFormat) const {
+    return m_SRGB && InStoredFormat == ImageFormat::RGBA8 ? ImageFormat::RGBA8_SRGB : InStoredFormat;
+}
+
+void Texture2D::ReloadKeepingPreviousUntilIdle() {
+    if (!IsLoaded()) {
+        return;
+    }
+    SharedObjectPtr<Texture> previous = m_Texture;
+    Load();
+    if (RenderingAPI* api = RenderingAPI::GetInstance()) {
+        api->WhenFrameCompleted([previous]() {});
+    }
 }
 
 void Texture2D::Reimport() {

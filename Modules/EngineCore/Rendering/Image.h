@@ -15,7 +15,9 @@ enum class ImageFormat {
     R8UI,
 
     Depth24Stencil8,
-    Depth32F
+    Depth32F,
+
+    RGBA8_SRGB
 };
 
 
@@ -42,6 +44,8 @@ enum class SampleCount : uint32_t {
 inline bool IsMultisampled(SampleCount InSamples) { return InSamples != SampleCount::None; }
 
 inline bool IsDepthFormat(ImageFormat InFormat) { return InFormat == ImageFormat::Depth24Stencil8 || InFormat == ImageFormat::Depth32F; }
+
+inline bool IsSrgbFormat(ImageFormat InFormat) { return InFormat == ImageFormat::RGBA8_SRGB; }
 
 inline bool IsIntegerFormat(ImageFormat InFormat) { return InFormat == ImageFormat::R32UI || InFormat == ImageFormat::R8UI; }
 

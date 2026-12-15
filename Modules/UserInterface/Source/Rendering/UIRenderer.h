@@ -44,6 +44,7 @@ private:
     SharedObjectPtr<Shader> m_SolidShader;
     SharedObjectPtr<Shader> m_TextShader;
     SharedObjectPtr<Shader> m_ImageShader;
+    SharedObjectPtr<Shader> m_ImageSrgbShader;
     SharedObjectPtr<Sampler> m_Sampler;
     SharedObjectPtr<Texture> m_WhiteTexture;
     SharedObjectPtr<UniformBuffer> m_ProjectionBuffer;

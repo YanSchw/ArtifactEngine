@@ -235,10 +235,11 @@ void DebugDraw::BuildGeometry(CameraNode* InCamera, uint32_t InTargetHeight) {
 
         const uint32_t base = (uint32_t)m_Vertices.Size();
         const float inFront = line.InFront ? 1.0f : 0.0f;
-        m_Vertices.Add(DebugVertex{ line.From - offsets[0], line.LineColor, inFront });
-        m_Vertices.Add(DebugVertex{ line.From + offsets[0], line.LineColor, inFront });
-        m_Vertices.Add(DebugVertex{ line.To + offsets[1], line.LineColor, inFront });
-        m_Vertices.Add(DebugVertex{ line.To - offsets[1], line.LineColor, inFront });
+        const Color color = ColorSpace::ToLinear(line.LineColor);
+        m_Vertices.Add(DebugVertex{ line.From - offsets[0], color, inFront });
+        m_Vertices.Add(DebugVertex{ line.From + offsets[0], color, inFront });
+        m_Vertices.Add(DebugVertex{ line.To + offsets[1], color, inFront });
+        m_Vertices.Add(DebugVertex{ line.To - offsets[1], color, inFront });
 
         const uint32_t quad[6] = { base, base + 1, base + 2, base, base + 2, base + 3 };
         for (uint32_t index : quad) {

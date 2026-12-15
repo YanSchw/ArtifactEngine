@@ -19,6 +19,7 @@ void UIRenderer::CreateSharedResources() {
     m_SolidShader = ShaderLibrary::CreateShader("/Shaders/UISolid.glsl");
     m_TextShader = ShaderLibrary::CreateShader("/Shaders/UIText.glsl");
     m_ImageShader = ShaderLibrary::CreateShader("/Shaders/UIImage.glsl");
+    m_ImageSrgbShader = ShaderLibrary::CreateShader("/Shaders/UIImageSrgb.glsl");
 
     SamplerDesc samplerDesc;
     samplerDesc.MinFilter = FilterMode::Linear;
@@ -112,7 +113,10 @@ void UIRenderer::Submit(Object* InTarget, const Vec2& InViewportSize, const UIDr
             }
             pipeline->Bind();
         } else if (batch.Kind == UIDrawList::BatchKind::Image) {
-            Pipeline* pipeline = GetTexturedPipeline(m_ImagePipelines, m_ImageShader, batch.Tex);
+            ImageView* view = batch.Tex ? batch.Tex->GetDefaultView().Get() : nullptr;
+            const ImageFormat format = view ? view->GetDesc().Format : ImageFormat::None;
+            const bool linear = IsSrgbFormat(format) || format == ImageFormat::RGBA16F || format == ImageFormat::RGBA32F;
+            Pipeline* pipeline = GetTexturedPipeline(m_ImagePipelines, linear ? m_ImageSrgbShader : m_ImageShader, batch.Tex);
             if (!pipeline) {
                 continue;
             }

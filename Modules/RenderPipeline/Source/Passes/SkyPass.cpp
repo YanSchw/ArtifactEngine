@@ -60,9 +60,9 @@ void SkyPass::Execute(const RenderContext& InContext) {
 
     const SkyGradientParams& gradient = sky->GetGradient();
     SkyUniforms uniforms;
-    uniforms.GradientTop = gradient.Top;
-    uniforms.GradientHorizon = gradient.Horizon;
-    uniforms.GradientBottom = gradient.Bottom;
+    uniforms.GradientTop = ColorSpace::ToLinear(gradient.Top);
+    uniforms.GradientHorizon = ColorSpace::ToLinear(gradient.Horizon);
+    uniforms.GradientBottom = ColorSpace::ToLinear(gradient.Bottom);
     uniforms.Params = Vec4(glm::max(sky->GetIntensity(), 0.0f), glm::radians(sky->GetHdri().Rotation), 0.0f, 0.0f);
     void* mapped = m_Uniforms->MapData(sizeof(uniforms), 0);
     memcpy(mapped, &uniforms, sizeof(uniforms));

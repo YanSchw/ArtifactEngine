@@ -57,7 +57,7 @@ void AmbientOcclusionPass::RenderIntermediates(const RenderContext& InContext, I
                              temporal ? (float)(InContext.FrameIndex % 64) * 5.588238f : 0.0f);
     uniforms.Fade = Vec4(maxDistance * (1.0f - glm::clamp(params.DistanceFalloff, 0.0f, 1.0f)) - 1e-3f, maxDistance,
                          glm::max(params.BlurSharpness, 0.0f), glm::clamp(params.LuminanceInfluence, 0.0f, 1.0f));
-    uniforms.Tint = params.Tint;
+    uniforms.Tint = ColorSpace::ToLinear(params.Tint);
     uniforms.Resolution = Vec4((float)width, (float)height, (float)InContext.Width, (float)InContext.Height);
     Upload(*m_Uniforms, uniforms);
 
