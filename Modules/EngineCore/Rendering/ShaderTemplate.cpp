@@ -94,6 +94,9 @@ bool ParseCall(const String& InLine, const String& InName, String& OutArguments,
 
 Vec4 ParseDefaultValue(const String& InText, ShaderValueType InType) {
     Vec4 value(0.0f);
+    if (TrimTemplateLine(InText) == "true" || TrimTemplateLine(InText) == "false") {
+        return Vec4(TrimTemplateLine(InText) == "true" ? 1.0f : 0.0f);
+    }
     const size_t open = InText.find('(');
     if (open == String::npos) {
         try {
@@ -208,6 +211,7 @@ String ShaderTemplate::GetStageAliases(ShaderStage InStage, RenderPath InPath) {
                "#define sg_VertexColor vec4(1.0)\n"
                "#define sg_WorldPosition sg_DecalWorldPosition\n"
                "#define sg_Normal sg_DecalSurfaceNormal\n"
+               "#define sg_ShadingMask texelFetch(u_GBufferShadingMask, ivec2(gl_FragCoord.xy), 0).r\n"
                "#define sg_Time u_Time\n";
     }
     if (InStage == ShaderStage::Vertex) {
@@ -215,6 +219,7 @@ String ShaderTemplate::GetStageAliases(ShaderStage InStage, RenderPath InPath) {
                "#define sg_VertexColor a_Color\n"
                "#define sg_WorldPosition (sg_ObjectToWorld() * vec4(a_Position, 1.0)).xyz\n"
                "#define sg_Normal normalize(mat3(sg_ObjectToWorld()) * a_Normal)\n"
+               "#define sg_ShadingMask 0u\n"
                "#define sg_Time u_Time\n";
     }
 
@@ -222,6 +227,7 @@ String ShaderTemplate::GetStageAliases(ShaderStage InStage, RenderPath InPath) {
            "#define sg_VertexColor v_Color\n"
            "#define sg_WorldPosition v_WorldPosition\n"
            "#define sg_Normal normalize(v_Normal)\n"
+           "#define sg_ShadingMask 0u\n"
            "#define sg_Time u_Time\n";
 }
 

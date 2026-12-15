@@ -14,7 +14,3 @@ vec3 EncodeNormal(vec3 InNormal) {
 vec3 DecodeNormal(vec3 InEncoded) {
     return normalize(InEncoded * 2.0 - 1.0);
 }
-
-uint ToShadingMask(float InValue) {
-    return uint(clamp(round(InValue), 0.0, 255.0));
-}

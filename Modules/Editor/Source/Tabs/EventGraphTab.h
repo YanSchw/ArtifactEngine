@@ -1,5 +1,6 @@
 #pragma once
 #include "MinorTab.h"
+#include "Common/Map.h"
 #include "EventGraphTab.gen.h"
 
 class GraphEditorView;
@@ -27,9 +28,11 @@ private:
     void SyncGraph();
     void AdoptGraph();
     void SaveAsset();
+    void SetUpPinEditors();
 
     GraphEditorView* m_View = nullptr;
     SharedObjectPtr<EventGraph> m_Graph;
     WeakObjectPtr<Asset> m_Asset;
     uint64_t m_PendingReveal = 0;
+    Map<String, float> m_PinEditorWidths;
 };

@@ -6,11 +6,15 @@
 #include "Tabs/MajorTab.h"
 #include "UI/UIContextMenu.h"
 #include "GameFramework/UICanvas.h"
+#include "GameFramework/UITextArea.h"
 #include "Rendering/UIDrawList.h"
 #include "Assets/Font.h"
 #include "InputSystem/KeyboardDevice.h"
 #include "InputSystem/KeyCodes.h"
 #include "InputSystem/MouseCodes.h"
+#include "InputSystem/Clipboard.h"
+#include "Serialization/Json.h"
+#include "Serialization/ThirdParty/nlohmann/json.hpp"
 
 #include <algorithm>
 #include <cfloat>
@@ -29,6 +33,9 @@ GraphEditorView::GraphEditorView() {
 }
 
 void GraphEditorView::SetGraph(const SharedObjectPtr<NodeGraph>& InGraph, bool InFrameContent) {
+    if (m_Graph.Get() != InGraph.Get()) {
+        ClearPinEditors();
+    }
     m_Graph = InGraph;
     m_Selection.Clear();
     m_SelectedConnection = nullptr;
@@ -87,7 +94,9 @@ GraphEditorView::NodeLayout GraphEditorView::ComputeNodeLayout(GraphNode& InNode
     float maxOutputLabel = 0.0f;
     for (GraphPin* pin : inputs) {
         const String value = GetInputValueText(InNode, *pin);
-        const float valueWidth = value.empty() ? 0.0f : measure(value, GraphEditorStyle::PinFontSize) + GraphEditorStyle::PinLabelGap;
+        const float editorWidth = GetEditorWidth(InNode, *pin);
+        const float valueWidth = editorWidth > 0.0f ? editorWidth + GraphEditorStyle::PinLabelGap
+                               : value.empty() ? 0.0f : measure(value, GraphEditorStyle::PinFontSize) + GraphEditorStyle::PinLabelGap;
         maxInputLabel = std::max(maxInputLabel, measure(InNode.GetPinLabel(*pin), GraphEditorStyle::PinFontSize) + valueWidth);
     }
     for (GraphPin* pin : outputs) {
@@ -304,6 +313,127 @@ void GraphEditorView::DeleteSelection() {
     NotifyGraphChanged();
 }
 
+static const char* s_GraphClipboardKey = "ArtifactGraphNodes";
+static constexpr float s_DuplicateOffset = 40.0f;
+
+String GraphEditorView::SerializeSelection() const {
+    if (!m_Graph) {
+        return String();
+    }
+    nlohmann::json nodes = nlohmann::json::array();
+    for (uint64_t nodeId : m_Selection) {
+        GraphNode* node = m_Graph->FindNode(nodeId);
+        if (node && node->IsUserCreatable()) {
+            nodes.push_back(nlohmann::json::parse(JsonSerializer::SerializeObject(node)));
+        }
+    }
+    if (nodes.empty()) {
+        return String();
+    }
+    nlohmann::json connections = nlohmann::json::array();
+    for (const SharedObjectPtr<GraphConnection>& connection : m_Graph->Connections) {
+        if (connection && IsSelected(connection->FromNodeId) && IsSelected(connection->ToNodeId)) {
+            connections.push_back({ connection->FromNodeId, connection->FromPinName, connection->ToNodeId, connection->ToPinName });
+        }
+    }
+    nlohmann::json root = nlohmann::json::object();
+    root[s_GraphClipboardKey] = { { "Nodes", nodes }, { "Connections", connections } };
+    return root.dump();
+}
+
+void GraphEditorView::InsertNodes(const String& InSerialized, const Vec2& InGraphAnchor) {
+    const nlohmann::json root = nlohmann::json::parse(InSerialized, nullptr, false);
+    if (!m_Graph || !root.is_object() || !root.contains(s_GraphClipboardKey)) {
+        return;
+    }
+    const nlohmann::json& content = root[s_GraphClipboardKey];
+    if (!content.contains("Nodes") || !content["Nodes"].is_array()) {
+        return;
+    }
+
+    RecordEdit("Paste Nodes");
+    for (const SharedObjectPtr<GraphNode>& existing : m_Graph->Nodes) {
+        if (existing && existing->NodeId >= m_Graph->NextNodeId) {
+            m_Graph->NextNodeId = existing->NodeId + 1;
+        }
+    }
+
+    Map<uint64_t, uint64_t> remapped;
+    Array<GraphNode*> inserted;
+    Vec2 topLeft(FLT_MAX);
+    for (const nlohmann::json& entry : content["Nodes"]) {
+        Object* object = JsonSerializer::DeserializeNewObject(entry.dump());
+        GraphNode* node = Cast<GraphNode>(object);
+        if (!node || !m_Graph->AllowsNodeClass(node->GetClass()) || !node->IsUserCreatable()) {
+            delete object;
+            continue;
+        }
+        remapped[node->NodeId] = m_Graph->NextNodeId;
+        node->NodeId = m_Graph->NextNodeId++;
+        topLeft = glm::min(topLeft, node->GetPosition());
+        m_Graph->Nodes.Add(SharedObjectPtr<GraphNode>(node));
+        inserted.Add(node);
+    }
+    if (inserted.IsEmpty()) {
+        return;
+    }
+
+    for (GraphNode* node : inserted) {
+        node->SetPosition(SnapToGrid(node->GetPosition() - topLeft + InGraphAnchor));
+    }
+    if (content.contains("Connections") && content["Connections"].is_array()) {
+        for (const nlohmann::json& wire : content["Connections"]) {
+            if (!wire.is_array() || wire.size() != 4 || !remapped.ContainsKey(wire[0].get<uint64_t>())
+                || !remapped.ContainsKey(wire[2].get<uint64_t>())) {
+                continue;
+            }
+            GraphNode* from = m_Graph->FindNode(remapped[wire[0].get<uint64_t>()]);
+            GraphNode* to = m_Graph->FindNode(remapped[wire[2].get<uint64_t>()]);
+            GraphPin* fromPin = from ? from->FindPin(wire[1].get<String>(), GraphPinDirection::Output) : nullptr;
+            GraphPin* toPin = to ? to->FindPin(wire[3].get<String>(), GraphPinDirection::Input) : nullptr;
+            if (fromPin && toPin) {
+                m_Graph->Connect(*from, *fromPin, *to, *toPin);
+            }
+        }
+    }
+
+    m_Selection.Clear();
+    m_SelectedConnection = nullptr;
+    for (GraphNode* node : inserted) {
+        m_Selection.Add(node->NodeId);
+    }
+    NotifySelectionChanged();
+    NotifyGraphChanged();
+}
+
+void GraphEditorView::CopySelection(bool InCut) {
+    const String serialized = SerializeSelection();
+    if (serialized.empty()) {
+        return;
+    }
+    Clipboard::SetText(serialized);
+    if (InCut) {
+        m_SelectedConnection = nullptr;
+        DeleteSelection();
+    }
+}
+
+void GraphEditorView::DuplicateSelection() {
+    if (!m_Graph) {
+        return;
+    }
+    Vec2 topLeft(FLT_MAX);
+    for (uint64_t nodeId : m_Selection) {
+        if (GraphNode* node = m_Graph->FindNode(nodeId)) {
+            topLeft = glm::min(topLeft, node->GetPosition());
+        }
+    }
+    const String serialized = SerializeSelection();
+    if (!serialized.empty()) {
+        InsertNodes(serialized, topLeft + Vec2(s_DuplicateOffset));
+    }
+}
+
 void GraphEditorView::BeginConnect(const PinRef& InSource) {
     m_ConnectSources.Clear();
     m_ConnectSources.Add(InSource);
@@ -489,7 +619,13 @@ void GraphEditorView::FinishConnectDrag() {
     PinRef target;
     GraphNode* targetNode = nullptr;
     GraphPin* targetPin = nullptr;
-    if (!m_Graph || !FindPinAt(m_CursorScreen, target) || !ResolvePin(target, targetNode, targetPin)) {
+    if (!m_Graph) {
+        return;
+    }
+    if (!FindPinAt(m_CursorScreen, target) || !ResolvePin(target, targetNode, targetPin)) {
+        if (!FindNodeAt(ScreenToGraph(m_CursorScreen))) {
+            OpenPalette(m_CursorScreen, m_ConnectSources);
+        }
         return;
     }
 
@@ -623,7 +759,7 @@ void GraphEditorView::UpdatePanning() {
 
 void GraphEditorView::UpdateShortcuts() {
     KeyboardDevice* keyboard = KeyboardDevice::Instance();
-    if (!keyboard || !IsHovered()) {
+    if (!keyboard || !IsHovered() || IsEditingInline()) {
         return;
     }
 
@@ -642,17 +778,219 @@ void GraphEditorView::UpdateShortcuts() {
     if (commandHeld && keyboard->IsDown(KeyCode::S) && OnSaveRequested) {
         OnSaveRequested();
     }
+    if (commandHeld && keyboard->IsDown(KeyCode::C)) {
+        CopySelection(false);
+    }
+    if (commandHeld && keyboard->IsDown(KeyCode::X)) {
+        CopySelection(true);
+    }
+    if (commandHeld && keyboard->IsDown(KeyCode::V)) {
+        InsertNodes(Clipboard::GetText(), ScreenToGraph(m_CursorScreen));
+    }
+    if (commandHeld && keyboard->IsDown(KeyCode::D)) {
+        DuplicateSelection();
+    }
 }
 
 /* -------------------------------- Context menu -------------------------------- */
+
+static constexpr float s_MinPinEditorZoom = 0.65f;
+static constexpr float s_PinEditorInset = 2.0f;
+
+float GraphEditorView::GetEditorWidth(GraphNode& InNode, const GraphPin& InPin) const {
+    if (!GetPinEditorWidth || !BuildPinEditor || !InPin.IsInput() || !m_Graph || m_Graph->IsPinConnected(InNode, InPin)) {
+        return 0.0f;
+    }
+    return GetPinEditorWidth(InNode, InPin);
+}
+
+bool GraphEditorView::ArePinEditorsShown() const {
+    return m_Zoom >= s_MinPinEditorZoom;
+}
+
+bool GraphEditorView::IsEditingInline() const {
+    UICanvas* canvas = GetCanvas();
+    UINode* focused = canvas ? canvas->GetFocusedNode() : nullptr;
+    if (!Cast<UITextArea>(focused)) {
+        return false;
+    }
+    for (Node* node = focused->GetParent(); node; node = node->GetParent()) {
+        if (node == this) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void GraphEditorView::ClearPinEditors() {
+    UICanvas* canvas = GetCanvas();
+    for (const PinEditor& editor : m_PinEditors) {
+        if (canvas) {
+            canvas->DestroyDeferred(editor.Host);
+        } else {
+            editor.Host->Destroy();
+        }
+    }
+    m_PinEditors.Clear();
+}
+
+void GraphEditorView::OnBind() {
+    UINode::OnBind();
+    SyncPinEditors();
+}
+
+void GraphEditorView::SyncPinEditors() {
+    if (!m_Graph || !GetPinEditorWidth || !BuildPinEditor) {
+        ClearPinEditors();
+        return;
+    }
+
+    Font* font = GetDefaultFont();
+    Array<PinEditor> previous = m_PinEditors;
+    m_PinEditors.Clear();
+    Array<UIRectF> nodeBounds;
+    for (const SharedObjectPtr<GraphNode>& node : m_Graph->Nodes) {
+        nodeBounds.Add(node ? ComputeNodeLayout(*node).Bounds : UIRectF());
+    }
+
+    for (int32_t index = 0; index < m_Graph->Nodes.Size(); index++) {
+        GraphNode* node = m_Graph->Nodes[index].Get();
+        if (!node) {
+            continue;
+        }
+        const NodeLayout layout = ComputeNodeLayout(*node);
+        for (const PinSlot& slot : layout.Slots) {
+            const float width = GetEditorWidth(*node, *slot.Pin);
+            if (width <= 0.0f) {
+                continue;
+            }
+            const String label = node->GetPinLabel(*slot.Pin);
+            const float labelWidth = label.empty() || !font ? 0.0f
+                : font->MeasureText(label, GraphEditorStyle::PinFontSize).x + GraphEditorStyle::PinLabelGap;
+            const float height = GraphEditorStyle::RowHeight - 2.0f * s_PinEditorInset;
+            const UIRectF rect(Vec2(slot.Center.x + GraphEditorStyle::PinLabelGap + labelWidth, slot.Center.y - height * 0.5f),
+                               Vec2(width, height));
+
+            PinEditor editor{ node->NodeId, slot.Pin->Name, slot.Pin->TypeName, node, nullptr, rect };
+            for (int32_t i = 0; i < previous.Size(); i++) {
+                const PinEditor& existing = previous[i];
+                if (existing.NodeId == editor.NodeId && existing.PinName == editor.PinName
+                    && existing.TypeName == editor.TypeName && existing.NodeObject == node) {
+                    editor.Host = existing.Host;
+                    previous.RemoveAt(i);
+                    break;
+                }
+            }
+            if (!editor.Host) {
+                editor.Host = Add<UINode>();
+                editor.Host->Fill();
+                BuildPinEditor(*editor.Host, *node, *slot.Pin);
+            }
+
+            bool covered = false;
+            for (int32_t above = index + 1; above < nodeBounds.Size() && !covered; above++) {
+                const UIRectF& other = nodeBounds[above];
+                covered = rect.Min().x < other.Max().x && other.Min().x < rect.Max().x
+                       && rect.Min().y < other.Max().y && other.Min().y < rect.Max().y;
+            }
+            editor.Host->SetEnabled(ArePinEditorsShown() && !covered);
+            m_PinEditors.Add(editor);
+        }
+    }
+
+    UICanvas* canvas = GetCanvas();
+    for (const PinEditor& stale : previous) {
+        if (canvas) {
+            canvas->DestroyDeferred(stale.Host);
+        } else {
+            stale.Host->Destroy();
+        }
+    }
+}
+
+void GraphEditorView::LayoutChildren(const UIRectF& InContent) {
+    for (uint32_t i = 0; i < GetChildCount(); i++) {
+        UINode* child = Cast<UINode>(GetChild((int)i));
+        if (!child) {
+            continue;
+        }
+        const PinEditor* editor = nullptr;
+        for (const PinEditor& candidate : m_PinEditors) {
+            editor = candidate.Host == child ? &candidate : editor;
+        }
+        if (!editor) {
+            LayoutChild(*child, InContent, m_WorldMatrix);
+            continue;
+        }
+        const Vec2 min = GraphToScreen(editor->GraphRect.Min());
+        LayoutChild(*child, UIRectF(min, editor->GraphRect.Size * m_Zoom), m_WorldMatrix);
+    }
+}
 
 bool GraphEditorView::OnSecondaryClick(const Vec2& InCursorPos) {
     if (!m_Graph || m_Panning) {
         return false;
     }
+    OpenPalette(InCursorPos, {});
+    return true;
+}
 
+bool GraphEditorView::CanAcceptWireFrom(GraphNode& InNode, const Array<PinRef>& InSources) const {
+    for (const PinRef& source : InSources) {
+        GraphNode* sourceNode = nullptr;
+        GraphPin* sourcePin = nullptr;
+        if (!ResolvePin(source, sourceNode, sourcePin)) {
+            continue;
+        }
+        for (const SharedObjectPtr<GraphPin>& pin : InNode.Pins) {
+            if (pin->Direction == sourcePin->Direction) {
+                continue;
+            }
+            const GraphPin& output = sourcePin->IsOutput() ? *sourcePin : *pin;
+            const GraphPin& input = sourcePin->IsOutput() ? *pin : *sourcePin;
+            if (m_Graph->ArePinTypesCompatible(output.TypeName, input.TypeName)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+void GraphEditorView::ConnectNewNode(GraphNode& InNode, const Array<PinRef>& InSources) {
+    for (const PinRef& source : InSources) {
+        GraphNode* sourceNode = nullptr;
+        GraphPin* sourcePin = nullptr;
+        if (!ResolvePin(source, sourceNode, sourcePin)) {
+            continue;
+        }
+        for (const SharedObjectPtr<GraphPin>& pin : InNode.Pins) {
+            String reason;
+            if (pin->Direction != sourcePin->Direction && m_Graph->CanConnect(*sourceNode, *sourcePin, InNode, *pin, reason)) {
+                m_Graph->Connect(*sourceNode, *sourcePin, InNode, *pin);
+                break;
+            }
+        }
+    }
+}
+
+void GraphEditorView::OpenPalette(const Vec2& InCursorPos, const Array<PinRef>& InSources) {
     Array<GraphNodeTemplate> items;
     m_Graph->CollectNodeTemplates(items, PaletteContext.Get());
+    if (!InSources.IsEmpty()) {
+        items.Filter([this, &InSources](const GraphNodeTemplate& InItem) {
+            GraphNode* probe = Cast<GraphNode>(Object::Create(InItem.NodeClass));
+            if (!probe) {
+                return false;
+            }
+            if (InItem.Configure) {
+                InItem.Configure(*probe);
+            }
+            probe->ConstructPins();
+            const bool accepts = CanAcceptWireFrom(*probe, InSources);
+            delete probe;
+            return accepts;
+        });
+    }
     items.Sort([](const GraphNodeTemplate& InA, const GraphNodeTemplate& InB) {
         return InA.Category == InB.Category ? InA.Title < InB.Title : InA.Category < InB.Category;
     });
@@ -661,15 +999,17 @@ bool GraphEditorView::OnSecondaryClick(const Vec2& InCursorPos) {
     const Vec2 spawnPos = SnapToGrid(ScreenToGraph(InCursorPos));
 
     UIMenuModel menu;
-    menu.Title("All Actions for this Graph").Searchable("Search").MinWidth(GraphEditorStyle::MenuWidth);
+    menu.Title(InSources.IsEmpty() ? "All Actions for this Graph" : "Actions taking this Pin")
+        .Searchable("Search").MinWidth(GraphEditorStyle::MenuWidth);
     for (const GraphNodeTemplate& item : items) {
-        auto& entry = menu.Item(item.Title, [view, spawnPos, nodeClass = item.NodeClass, configure = item.Configure] {
+        auto& entry = menu.Item(item.Title, [view, spawnPos, InSources, nodeClass = item.NodeClass, configure = item.Configure] {
             GraphEditorView* graphView = view.Get();
             if (!graphView || !graphView->m_Graph) {
                 return;
             }
             graphView->RecordEdit("Add Node");
             if (GraphNode* node = graphView->m_Graph->CreateNode(nodeClass, spawnPos, configure)) {
+                graphView->ConnectNewNode(*node, InSources);
                 graphView->SelectOnly(node->NodeId);
                 graphView->NotifyGraphChanged();
             }
@@ -681,7 +1021,6 @@ bool GraphEditorView::OnSecondaryClick(const Vec2& InCursorPos) {
     }
 
     UIContextMenu::OpenAt(*this, InCursorPos, menu);
-    return true;
 }
 
 /* ---------------------------------- Painting ---------------------------------- */
@@ -875,7 +1214,7 @@ void GraphEditorView::PaintNode(UIDrawList& OutDrawList, GraphNode& InNode) cons
             const float labelX = slot.Pin->IsInput() ? center.x + gap : center.x - gap - labelExtent.x;
             OutDrawList.AddText(font, label, Vec2(labelX, labelY), labelSize, GraphEditorStyle::PinLabelColor, m_WorldMatrix);
             const String value = GetInputValueText(InNode, *slot.Pin);
-            if (!value.empty()) {
+            if (!value.empty() && !(ArePinEditorsShown() && GetEditorWidth(InNode, *slot.Pin) > 0.0f)) {
                 OutDrawList.AddText(font, value, Vec2(labelX + labelExtent.x + gap, labelY), labelSize, GraphEditorStyle::PinValueColor, m_WorldMatrix);
             }
         }

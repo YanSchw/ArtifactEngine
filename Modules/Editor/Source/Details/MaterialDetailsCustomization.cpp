@@ -7,6 +7,7 @@
 #include "UI/UIAssetSlot.h"
 #include "UI/UIColorSwatch.h"
 #include "UI/UIDragNumber.h"
+#include "ShaderGraphNodeDetailsCustomization.h"
 #include "HeroTools/ThumbnailRenderer.h"
 #include "Assets/ShaderGraph.h"
 #include "Assets/Texture2D.h"
@@ -130,6 +131,25 @@ void MaterialDetailsCustomization::AddInputRows(UINode& InBody, DetailsTab& InTa
             current->SetInputValue(name, InValue);
             NotifyEdited(*tab, *current);
         };
+        return;
+    }
+
+    if (!ShaderValue::IsFloatBased(InInput.Type)) {
+        ShaderGraphNodeDetailsCustomization::AddValueRows(InBody, InTab, PrettyPropertyName(name), 1, InInput.Type,
+            [weak, name]() -> Vec4 {
+                Material* current = weak.Get();
+                return current ? current->GetInputValue(name) : Vec4(0.0f);
+            },
+            [weak, name, tab = &InTab](const Vec4& InValue) {
+                Material* current = weak.Get();
+                if (!current) {
+                    return;
+                }
+                tab->RecordEdit("Edit " + PrettyPropertyName(name), current);
+                current->SetInputValue(name, InValue);
+                NotifyEdited(*tab, *current);
+            },
+            bindOverride);
         return;
     }
 

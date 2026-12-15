@@ -10,7 +10,10 @@ enum class ShaderValueType : uint32_t {
     Vec3,
     Vec4,
     Texture2D,
-    Color
+    Color,
+    Bool,
+    Int,
+    UInt
 };
 
 ARTIFACT_ENUM();
@@ -52,6 +55,8 @@ public:
     static String GetGlslType(ShaderValueType InType);
     static bool ParseGlslType(const String& InText, ShaderValueType& OutType);
     static uint32_t GetComponentCount(ShaderValueType InType);
+    static bool IsFloatBased(ShaderValueType InType);
+    static void WriteToBlock(const Vec4& InValue, ShaderValueType InType, byte* OutBlock);
     static uint32_t GetAlignment(ShaderValueType InType);
     static uint32_t GetSize(ShaderValueType InType);
 

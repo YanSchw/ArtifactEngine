@@ -185,7 +185,7 @@ void Material::RefreshPropertyBuffer() {
             continue;
         }
         const Vec4 value = GetInputValue(input.Name);
-        memcpy(block.Data() + offset, &value, ShaderValue::GetSize(input.Type));
+        ShaderValue::WriteToBlock(value, input.Type, block.Data() + offset);
     }
 
     void* mapped = m_PropertyBuffer->MapData(block.Size(), 0);

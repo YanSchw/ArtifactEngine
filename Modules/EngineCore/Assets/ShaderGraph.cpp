@@ -269,10 +269,10 @@ Array<MaterialTextureBinding> ShaderGraph::GetGraphTextureBindings() const {
 }
 
 String ShaderGraph::BuildDeclarations() const {
-    String declarations;
+    String declarations = "#include \"/Shaders/Common/ShaderGraphFunctions.glsl\"\n";
 
     if (m_BlockSize > 0) {
-        declarations = std::format("layout(binding = {0}, std140) uniform MaterialBlock {{\n",
+        declarations += std::format("layout(binding = {0}, std140) uniform MaterialBlock {{\n",
                                    ShaderTemplate::MaterialUniformBinding);
         for (const ShaderGraphProperty& input : m_Inputs) {
             if (!input.IsTexture()) {

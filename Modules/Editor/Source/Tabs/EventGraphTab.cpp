@@ -8,6 +8,9 @@
 #include "Assets/NodeAsset.h"
 #include "GameFramework/Node.h"
 #include "Scripting/EventGraph.h"
+#include "Scripting/EventGraphNode.h"
+#include "Details/DetailsCustomization.h"
+#include "Object/Property.h"
 
 EventGraphTab::EventGraphTab() {
     m_View = Add<GraphEditorView>();
@@ -25,6 +28,83 @@ EventGraphTab::EventGraphTab() {
         owner->SetSelection(selection);
     };
     m_View->OnSaveRequested = [this] { SaveAsset(); };
+    SetUpPinEditors();
+}
+
+static float InlineEditorWidth(Property* InProperty) {
+    if (Cast<BoolProperty>(InProperty)) {
+        return 18.0f;
+    }
+    if (Cast<IntProperty>(InProperty) || Cast<FloatProperty>(InProperty)) {
+        return 56.0f;
+    }
+    if (Cast<StringProperty>(InProperty) || Cast<EnumProperty>(InProperty)) {
+        return 110.0f;
+    }
+    if (Cast<SubclassOfProperty>(InProperty)) {
+        return 130.0f;
+    }
+    if (StructProperty* structProperty = Cast<StructProperty>(InProperty)) {
+        const String& type = structProperty->InnerStructTypename;
+        if (type == "Vec2" || type == "Vec3" || type == "Vec4") {
+            return (float)(type.back() - '0') * 48.0f;
+        }
+        if (type == "Color") {
+            return 40.0f;
+        }
+    }
+    return 0.0f;
+}
+
+void EventGraphTab::SetUpPinEditors() {
+    m_View->GetPinEditorWidth = [this](GraphNode& InNode, const GraphPin& InPin) -> float {
+        EventGraphNode* node = Cast<EventGraphNode>(&InNode);
+        if (!node) {
+            return 0.0f;
+        }
+        const String key = std::to_string((uintptr_t)node) + ":" + InPin.Name + ":" + InPin.TypeName;
+        if (const float* cached = m_PinEditorWidths.Find(key)) {
+            return *cached;
+        }
+        float width = 0.0f;
+        if (node->HasEditableDefault(InPin)) {
+            const std::shared_ptr<void> frame = node->MakeFrame();
+            width = InlineEditorWidth(node->GetPinValue(frame.get(), InPin.Name).ValueProperty);
+        }
+        m_PinEditorWidths[key] = width;
+        return width;
+    };
+
+    m_View->BuildPinEditor = [this](UINode& InHost, GraphNode& InNode, const GraphPin& InPin) {
+        EventGraphNode* node = Cast<EventGraphNode>(&InNode);
+        if (!node) {
+            return;
+        }
+        const std::shared_ptr<void> frame = node->MakeFrame();
+        Property* property = node->GetPinValue(frame.get(), InPin.Name).ValueProperty;
+        const String pinName = InPin.Name;
+        const String label = node->GetPinLabel(InPin);
+        const WeakObjectPtr<Object> weakNode = node;
+
+        DetailsEditHandler handler;
+        handler.BeginEdit = [this, label] {
+            if (MajorTab* owner = GetMajorTab(); owner && m_Graph) {
+                owner->BeginTransaction("Edit " + label, m_Graph.Get());
+            }
+        };
+        handler.CommitEdit = [this, weakNode, pinName] {
+            if (EventGraphNode* edited = Cast<EventGraphNode>(weakNode.Get())) {
+                edited->CommitDefaultValue(pinName);
+                AdoptGraph();
+            }
+        };
+        const uint64_t offset = DetailsCustomization::MakeExternalOffset(
+            std::to_string((uintptr_t)node) + ":" + pinName + ":inline", [pinName](Object* InTarget) -> void* {
+                EventGraphNode* target = Cast<EventGraphNode>(InTarget);
+                return target ? target->GetDefaultValuePtr(pinName) : nullptr;
+            });
+        DetailsCustomization::BuildValueEditor(InHost, weakNode, offset, property, handler, label);
+    };
 }
 
 VectorImage* EventGraphTab::GetTabIcon() const {

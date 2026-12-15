@@ -1,5 +1,6 @@
 #pragma once
 #include "MinorTab.h"
+#include "Object/Pointer.h"
 #include "ShaderGraphCanvasTab.gen.h"
 
 class GraphEditorView;
@@ -19,5 +20,9 @@ public:
     GraphEditorView* GetView() const { return m_View; }
 
 private:
+    void SetUpPinEditors();
+    void RecordPinEdit(const String& InTitle, Object* InObject);
+
     GraphEditorView* m_View = nullptr;
+    WeakObjectPtr<ShaderGraph> m_ShaderGraph;
 };

@@ -5,6 +5,7 @@
 #include "Tabs/DetailsTab.h"
 #include "Tabs/MajorTab.h"
 #include "UI/UIColorSwatch.h"
+#include "ShaderGraphNodeDetailsCustomization.h"
 
 void ShaderGraphValueDetailsCustomization::BuildClassCategory(DetailsCategory& InCategory, const Class& InClass,
                                                               Object* InObject, DetailsTab& InTab) {
@@ -50,6 +51,27 @@ void ShaderGraphValueDetailsCustomization::BuildClassCategory(DetailsCategory& I
                 owner->OnObjectEdited(current);
             }
         };
+    } else if (!ShaderValue::IsFloatBased(node->ValueType)) {
+        Property* value = Property::FindTypeProperty(InClass, "Value");
+        ShaderGraphNodeDetailsCustomization::AddValueRows(body, InTab, "Value", 0, node->ValueType,
+            [weak]() -> Vec4 {
+                ShaderGraphValueNode* current = Cast<ShaderGraphValueNode>(weak.Get());
+                return current ? current->Value : Vec4(0.0f);
+            },
+            [weak, value, tab = &InTab](const Vec4& InValue) {
+                ShaderGraphValueNode* current = Cast<ShaderGraphValueNode>(weak.Get());
+                if (!current) {
+                    return;
+                }
+                tab->RecordEdit("Edit Value", current);
+                current->Value = InValue;
+                if (value) {
+                    value->NotifyChanged(current);
+                }
+                if (MajorTab* owner = tab->GetMajorTab()) {
+                    owner->OnObjectEdited(current);
+                }
+            });
     } else if (Property* value = Property::FindTypeProperty(InClass, "Value")) {
         static const char* s_Axes[] = { "X", "Y", "Z", "W" };
         const Array<Property*> axes = Property::GetTypeProperties("Vec4");

@@ -86,6 +86,9 @@ private:
         colors["vec3"] = HexColor(0xF2C94C);
         colors["vec4"] = HexColor(0xF28C4C);
         colors["sampler2D"] = HexColor(0xD75DD7);
+        colors["bool"] = HexColor(0xA02B2B);
+        colors["int"] = HexColor(0x2FD5A8);
+        colors["uint"] = HexColor(0x4FB3E8);
         return colors;
     }
 };

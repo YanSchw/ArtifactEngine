@@ -31,7 +31,7 @@ void main() {
     #property(BaseColor_, "BaseColor", Color, vec4(0.8, 0.8, 0.8, 1.0))
     #property(Emissive_, "Emissive", Color, vec4(0.0, 0.0, 0.0, 1.0))
     #property(Opacity_, "Opacity", float, 1.0)
-    #property(ShadingMask_, "ShadingMask", float, 0.0)
+    #property(ShadingMask_, "ShadingMask", uint, 0)
 
     float opacity = BaseColor_.a * Opacity_;
 
@@ -42,7 +42,7 @@ void main() {
     outAlbedo = vec4(BaseColor_.rgb, 1.0);
     outNormal = vec4(EncodeNormal(v_Normal), 1.0);
     outEmissive = vec4(Emissive_.rgb, 1.0);
-    outShadingMask = ToShadingMask(ShadingMask_);
+    outShadingMask = min(ShadingMask_, 255u);
 #else
     vec3 shaded = ShadeSurface(BaseColor_.rgb, v_Normal, v_WorldPosition);
     outColor = vec4(shaded + Emissive_.rgb, opacity);

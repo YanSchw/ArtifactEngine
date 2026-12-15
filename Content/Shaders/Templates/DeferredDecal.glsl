@@ -45,12 +45,12 @@ void main() {
     #property(Emissive_, "Emissive", Color, vec4(0.0, 0.0, 0.0, 1.0))
     #property(EmissiveOpacity_, "EmissiveOpacity", float, 0.0)
     #property(Opacity_, "Opacity", float, 1.0)
-    #property(RequiredShadingMask_, "RequiredShadingMask", float, 0.0)
-    #property(ExcludedShadingMask_, "ExcludedShadingMask", float, 0.0)
+    #property(RequiredShadingMask_, "RequiredShadingMask", uint, 0)
+    #property(ExcludedShadingMask_, "ExcludedShadingMask", uint, 0)
 
     uint shadingMask = texelFetch(u_GBufferShadingMask, texel, 0).r;
-    uint required = ToShadingMask(RequiredShadingMask_);
-    bool targeted = (shadingMask & required) == required && (shadingMask & ToShadingMask(ExcludedShadingMask_)) == 0u;
+    uint required = RequiredShadingMask_ & 0xFFu;
+    bool targeted = (shadingMask & required) == required && (shadingMask & ExcludedShadingMask_) == 0u;
     bool inside = depth < 1.0 && all(lessThanEqual(abs(local), vec3(1.0)));
 
     float threshold = DitherThreshold(gl_FragCoord.xy);

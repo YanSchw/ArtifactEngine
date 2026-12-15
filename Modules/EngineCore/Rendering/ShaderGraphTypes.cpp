@@ -52,6 +52,9 @@ String ShaderValue::GetGlslType(ShaderValueType InType) {
         case ShaderValueType::Vec4:  return "vec4";
         case ShaderValueType::Color: return "vec4";
         case ShaderValueType::Texture2D: return "sampler2D";
+        case ShaderValueType::Bool:  return "bool";
+        case ShaderValueType::Int:   return "int";
+        case ShaderValueType::UInt:  return "uint";
     }
     return "float";
 }
@@ -63,6 +66,9 @@ bool ShaderValue::ParseGlslType(const String& InText, ShaderValueType& OutType) 
     if (InText == "vec4")  { OutType = ShaderValueType::Vec4; return true; }
     if (InText == "Color") { OutType = ShaderValueType::Color; return true; }
     if (InText == "sampler2D" || InText == "Texture2D") { OutType = ShaderValueType::Texture2D; return true; }
+    if (InText == "bool")  { OutType = ShaderValueType::Bool; return true; }
+    if (InText == "int")   { OutType = ShaderValueType::Int; return true; }
+    if (InText == "uint")  { OutType = ShaderValueType::UInt; return true; }
     return false;
 }
 
@@ -74,8 +80,27 @@ uint32_t ShaderValue::GetComponentCount(ShaderValueType InType) {
         case ShaderValueType::Vec4:  return 4;
         case ShaderValueType::Color: return 4;
         case ShaderValueType::Texture2D: return 0;
+        case ShaderValueType::Bool:
+        case ShaderValueType::Int:
+        case ShaderValueType::UInt:  return 1;
     }
     return 1;
+}
+
+bool ShaderValue::IsFloatBased(ShaderValueType InType) {
+    return InType != ShaderValueType::Bool && InType != ShaderValueType::Int && InType != ShaderValueType::UInt;
+}
+
+void ShaderValue::WriteToBlock(const Vec4& InValue, ShaderValueType InType, byte* OutBlock) {
+    if (IsFloatBased(InType)) {
+        memcpy(OutBlock, &InValue, GetSize(InType));
+        return;
+    }
+    const float value = glm::round(InValue.x);
+    const int32_t bits = InType == ShaderValueType::Bool ? (InValue.x != 0.0f ? 1 : 0)
+                       : InType == ShaderValueType::UInt ? (int32_t)(uint32_t)glm::max(value, 0.0f)
+                       : (int32_t)value;
+    memcpy(OutBlock, &bits, sizeof(bits));
 }
 
 uint32_t ShaderValue::GetAlignment(ShaderValueType InType) {
@@ -94,6 +119,22 @@ String ShaderValue::Convert(const String& InExpression, ShaderValueType InFrom, 
 
     const uint32_t from = GetComponentCount(InFrom);
     const uint32_t to = GetComponentCount(InTo);
+
+    if (!IsFloatBased(InFrom) || !IsFloatBased(InTo)) {
+        const String scalar = from > 1 ? std::format("({0}).x", InExpression) : InExpression;
+        switch (InTo) {
+            case ShaderValueType::Bool: return std::format("bool({0})", scalar);
+            case ShaderValueType::Int:  return std::format("int({0})", scalar);
+            case ShaderValueType::UInt:
+                if (InFrom == ShaderValueType::Int) {
+                    return std::format("uint(max({0}, 0))", scalar);
+                }
+                return IsFloatBased(InFrom) ? std::format("uint(max({0}, 0.0))", scalar) : std::format("uint({0})", scalar);
+            case ShaderValueType::Float: return std::format("float({0})", scalar);
+            default:
+                return std::format("{0}(float({1}))", GetGlslType(InTo), scalar);
+        }
+    }
 
     if (from == 1) {
         return std::format("{0}({1})", GetGlslType(InTo), InExpression);
@@ -117,6 +158,9 @@ String ShaderValue::Literal(const Vec4& InValue, ShaderValueType InType) {
         case ShaderValueType::Vec3:  return std::format("vec3({:.6}, {:.6}, {:.6})", InValue.x, InValue.y, InValue.z);
         case ShaderValueType::Vec4:
         case ShaderValueType::Color: return std::format("vec4({:.6}, {:.6}, {:.6}, {:.6})", InValue.x, InValue.y, InValue.z, InValue.w);
+        case ShaderValueType::Bool:  return InValue.x != 0.0f ? "true" : "false";
+        case ShaderValueType::Int:   return std::format("{}", (int32_t)glm::round(InValue.x));
+        case ShaderValueType::UInt:  return std::format("{}u", (uint32_t)glm::max(glm::round(InValue.x), 0.0f));
         default: break;
     }
     return "0.0";

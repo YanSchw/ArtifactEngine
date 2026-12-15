@@ -166,7 +166,7 @@ void NodeGraph::CollectNodeTemplates(Array<GraphNodeTemplate>& OutTemplates, Obj
         }
         GraphNode* node = Cast<GraphNode>(Object::Create(nodeClass));
         if (node && node->IsUserCreatable()) {
-            OutTemplates.Add({ node->GetCategory(), node->GetTitle(), String(), nodeClass, nullptr });
+            OutTemplates.Add({ node->GetCategory(), node->GetTitle(), node->GetDescription(), nodeClass, nullptr });
         }
         delete node;
     }

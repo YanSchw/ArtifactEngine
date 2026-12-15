@@ -15,6 +15,8 @@ public:
     ShaderValueType GetOutputType(const GraphPin& InOutputPin) const;
 
     virtual String GetCategory() const override { return "Shader"; }
+    virtual String GetPinValueText(const GraphPin& InPin) const override;
+    virtual String GetImplicitInput(const GraphPin& InPin) const;
     virtual Vec4 GetAccentColor() const override;
 };
 

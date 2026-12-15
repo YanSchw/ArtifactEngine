@@ -31,6 +31,9 @@ public:
 
     WeakObjectPtr<Object> PaletteContext;
 
+    std::function<float(GraphNode&, const GraphPin&)> GetPinEditorWidth;
+    std::function<void(UINode&, GraphNode&, const GraphPin&)> BuildPinEditor;
+
     Array<GraphNode*> GetSelectedNodes() const;
     GraphConnection* GetSelectedConnection() const { return m_SelectedConnection.Get(); }
 
@@ -46,6 +49,7 @@ public:
     virtual void OnDrag(const Vec2& InCursorPos, const Vec2& InDelta) override;
     virtual void OnReleased(bool InInside) override;
     virtual bool OnScroll(const Vec2& InDelta) override;
+    virtual void OnBind() override;
 
 protected:
     enum class DragMode : uint8_t { None, MoveNodes, Connect, Marquee };
@@ -74,6 +78,22 @@ protected:
         Array<PinSlot> Slots;
     };
 
+    struct PinEditor {
+        uint64_t NodeId = 0;
+        String PinName;
+        String TypeName;
+        const GraphNode* NodeObject = nullptr;
+        UINode* Host = nullptr;
+        UIRectF GraphRect;
+    };
+
+    virtual void LayoutChildren(const UIRectF& InContent) override;
+    void SyncPinEditors();
+    void ClearPinEditors();
+    float GetEditorWidth(GraphNode& InNode, const GraphPin& InPin) const;
+    bool ArePinEditorsShown() const;
+    bool IsEditingInline() const;
+
     virtual NodeLayout ComputeNodeLayout(GraphNode& InNode) const;
     virtual bool FindPinAt(const Vec2& InScreenPos, PinRef& OutPin) const;
     virtual float DistanceToConnection(const GraphConnection& InConnection, const Vec2& InScreenPos) const;
@@ -100,6 +120,13 @@ protected:
     void SelectConnection(GraphConnection* InConnection);
     void ToggleSelection(uint64_t InNodeId);
     void DeleteSelection();
+    String SerializeSelection() const;
+    void InsertNodes(const String& InSerialized, const Vec2& InGraphAnchor);
+    void CopySelection(bool InCut);
+    void DuplicateSelection();
+    void OpenPalette(const Vec2& InCursorPos, const Array<PinRef>& InSources);
+    void ConnectNewNode(GraphNode& InNode, const Array<PinRef>& InSources);
+    bool CanAcceptWireFrom(GraphNode& InNode, const Array<PinRef>& InSources) const;
     void BeginMoveDrag();
     void FinishConnectDrag();
     void FinishMarquee();
@@ -149,4 +176,5 @@ protected:
         SvgMesh Mesh;
     };
     mutable Array<CachedIcon> m_IconCache;
+    Array<PinEditor> m_PinEditors;
 };

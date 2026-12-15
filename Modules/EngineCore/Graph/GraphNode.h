@@ -26,6 +26,7 @@ public:
 
     virtual String GetTitle() const { return GetClass().Name; }
     virtual String GetCategory() const { return "Common"; }
+    virtual String GetDescription() const { return String(); }
     virtual Vec4 GetAccentColor() const;
     virtual bool IsUserCreatable() const { return true; }
     virtual bool IsUserDeletable() const { return true; }
