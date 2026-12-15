@@ -142,7 +142,7 @@ def _cook(args, cook_platform: str):
     args.target = get_current_platform().name
     args.configuration = "Dev"
     args.packaged = False
-    args.clean = args.clean if hasattr(args, "clean") else False
+    args.clean = getattr(args, "clean", False)
     cmd_build(args)  # Ensure the engine is built before running the AssetCooker
     project_path = os.getcwd()
     cook_dir = f"{project_path}/Build/Intermediate/Cooked"
@@ -206,7 +206,6 @@ def cmd_package(args):
     args.target = target.name
     args.configuration = "Dist"  # Always package the Dist configuration
     args.packaged = True  # Ensure the AE_PACKAGED macro is defined for packaging
-    args.clean = True # Clean build artifacts before packaging to ensure a clean package
     cmd_build(args)
 
     os.makedirs(f"{project_path}/Dist", exist_ok=True)
