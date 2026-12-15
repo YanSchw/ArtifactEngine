@@ -9,6 +9,7 @@
 #include "UI/EditorStyle.h"
 #include "GameFramework/UILabel.h"
 #include "GameFramework/UIStack.h"
+#include "GameFramework/UIHStack.h"
 #include "Assets/ShaderGraph.h"
 #include "Graph/NodeGraph.h"
 
