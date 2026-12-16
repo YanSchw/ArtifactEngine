@@ -15,7 +15,7 @@ const std::regex s_MainSignature(R"(\bvoid\s+main\s*\()");
 constexpr const char* s_PrecisionQualifiers =
     "precision highp float; precision highp int; precision highp sampler2D; "
     "precision highp sampler2DArray; precision highp samplerCube; "
-    "precision highp sampler2DShadow; precision highp sampler2DArrayShadow;";
+    "precision highp sampler2DShadow; precision highp sampler2DArrayShadow; precision highp usampler2D;";
 
 constexpr const char* s_TranslatedMain = "ae_StageMain";
 
