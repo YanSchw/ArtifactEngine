@@ -33,9 +33,11 @@ def latest_sdk_version(platform_key: str) -> str:
     return version
 
 
-def unattended_installer_arguments(root: Path) -> list:
-    """Arguments that drive LunarG's Qt installer without any GUI interaction."""
-    return ["--root", str(root), "--accept-licenses", "--default-answer", "--confirm-command", "install"]
+def unattended_installer_arguments(root: Path, components: tuple = ()) -> list:
+    """Arguments that drive LunarG's Qt installer without any GUI interaction.
+
+    `components` are optional installer packages to add to the default selection."""
+    return ["--root", str(root), "--accept-licenses", "--default-answer", "--confirm-command", "install", *components]
 
 
 def version_from_path(path) -> str:
@@ -62,6 +64,9 @@ def _newest(paths: list):
 # ThirdParty/VulkanSDK/CMakeLists.txt), so an SDK that was unpacked but never
 # installed system-wide is not enough to build.
 MACOS_SYSTEM_LIBRARIES = [Path("/usr/local/lib/libvulkan.dylib"), Path("/usr/local/lib/libMoltenVK.dylib")]
+
+# Since SDK 1.4.370 MoltenVK is an optional installer package
+MACOS_INSTALLER_COMPONENTS = ("com.lunarg.vulkan.moltenvk",)
 
 
 def _is_macos_sdk(root: Path) -> bool:
@@ -120,6 +125,7 @@ class MacOSVulkanSDK(Dependency):
             # in downloading a few hundred megabytes again for that.
             note(f"Vulkan SDK {version_from_path(unpacked)} is already unpacked in "
                  f"{display_path(unpacked.parent)}.")
+            self._add_missing_components(unpacked.parent)
             self._install_system_libraries(unpacked.parent)
             return
 
@@ -135,13 +141,25 @@ class MacOSVulkanSDK(Dependency):
             extract_zip(archive, extracted, "Extracting the installer")
             installer = _find_macos_installer(extracted)
             note(f"Installing the Vulkan SDK into {display_path(root)}.")
-            returncode = run_command([installer] + unattended_installer_arguments(root), allow_failure=True)
+            returncode = run_command([installer] + unattended_installer_arguments(root, MACOS_INSTALLER_COMPONENTS),
+                                     allow_failure=True)
         if not (root / "macOS/lib").is_dir():
             raise SetupError(f"The Vulkan SDK installer did not populate {root} "
                              f"(exit code {returncode}).", returncode or 1)
         self._install_system_libraries(root)
         note(f"Add 'export VULKAN_SDK={display_path(root)}/macOS' to your shell profile "
              f"(or source {display_path(root)}/setup-env.sh) to point tooling at this SDK.")
+
+    def _add_missing_components(self, root: Path):
+        if (root / "macOS/lib/libMoltenVK.dylib").exists():
+            return
+        maintenance_tool = root / "MaintenanceTool.app/Contents/MacOS/MaintenanceTool"
+        if not maintenance_tool.exists():
+            raise SetupError(f"MoltenVK is missing from {display_path(root)} and it has no MaintenanceTool to add it; "
+                             f"remove {display_path(root)} and run the setup again.")
+        note(f"Adding MoltenVK to the Vulkan SDK in {display_path(root)}.")
+        run_command([maintenance_tool, "--accept-licenses", "--default-answer", "--confirm-command",
+                     "install", *MACOS_INSTALLER_COMPONENTS])
 
     def _install_system_libraries(self, root: Path):
         """Copy the loader, layers and MoltenVK ICD into /usr/local.
