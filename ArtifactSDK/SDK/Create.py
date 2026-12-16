@@ -8,6 +8,7 @@ from colorama import Fore, Style
 from SDK.Paths import get_engine_path, get_project_path
 from SDK.Util import smart_open
 from BuildTool.Module import ArtifactModule
+from BuildTool.Project import ArtifactProject, is_valid_project_name
 
 # Known reflected bases; any other parent falls back to "<Parent>.h".
 KNOWN_BASE_INCLUDES = {
@@ -251,11 +252,16 @@ def create_project(name: str):
 
     if os.path.exists(project_dir):
         _fail(f"'{project_dir}' already exists.")
+    if not is_valid_project_name(name):
+        _fail(f"'{name}' is not a valid project name.")
 
     os.makedirs(project_dir)
     os.chdir(project_dir)
 
     subprocess.run(["git", "init", "-q"], check=True)
+
+    ArtifactProject.create_default(project_dir, name).write_to_json()
+    _created(ArtifactProject.get_json_path(project_dir))
 
     with smart_open(f"{project_dir}/.gitignore") as f:
         f.write(PROJECT_GITIGNORE)

@@ -10,9 +10,6 @@ class GameSettings : public ProjectSettings {
 public:
     ARTIFACT_CLASS();
 
-    PROPERTY()
-    String ProjectName = "Artifact";
-
     PROPERTY(AssetType = Scene)
     UUID DefaultScene = UUID::FromString("a1b2c3d4-0001-4a00-9000-000000000001");
 

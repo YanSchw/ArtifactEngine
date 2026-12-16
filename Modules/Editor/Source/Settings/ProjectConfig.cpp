@@ -60,18 +60,14 @@ bool ProjectConfig::IsCustomized(ProjectSettings* InSettings, Property* InProper
     return defaults && InSettings->GetConfigValue(InProperty) != defaults->GetConfigValue(InProperty);
 }
 
-bool ProjectConfig::IsAlwaysFrozen(const String& InName) {
-    return InName == "ProjectName";
-}
-
 bool ProjectConfig::IsFrozen(const String& InName) const {
     PackagingSettings* packaging = GetPackagingSettings();
-    return IsAlwaysFrozen(InName) || (packaging && packaging->FrozenConfigVars.Contains(InName));
+    return packaging && packaging->FrozenConfigVars.Contains(InName);
 }
 
 void ProjectConfig::SetFrozen(const String& InName, bool InFrozen) {
     PackagingSettings* packaging = GetPackagingSettings();
-    if (!packaging || IsAlwaysFrozen(InName) || IsFrozen(InName) == InFrozen) {
+    if (!packaging || IsFrozen(InName) == InFrozen) {
         return;
     }
     if (InFrozen) {

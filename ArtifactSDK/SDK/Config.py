@@ -1,9 +1,11 @@
 import os
 import json
 
+from BuildTool.Project import ArtifactProject
+from SDK.Job import JobError
+
 FROZEN_CONFIG_VARS = "FrozenConfigVars"
-ALWAYS_FROZEN_CONFIG_VARS = ["ProjectName"]
-DEFAULT_PROJECT_NAME = "Artifact"
+PROJECT_NAME_VAR = "ProjectName"
 
 
 def get_config_dir(project_path: str) -> str:
@@ -40,11 +42,7 @@ def read_config_vars(project_path: str) -> dict[str, str]:
 
 
 def get_project_name(project_path: str) -> str:
-    name = read_config_vars(project_path).get("ProjectName", DEFAULT_PROJECT_NAME)
-    if not name or name in (".", "..") or any(char in name for char in '/\\:*?"<>|'):
-        print(f"ProjectName '{name}' is not a valid file name; using '{DEFAULT_PROJECT_NAME}'")
-        return DEFAULT_PROJECT_NAME
-    return name
+    return ArtifactProject.load(project_path).Name
 
 
 def get_frozen_config_vars(project_path: str) -> list[tuple[str, str | None]]:
@@ -55,9 +53,8 @@ def get_frozen_config_vars(project_path: str) -> list[tuple[str, str | None]]:
     except json.JSONDecodeError:
         names = None
     if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
-        raise ValueError(f"{FROZEN_CONFIG_VARS} must be a JSON array of config var names, got: {raw}")
-    names = ALWAYS_FROZEN_CONFIG_VARS + names
-    return [(name, values.get(name)) for name in dict.fromkeys(names) if name and name != FROZEN_CONFIG_VARS]
+        raise JobError(f"{FROZEN_CONFIG_VARS} must be a JSON array of config var names, got: {raw}")
+    return [(name, values.get(name)) for name in dict.fromkeys(names) if name and name not in (FROZEN_CONFIG_VARS, PROJECT_NAME_VAR)]
 
 
 def _is_header(line: str) -> bool:
@@ -84,7 +81,7 @@ def _remove_keys(lines: list[str], keys: set[str]) -> list[str]:
 
 
 def stage_packaged_config(project_path: str, content_dir: str):
-    frozen = {name for name, _ in get_frozen_config_vars(project_path)} | {FROZEN_CONFIG_VARS}
+    frozen = {name for name, _ in get_frozen_config_vars(project_path)} | {FROZEN_CONFIG_VARS, PROJECT_NAME_VAR}
     dest_dir = f"{content_dir}/Config"
     for path in list_config_files(project_path):
         with open(path, encoding="utf-8") as f:
@@ -109,6 +106,15 @@ def _cpp_string_literal(text: str) -> str:
         else:
             out.append(f"\\{byte:03o}")
     return '"' + "".join(out) + '"'
+
+
+def generate_project_config_vars(project_path: str) -> str:
+    if PROJECT_NAME_VAR in read_config_vars(project_path):
+        print(f"Warning: {PROJECT_NAME_VAR} in {get_config_dir(project_path)} is ignored; it comes from {ArtifactProject.get_json_path(project_path)}")
+    code = "void __ProjectConfigVars(std::vector<std::pair<std::string, std::string>>& vars) {\n"
+    code += f"    vars.push_back({{{_cpp_string_literal(PROJECT_NAME_VAR)}, {_cpp_string_literal(get_project_name(project_path))}}});\n"
+    code += "}\n"
+    return code
 
 
 def generate_frozen_config_vars(project_path: str, is_packaged: bool) -> str:

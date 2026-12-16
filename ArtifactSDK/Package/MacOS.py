@@ -7,6 +7,7 @@ import plistlib
 
 from SDK.Config import get_project_name
 from SDK.Paths import get_project_path
+from BuildTool.Project import ArtifactProject
 
 DEV_NAME = "Artifact"
 APP_NAME = get_project_name(get_project_path())
@@ -14,7 +15,8 @@ BINARY_PATH = Path("Binaries/Artifact")  # your compiled binary
 OUTPUT_DIR = Path("Dist")
 APP_PATH = OUTPUT_DIR / f"{APP_NAME}.app"
 
-BUNDLE_ID = "com.artifact"
+PROJECT = ArtifactProject.load(get_project_path())
+BUNDLE_ID = PROJECT.BundleIdentifier or "com.artifact"
 EXECUTABLE_NAME = APP_NAME
 
 # Root of the Vulkan SDK whose runtime pieces get bundled into the .app. LunarG's installer exports
@@ -116,8 +118,8 @@ def create_plist(app_path: Path, name: str, game: bool = False):
         "CFBundleName": name,
         "CFBundleDisplayName": name,
         "CFBundleIdentifier": BUNDLE_ID,
-        "CFBundleVersion": "1.0.0",
-        "CFBundleShortVersionString": "1.0.0",
+        "CFBundleVersion": PROJECT.Version,
+        "CFBundleShortVersionString": PROJECT.Version,
         "CFBundleExecutable": name,
         "CFBundlePackageType": "APPL",
         "CFBundleIconFile": "app.icns",

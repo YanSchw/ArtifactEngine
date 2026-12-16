@@ -15,6 +15,7 @@ from SDK.Platforms import get_current_platform, get_platform, get_platform_names
 from SDK.Util import png_to_ico
 from SDK.Job import Job, JobError
 from SDK.Config import stage_packaged_config
+from BuildTool.Project import ArtifactProject
 from Lint.Lint import lint_files, lint_unity_modules
 import itertools
 import os
@@ -31,7 +32,7 @@ def _generate(args):
         shutil.rmtree(f"{project_path}/{get_build_dir(args)}", ignore_errors=True)
 
     with Job("Generating project files"):
-        header_tool = HeaderTool(args.target)
+        header_tool = HeaderTool(args.target, ArtifactProject.load(project_path).ExcludeModules)
         header_tool.collect_headers(f"{engine_path}/Modules", engine_path)
         header_tool.collect_headers(f"{project_path}/Modules", project_path)
 
@@ -179,6 +180,10 @@ def cmd_package(args):
     target = get_platform(args.target)
     if target not in PACKAGERS:
         print(f"Packaging for {target.name} is not implemented yet")
+        sys.exit(1)
+    project = ArtifactProject.load(project_path)
+    if not project.supports_platform(target.name):
+        print(f"{project.Name} does not package for {target.name}; its {ArtifactProject.get_json_path(project_path)} lists TargetPlatforms {', '.join(project.TargetPlatforms)}")
         sys.exit(1)
     if target != get_current_platform() and not is_cross_compiled(target):
         print(f"Packaging for {target.name} has to run on {target.name}; only Web (any host) and iOS (macOS host) cross-compile.")
@@ -389,7 +394,11 @@ def main():
         type_parser.set_defaults(func=cmd_create_type, kind=kind, parent=None)
 
     args = parser.parse_args()
-    args.func(args)
+    try:
+        args.func(args)
+    except JobError as e:
+        print(f"{Fore.RED}{e}{Style.RESET_ALL}")
+        sys.exit(e.returncode)
 
 if __name__ == "__main__":
     main()

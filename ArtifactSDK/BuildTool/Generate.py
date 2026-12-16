@@ -7,8 +7,10 @@ from SDK.Paths import get_engine_path
 from BuildTool.Target import TargetType, get_compile_flags, get_cpp_target_macro
 from BuildTool.Module import ArtifactModule, expand_indirect_module_dependencies
 from BuildTool.Prebuild import get_prebuilt_library
+from BuildTool.Project import ArtifactProject
 from SDK.Util import smart_open
-from SDK.Config import generate_frozen_config_vars
+from SDK.Job import JobError
+from SDK.Config import generate_frozen_config_vars, generate_project_config_vars
 
 def discover_modules(engine_path: str, project_path: str, target_platform: str, is_packaged: bool = False):
     """Every module the build should include, resolved across the engine and the project.
@@ -16,10 +18,12 @@ def discover_modules(engine_path: str, project_path: str, target_platform: str, 
     Returns a list of (name, module_dir, ArtifactModule, owning_root). Engine modules come
     first; a project module with the same name as an engine one is not overridden (engine-first).
     `owning_root` is the engine or project directory the module lives under. A packaged build
-    leaves out the modules marked IsNonPackageOnly. Scripting modules are never native modules;
-    a packaged build gets their IL2CPP translation instead."""
+    leaves out the modules marked IsNonPackageOnly, and every build the ones the project's
+    ArtifactProject.json excludes. Scripting modules are never native modules; a packaged build gets
+    their IL2CPP translation instead."""
     engine_path = engine_path.replace("\\", "/").rstrip("/")
     project_path = project_path.replace("\\", "/").rstrip("/")
+    project = ArtifactProject.load(project_path)
     same_repo = os.path.normcase(os.path.normpath(engine_path)) == os.path.normcase(os.path.normpath(project_path))
 
     modules = []
@@ -32,7 +36,7 @@ def discover_modules(engine_path: str, project_path: str, target_platform: str, 
             module_dir = f"{modules_dir}/{name}"
             if not os.path.isdir(module_dir) or not os.path.exists(f"{module_dir}/Module.json"):
                 continue
-            if name in seen:
+            if name in seen or project.is_module_excluded(name):
                 continue
             module = ArtifactModule.load_from_json(module_dir)
             if not module.supports_platform(target_platform):
@@ -47,6 +51,14 @@ def discover_modules(engine_path: str, project_path: str, target_platform: str, 
         add(f"{project_path}/Modules", project_path)
     if is_packaged:
         add(f"{project_path}/Build/Intermediate/IL2CPP/Modules", project_path)
+
+    if project.ExcludeModules:
+        module_dirs = {name: module_dir for name, module_dir, _, _ in modules}
+        for name, _, module, _ in modules:
+            excluded = sorted(dependency for dependency in expand_indirect_module_dependencies(module_dirs, module.ImportModules)
+                              if project.is_module_excluded(dependency))
+            if excluded:
+                raise JobError(f"Module '{name}' imports {', '.join(excluded)}, which {ArtifactProject.get_json_path(project_path)} excludes")
 
     return modules
 
@@ -253,13 +265,14 @@ endif()
     # Content directories are mounted by key at runtime (non-packaged).
     content_mounts = get_content_mounts(engine_path, project_path, target_platform)
 
-    __MountContent = "#include <vector>\n#include <string>\n#include <tuple>\n\n#if !defined(AE_PACKAGED)\n\n"
+    __MountContent = "#include <vector>\n#include <string>\n#include <tuple>\n#include <utility>\n\n#if !defined(AE_PACKAGED)\n\n"
     __MountContent += "void __MountContentDirs(std::vector<std::tuple<std::string, std::string, bool>>& mounts) {\n"
     for key, directory, packaged in content_mounts:
         escaped = directory.replace("\\", "\\\\")
         __MountContent += f'    mounts.push_back({{"{key}", "{escaped}", {"true" if packaged else "false"}}});\n'
     __MountContent += "}\n#endif\n"
 
+    __ProjectConfigVars = generate_project_config_vars(project_path)
     __FrozenConfigVars = generate_frozen_config_vars(project_path, is_packaged)
 
     os.makedirs(f"{project_path}/Build/Intermediate/Modules", exist_ok=True)
@@ -268,6 +281,7 @@ endif()
     with smart_open(f"{project_path}/Build/Intermediate/Modules/__LinkModules.gen.cpp") as f:
         f.write(__LinkModules)
         f.write("\n" + __MountContent)
+        f.write("\n" + __ProjectConfigVars)
         f.write("\n" + __FrozenConfigVars)
         f.write(f"""
 int __VERSION_MAJOR() {{ return {VERSION_MAJOR}; }}

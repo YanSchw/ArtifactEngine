@@ -104,15 +104,14 @@ void ProjectSettingsDetailsCustomization::AddFreezeButton(DetailsRow& InRow, Det
         const bool frozen = ProjectConfig::Get().IsFrozen(InName);
         icon->Image = frozen ? EditorIcons::Lock() : EditorIcons::LockOpen();
         icon->Tint = frozen ? EditorStyle::AccentBright : Vec4(Vec3(EditorStyle::TextDim), 0.5f);
-        tooltip->Text = ProjectConfig::IsAlwaysFrozen(InName) ? "Always frozen: packaged builds bake this value into the binary"
-                      : frozen ? "Frozen: packaged builds bake this value into the binary" : "Freeze for packaging";
+        tooltip->Text = frozen ? "Frozen: packaged builds bake this value into the binary" : "Freeze for packaging";
     };
 
     const WeakObjectPtr<DetailsTab> tab(&InTab);
     button->Clicked = [tab, InName] {
         ProjectConfig& config = ProjectConfig::Get();
         PackagingSettings* packaging = config.GetPackagingSettings();
-        if (!packaging || !tab.Get() || ProjectConfig::IsAlwaysFrozen(InName)) {
+        if (!packaging || !tab.Get()) {
             return;
         }
         const bool frozen = config.IsFrozen(InName);

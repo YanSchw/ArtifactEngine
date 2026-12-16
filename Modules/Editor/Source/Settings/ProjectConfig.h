@@ -22,7 +22,6 @@ public:
     PackagingSettings* GetPackagingSettings() const;
 
     bool IsCustomized(ProjectSettings* InSettings, Property* InProperty) const;
-    static bool IsAlwaysFrozen(const String& InName);
     bool IsFrozen(const String& InName) const;
     void SetFrozen(const String& InName, bool InFrozen);
 

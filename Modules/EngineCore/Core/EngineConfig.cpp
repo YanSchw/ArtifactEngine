@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <vector>
 #include <tuple>
+#include <utility>
 #include <cstdlib>
 #include "Log.h"
 #include "Object/Pointer.h"
@@ -25,6 +26,15 @@ void EngineConfig::LoadConfigVars(const Array<String>& InArgs) {
     SetConfigVar("EngineClass", IsPackagedBuild() ? "GameEngine" : "EditorEngine");
     SetConfigVar("Fullscreen", IsPackagedBuild() ? "true" : "false");
     ProjectSettings::RegisterDefaults();
+
+    // ArtifactProject.json fixes these in every build
+    std::vector<std::pair<std::string, std::string>> projectVars;
+    extern void __ProjectConfigVars(std::vector<std::pair<std::string, std::string>>& outVars);
+    __ProjectConfigVars(projectVars);
+    for (const auto& [name, value] : projectVars) {
+        SetConfigVar(String(name), String(value));
+        s_ConfigVars[String(name)].Freeze();
+    }
 
     // 2. Load frozen ConfigVars from packaged build
 #if defined(AE_PACKAGED)

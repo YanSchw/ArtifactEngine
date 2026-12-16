@@ -98,7 +98,31 @@ Freezing changes nothing in development builds. When packaging:
 
 A frozen var without a value in any `.ini` file keeps the default of the packaged build.
 
-`ProjectName` is always frozen: it names the folder the user config lives in, so a shipped
-`.ini` must not be able to move it. Set it per project in Project Settings → Game. The
-packager also names the app after it (`Dist/<ProjectName>.app`, `<ProjectName>.exe`, the
-AppImage and the Web page title).
+## ArtifactProject.json
+
+`artifact create project` puts an `ArtifactProject.json` in the project's root:
+
+```json
+{
+    "Name": "My Game",
+    "Version": "1.0.0",
+    "BundleIdentifier": "com.example.mygame",
+    "TargetPlatforms": ["MacOS", "Win64", "Web"],
+    "ExcludeModules": ["JoltPhysics"]
+}
+```
+
+| Field | Default | |
+| --- | --- | --- |
+| `Name` | `Artifact` | The app name and the `ProjectName` config var |
+| `Version` | `1.0.0` | App version of macOS and iOS packages |
+| `BundleIdentifier` | `com.artifact` | Bundle id of macOS and iOS packages |
+| `TargetPlatforms` | all | Platforms `artifact package` builds for |
+| `ExcludeModules` | none | Engine or project modules left out of the build |
+
+Every field is optional, and a project without the file uses the defaults.
+
+`ProjectName` names the folder the user config and saves live in, so it is frozen in every
+build. The packager names the app after it: `Dist/<ProjectName>.app`, `<ProjectName>.exe`,
+the AppImage and the Web page title.
+

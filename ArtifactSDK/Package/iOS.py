@@ -11,7 +11,9 @@ from BuildTool.iOS import DEPLOYMENT_TARGET, moltenvk_framework, sdk_name
 from Package.iOSProvisioning import Signing, ensure_signing
 from SDK.Config import get_project_name
 from SDK.Paths import get_project_path
+from BuildTool.Project import ArtifactProject
 
+PROJECT = ArtifactProject.load(get_project_path())
 APP_NAME = get_project_name(get_project_path())
 EXECUTABLE_NAME = "Artifact"
 SIMULATOR_BUNDLE_ID = "com.artifact"
@@ -95,8 +97,8 @@ def write_info_plist(bundle_id: str, simulator: bool, extra: dict):
         "CFBundleName": APP_NAME,
         "CFBundleDisplayName": APP_NAME,
         "CFBundlePackageType": "APPL",
-        "CFBundleShortVersionString": "1.0.0",
-        "CFBundleVersion": "1",
+        "CFBundleShortVersionString": PROJECT.Version,
+        "CFBundleVersion": PROJECT.Version,
         "CFBundleSupportedPlatforms": ["iPhoneSimulator" if simulator else "iPhoneOS"],
         "DTPlatformName": sdk,
         "DTPlatformVersion": sdk_version,
@@ -172,6 +174,7 @@ def install(bundle_id: str, simulator: bool, device):
 def prepare_package(project_path, args):
     args.ios_signing = None
     args.ios_device = None
+    args.bundle_id = getattr(args, "bundle_id", None) or PROJECT.BundleIdentifier
     if getattr(args, "simulator", False):
         args.bundle_id = getattr(args, "bundle_id", None) or SIMULATOR_BUNDLE_ID
         return

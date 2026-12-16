@@ -66,8 +66,9 @@ def _find_marker_line(body: str, start_line_num: int, marker: str) -> int:
 
 
 class HeaderTool:
-    def __init__(self, target_platform: str):
+    def __init__(self, target_platform: str, excluded_modules: list[str] | None = None):
         self.target_platform = target_platform
+        self.excluded_modules = set(excluded_modules or [])
         self.headers_per_module = {} # dict[module_name: str, list[absolute_header_file_path: str]]
         self.types_per_header = {} # dict[header_name: str, list[Enum | Struct | Class]]
         self.visited_header = set()  # set of absolute header file paths to avoid processing the same header multiple times
@@ -93,6 +94,10 @@ class HeaderTool:
         for module in os.listdir(dir):
             module_dir = f"{dir}/{module}"
             if not os.path.isdir(module_dir):
+                continue
+
+            if module in self.excluded_modules:
+                self.skipped_dirs.add(os.path.normpath(module_dir))
                 continue
 
             if os.path.exists(f"{module_dir}/Module.json"):

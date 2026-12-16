@@ -2,6 +2,7 @@ import json
 import os
 import subprocess
 from BuildTool.Module import ArtifactModule
+from BuildTool.Project import ArtifactProject
 from SDK.Util import smart_open
 from SDK.Job import JobError
 from SetupTool.DotNetSDK import find_dotnet
@@ -45,12 +46,13 @@ def find_host_module(engine_path: str, project_path: str) -> str:
 
 def find_scripting_modules(engine_path: str, project_path: str) -> list[ArtifactModule]:
     modules = {}
+    project = ArtifactProject.load(project_path)
     for root in dict.fromkeys([engine_path, project_path]):
         modules_dir = f"{root}/Modules"
         if not os.path.isdir(modules_dir):
             continue
         for name in sorted(os.listdir(modules_dir)):
-            if name not in modules and os.path.exists(f"{modules_dir}/{name}/Module.json"):
+            if name not in modules and not project.is_module_excluded(name) and os.path.exists(f"{modules_dir}/{name}/Module.json"):
                 module = ArtifactModule.load_from_json(f"{modules_dir}/{name}")
                 if module.IsScripting:
                     modules[name] = module
