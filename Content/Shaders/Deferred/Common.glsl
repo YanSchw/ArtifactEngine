@@ -13,6 +13,8 @@ layout(binding = 6) uniform sampler2D u_GBufferNodeId;
 layout(binding = 7) uniform usampler2D u_GBufferShadingMask;
 layout(binding = 8) uniform sampler2D u_GBufferDepth;
 layout(binding = 9) uniform sampler2DArrayShadow u_SpotShadowMap;
+layout(binding = 10) uniform sampler2D u_GBufferMaterial;
+layout(binding = 11) uniform sampler2D u_GBufferCustomData;
 
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outNodeId;
@@ -23,6 +25,8 @@ struct GBufferTexel {
     vec3 Emissive;
     vec4 NodeId;
     uint ShadingMask;
+    vec4 Material;
+    vec4 CustomData;
     vec3 WorldPosition;
     float Depth;
 };
@@ -40,9 +44,15 @@ bool ReadGBuffer(out GBufferTexel OutTexel) {
     OutTexel.Emissive = texelFetch(u_GBufferEmissive, texel, 0).rgb;
     OutTexel.NodeId = texelFetch(u_GBufferNodeId, texel, 0);
     OutTexel.ShadingMask = texelFetch(u_GBufferShadingMask, texel, 0).r;
+    OutTexel.Material = texelFetch(u_GBufferMaterial, texel, 0);
+    OutTexel.CustomData = texelFetch(u_GBufferCustomData, texel, 0);
 
     vec2 ndc = gl_FragCoord.xy / vec2(textureSize(u_GBufferDepth, 0)) * 2.0 - 1.0;
     vec4 world = u_InverseViewProjection * vec4(ndc, OutTexel.Depth, 1.0);
     OutTexel.WorldPosition = world.xyz / world.w;
     return true;
+}
+
+bool IsDefaultLit(GBufferTexel InTexel) {
+    return (InTexel.ShadingMask & u_ShadingModelMask) == 0u;
 }

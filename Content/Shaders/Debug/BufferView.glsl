@@ -13,7 +13,7 @@ void main() {
 // Mirrors BufferViewUniforms in RenderPipeline.cpp.
 layout(binding = 1, std140) uniform BufferViewBlock {
     mat4 u_InverseProjection;
-    // x: RenderBufferKind, y: encode to sRGB
+    // x: RenderBufferKind, y: encode to sRGB, z: channel or -1
     vec4 u_BufferViewParams;
 };
 layout(binding = 16) uniform sampler2D u_Buffer;
@@ -23,6 +23,7 @@ layout(location = 1) out vec4 outNodeId;
 
 const float KindDepth = 1.0;
 const float KindNodeId = 2.0;
+const float KindData = 4.0;
 
 float ViewDistance(float InDepth) {
     vec4 view = u_InverseProjection * vec4(0.0, 0.0, InDepth, 1.0);
@@ -51,12 +52,12 @@ vec3 NodeIdColor(vec4 InPacked) {
 
 void main() {
     vec4 texel = texelFetch(u_Buffer, ivec2(gl_FragCoord.xy), 0);
-    vec3 color = texel.rgb;
+    vec3 color = u_BufferViewParams.z >= 0.0 ? vec3(texel[int(u_BufferViewParams.z)]) : texel.rgb;
     if (u_BufferViewParams.x == KindDepth) {
         color = DepthColor(texel.r);
     } else if (u_BufferViewParams.x == KindNodeId) {
         color = NodeIdColor(texel);
-    } else if (u_BufferViewParams.y > 0.5) {
+    } else if (u_BufferViewParams.y > 0.5 && u_BufferViewParams.x != KindData) {
         color = clamp(color, 0.0, 1.0);
         color = mix(color * 12.92, 1.055 * pow(color, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, color));
     }

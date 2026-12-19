@@ -21,7 +21,8 @@ enum class RenderBufferKind : uint8_t {
     Color,
     Depth,
     NodeId,
-    ShadingMask
+    ShadingMask,
+    Data
 };
 
 /** One attachment of a stage's target, shown in place of the finished image. */
@@ -33,6 +34,7 @@ struct RenderBufferView {
     /** A color attachment index, or DepthAttachment. */
     int32_t Attachment = 0;
     RenderBufferKind Kind = RenderBufferKind::Color;
+    int32_t Channel = -1;
 };
 
 /** What every stage and pass of one RenderPipeline::Render call works from. */

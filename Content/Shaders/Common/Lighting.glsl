@@ -117,10 +117,3 @@ vec3 AmbientLighting(vec3 InNormal) {
          + weights.y * (InNormal.y >= 0.0 ? u_AmbientCube[2].rgb : u_AmbientCube[3].rgb)
          + weights.z * (InNormal.z >= 0.0 ? u_AmbientCube[4].rgb : u_AmbientCube[5].rgb);
 }
-
-vec3 ShadeSurface(vec3 InBaseColor, vec3 InNormal, vec3 InWorldPosition) {
-    vec3 normal = normalize(InNormal);
-    vec3 light = SunLighting(InWorldPosition, normal) + PointLighting(InWorldPosition, normal)
-               + SpotLighting(InWorldPosition, normal);
-    return InBaseColor * (light + AmbientLighting(normal));
-}

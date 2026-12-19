@@ -58,7 +58,7 @@ public:
 
 private:
     String ResolveState(const String& InState, const Map<String, String>& InStates) const;
-    /** Deferred only when the template offers it and the material is opaque. */
+    /** Deferred only when the template offers it and the material is opaque and writes depth. */
     RenderPath ResolveRenderPath(const Map<String, String>& InStates) const;
 
     String m_Path;

@@ -1,30 +1,12 @@
 #include "DeferredLightPass.h"
 #include "RHI/Buffer.h"
 #include "RHI/FrameBuffer.h"
-#include "Rendering/GBuffer.h"
-#include "Rendering/RenderPipeline.h"
 #include "RHI/Sampler.h"
 #include "RHI/Shader.h"
+#include "Rendering/GBuffer.h"
+#include "Rendering/RenderPipeline.h"
 #include "Rendering/ShaderLibrary.h"
 #include "Rendering/ShaderTemplate.h"
-#include "GameFramework/World.h"
-#include "GameFramework/PointLightNode.h"
-#include "GameFramework/SpotLightNode.h"
-#include "GameFramework/AmbientLightNode.h"
-
-template<typename T>
-static bool HasEnabledNode(World* InWorld) {
-    if (!InWorld) {
-        return false;
-    }
-    for (Node* node : InWorld->GetAllNodes()) {
-        T* typed = node->As<T>();
-        if (typed && typed->IsEnabled()) {
-            return true;
-        }
-    }
-    return false;
-}
 
 PipelineDesc DeferredLightPass::DescribeGBufferRead(FrameBuffer& InTarget, FrameBuffer& InGBuffer, Shader& InShader,
                                                     Sampler& InSampler, const RenderContext& InContext) {
@@ -37,7 +19,7 @@ PipelineDesc DeferredLightPass::DescribeGBufferRead(FrameBuffer& InTarget, Frame
 
     const FrameBufferDesc& gbuffer = InGBuffer.GetDesc();
     for (int32_t attachment = 0; attachment < GBufferLayout::AttachmentCount; attachment++) {
-        desc.ImageBindings.Add({ GBufferLayout::FirstBinding + attachment, gbuffer.ColorAttachments[attachment], &InSampler });
+        desc.ImageBindings.Add({ GBufferLayout::GetBinding(attachment), gbuffer.ColorAttachments[attachment], &InSampler });
     }
     desc.ImageBindings.Add({ GBufferLayout::DepthBinding, gbuffer.DepthAttachment, &InSampler });
     return desc;
@@ -58,20 +40,13 @@ void DeferredLightPass::Execute(const RenderContext& InContext) {
     m_Quad.Draw(DescribeGBufferRead(*GetStage()->GetTarget(), *gbuffer, *m_Shader, *m_Sampler, InContext));
 }
 
-void DeferredAmbientLightPass::Execute(const RenderContext& InContext) {
-    if (HasEnabledNode<AmbientLightNode>(InContext.World)) {
-        DeferredLightPass::Execute(InContext);
+uint32_t DeferredShadingModelPass::CollectShadingModelMask(const RenderStage& InStage) {
+    uint32_t mask = 0;
+    for (const SharedObjectPtr<RenderPass>& pass : InStage.GetPasses()) {
+        const DeferredShadingModelPass* model = pass->As<DeferredShadingModelPass>();
+        if (model && model->IsEnabled()) {
+            mask |= model->GetShadingModelMask();
+        }
     }
-}
-
-void DeferredPointLightPass::Execute(const RenderContext& InContext) {
-    if (HasEnabledNode<PointLightNode>(InContext.World)) {
-        DeferredLightPass::Execute(InContext);
-    }
-}
-
-void DeferredSpotLightPass::Execute(const RenderContext& InContext) {
-    if (HasEnabledNode<SpotLightNode>(InContext.World)) {
-        DeferredLightPass::Execute(InContext);
-    }
+    return mask & 0xFFu;
 }

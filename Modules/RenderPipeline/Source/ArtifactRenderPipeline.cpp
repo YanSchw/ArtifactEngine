@@ -1,5 +1,5 @@
 #include "ArtifactRenderPipeline.h"
-#include "Passes/DeferredLightPass.h"
+#include "Rendering/DeferredLightPass.h"
 #include "RHI/RenderingAPI.h"
 #include "RHI/Sampler.h"
 #include "RHI/Buffer.h"
@@ -330,6 +330,7 @@ void ArtifactRenderPipeline::UploadSceneUniforms(const RenderContext& InContext,
         }
     }
     data.SpotLightCount = (float)m_SpotLights.Size();
+    data.ShadingModelMask = DeferredShadingModelPass::CollectShadingModelMask(*m_LightingStage);
 
     void* mapped = m_SceneUniforms->MapData(sizeof(data), 0);
     memcpy(mapped, &data, sizeof(data));
@@ -340,7 +341,12 @@ Array<RenderBufferView> ArtifactRenderPipeline::GetBufferViews() const {
     const RenderStageName gbuffer = RenderStageName::DeferredGeometry;
     return {
         { "GBuffer Base Color", gbuffer, GBufferLayout::Albedo, RenderBufferKind::Color },
-        { "GBuffer World Normal", gbuffer, GBufferLayout::Normal, RenderBufferKind::Color },
+        { "GBuffer World Normal", gbuffer, GBufferLayout::Normal, RenderBufferKind::Data },
+        { "GBuffer Metallic", gbuffer, GBufferLayout::Material, RenderBufferKind::Data, 0 },
+        { "GBuffer Roughness", gbuffer, GBufferLayout::Material, RenderBufferKind::Data, 1 },
+        { "GBuffer Specular", gbuffer, GBufferLayout::Material, RenderBufferKind::Data, 2 },
+        { "GBuffer Ambient Occlusion", gbuffer, GBufferLayout::Material, RenderBufferKind::Data, 3 },
+        { "GBuffer Custom Data", gbuffer, GBufferLayout::CustomData, RenderBufferKind::Color },
         { "GBuffer Emissive", gbuffer, GBufferLayout::Emissive, RenderBufferKind::Color },
         { "GBuffer Node ID", gbuffer, GBufferLayout::NodeId, RenderBufferKind::NodeId },
         { "GBuffer Shading Mask", gbuffer, GBufferLayout::ShadingMask, RenderBufferKind::ShadingMask },

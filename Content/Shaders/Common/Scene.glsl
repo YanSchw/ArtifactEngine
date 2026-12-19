@@ -20,4 +20,5 @@ layout(binding = 0, std140) uniform SceneBlock {
     float u_PointLightCount;
     float u_Time;
     float u_SpotLightCount;
+    uint u_ShadingModelMask;
 };

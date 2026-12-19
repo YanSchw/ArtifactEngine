@@ -175,9 +175,11 @@ String GetFragmentOutputs(RenderPath InPath) {
                        "layout(location = {1}) out vec4 outNormal;\n"
                        "layout(location = {2}) out vec4 outEmissive;\n"
                        "layout(location = {3}) out vec4 outNodeId;\n"
-                       "layout(location = {4}) out uint outShadingMask;\n",
+                       "layout(location = {4}) out uint outShadingMask;\n"
+                       "layout(location = {5}) out vec4 outMaterial;\n"
+                       "layout(location = {6}) out vec4 outCustomData;\n",
                        GBufferLayout::Albedo, GBufferLayout::Normal, GBufferLayout::Emissive, GBufferLayout::NodeId,
-                       GBufferLayout::ShadingMask);
+                       GBufferLayout::ShadingMask, GBufferLayout::Material, GBufferLayout::CustomData);
 }
 
 } // namespace
@@ -470,8 +472,10 @@ RenderPath ShaderTemplate::ResolveRenderPath(const Map<String, String>& InStates
         return RenderPath::Decal;
     }
     const String blend = ResolveState("blend", InStates);
+    const String depth = ResolveState("depth", InStates);
     const bool opaque = blend.empty() || blend == "Opaque";
-    return opaque && path == "Deferred" ? RenderPath::Deferred : RenderPath::Forward;
+    const bool writesDepth = depth.empty() || depth == "TestWrite" || depth == "Write";
+    return opaque && writesDepth && path == "Deferred" ? RenderPath::Deferred : RenderPath::Forward;
 }
 
 String ShaderTemplate::Expand(const Map<String, ShaderPropertyCode>& InCode, const Map<String, String>& InStates,

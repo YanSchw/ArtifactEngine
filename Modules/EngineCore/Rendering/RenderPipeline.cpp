@@ -191,7 +191,7 @@ void RenderPipeline::DrawBufferView(const RenderBufferView& InView, FrameBuffer&
     uniforms.InverseProjection = InContext.Camera ? glm::inverse(InContext.Camera->GetProjectionMatrix()) : Mat4(1.0f);
     const ImageFormat format = image->GetDesc().Format;
     const bool linear = !depth && (IsSrgbFormat(format) || format == ImageFormat::RGBA16F || format == ImageFormat::RGBA32F);
-    uniforms.Params = Vec4((float)InView.Kind, linear ? 1.0f : 0.0f, 0.0f, 0.0f);
+    uniforms.Params = Vec4((float)InView.Kind, linear ? 1.0f : 0.0f, (float)InView.Channel, 0.0f);
     void* mapped = m_BufferViewUniforms->MapData(sizeof(uniforms), 0);
     memcpy(mapped, &uniforms, sizeof(uniforms));
     m_BufferViewUniforms->UnmapData();

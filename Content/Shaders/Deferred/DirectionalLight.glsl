@@ -10,14 +10,13 @@ void main() {
 }
 
 #type frag
-#include "/Shaders/Deferred/Common.glsl"
-#include "/Shaders/Common/Lighting.glsl"
+#include "/Shaders/Deferred/DefaultLit.glsl"
 
 void main() {
-    GBufferTexel texel;
-    if (!ReadGBuffer(texel)) {
+    PbrSurface surface;
+    if (!ReadDefaultLitSurface(surface)) {
         discard;
     }
-    outColor = vec4(texel.Albedo * SunLighting(texel.WorldPosition, texel.Normal), 1.0);
+    outColor = vec4(CalculateDirectionalLight(surface), 1.0);
     outNodeId = vec4(0.0);
 }

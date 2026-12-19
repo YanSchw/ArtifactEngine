@@ -46,5 +46,5 @@ struct SceneUniformData {
     float PointLightCount = 0.0f;
     float Time = 0.0f;
     float SpotLightCount = 0.0f;
-    float Padding = 0.0f;
+    uint32_t ShadingModelMask = 0;
 };

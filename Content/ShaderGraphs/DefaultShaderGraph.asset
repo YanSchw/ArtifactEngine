@@ -37,8 +37,68 @@
                             "Z": 0.0
                         },
                         "Direction": "Input",
-                        "Name": "Emissive",
+                        "Name": "Metallic",
+                        "TypeName": "float"
+                    },
+                    {
+                        "$type": "GraphPin",
+                        "DefaultValue": {
+                            "W": 0.5,
+                            "X": 0.5,
+                            "Y": 0.5,
+                            "Z": 0.5
+                        },
+                        "Direction": "Input",
+                        "Name": "Roughness",
+                        "TypeName": "float"
+                    },
+                    {
+                        "$type": "GraphPin",
+                        "DefaultValue": {
+                            "W": 0.5,
+                            "X": 0.5,
+                            "Y": 0.5,
+                            "Z": 0.5
+                        },
+                        "Direction": "Input",
+                        "Name": "Specular",
+                        "TypeName": "float"
+                    },
+                    {
+                        "$type": "GraphPin",
+                        "DefaultValue": {
+                            "W": 0.0,
+                            "X": 0.0,
+                            "Y": 0.0,
+                            "Z": 1.0
+                        },
+                        "Direction": "Input",
+                        "Name": "Normal",
                         "TypeName": "vec3"
+                    },
+                    {
+                        "$type": "GraphPin",
+                        "DefaultValue": {
+                            "W": 1.0,
+                            "X": 1.0,
+                            "Y": 1.0,
+                            "Z": 1.0
+                        },
+                        "Direction": "Input",
+                        "Name": "AmbientOcclusion",
+                        "TypeName": "float"
+                    },
+                    {
+                        "$type": "GraphPin",
+                        "DefaultValue": {
+                            "W": 0.0,
+                            "X": 0.0,
+                            "Y": 0.0,
+                            "Z": 0.0
+                        },
+                        "Direction": "Input",
+                        "Name": "Emissive",
+                        "TypeName": "vec4"
                     },
                     {
                         "$type": "GraphPin",
@@ -51,6 +111,18 @@
                         "Direction": "Input",
                         "Name": "Opacity",
                         "TypeName": "float"
+                    },
+                    {
+                        "$type": "GraphPin",
+                        "DefaultValue": {
+                            "W": 0.0,
+                            "X": 0.0,
+                            "Y": 0.0,
+                            "Z": 0.0
+                        },
+                        "Direction": "Input",
+                        "Name": "ShadingMask",
+                        "TypeName": "uint"
                     }
                 ],
                 "PositionX": 320.0,
@@ -71,7 +143,7 @@
             },
             "Identifier": "BaseColor_",
             "Name": "BaseColor",
-            "Type": "Vec4"
+            "Type": "Color"
         },
         {
             "DefaultValue": {
@@ -80,9 +152,64 @@
                 "Y": 0.0,
                 "Z": 0.0
             },
+            "Identifier": "Metallic_",
+            "Name": "Metallic",
+            "Type": "Float"
+        },
+        {
+            "DefaultValue": {
+                "W": 0.5,
+                "X": 0.5,
+                "Y": 0.5,
+                "Z": 0.5
+            },
+            "Identifier": "Roughness_",
+            "Name": "Roughness",
+            "Type": "Float"
+        },
+        {
+            "DefaultValue": {
+                "W": 0.5,
+                "X": 0.5,
+                "Y": 0.5,
+                "Z": 0.5
+            },
+            "Identifier": "Specular_",
+            "Name": "Specular",
+            "Type": "Float"
+        },
+        {
+            "DefaultValue": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 1.0
+            },
+            "Identifier": "Normal_",
+            "Name": "Normal",
+            "Type": "Vec3"
+        },
+        {
+            "DefaultValue": {
+                "W": 1.0,
+                "X": 1.0,
+                "Y": 1.0,
+                "Z": 1.0
+            },
+            "Identifier": "AmbientOcclusion_",
+            "Name": "AmbientOcclusion",
+            "Type": "Float"
+        },
+        {
+            "DefaultValue": {
+                "W": 1.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+            },
             "Identifier": "Emissive_",
             "Name": "Emissive",
-            "Type": "Vec3"
+            "Type": "Color"
         },
         {
             "DefaultValue": {
@@ -94,6 +221,17 @@
             "Identifier": "Opacity_",
             "Name": "Opacity",
             "Type": "Float"
+        },
+        {
+            "DefaultValue": {
+                "W": 0.0,
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0
+            },
+            "Identifier": "ShadingMask_",
+            "Name": "ShadingMask",
+            "Type": "UInt"
         }
     ],
     "m_StateNames": [],
