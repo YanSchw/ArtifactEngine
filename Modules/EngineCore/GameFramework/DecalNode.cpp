@@ -1,7 +1,7 @@
 #include "DecalNode.h"
 #include "StaticMeshNode.h"
 #include "Assets/Material.h"
-#include "Rendering/ShaderData.h"
+#include "RHI/ShaderData.h"
 
 DecalNode::DecalNode() {
     m_ShaderData = new ShaderData();

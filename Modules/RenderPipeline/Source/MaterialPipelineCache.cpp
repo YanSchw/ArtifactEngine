@@ -1,15 +1,15 @@
 #include "MaterialPipelineCache.h"
 #include "Assets/Material.h"
 #include "Assets/Texture2D.h"
-#include "Rendering/Buffer.h"
-#include "Rendering/FrameBuffer.h"
-#include "Rendering/Pipeline.h"
+#include "RHI/Buffer.h"
+#include "RHI/FrameBuffer.h"
+#include "RHI/Pipeline.h"
 #include "Rendering/RenderPass.h"
-#include "Rendering/RenderingAPI.h"
-#include "Rendering/Sampler.h"
-#include "Rendering/Shader.h"
+#include "RHI/RenderingAPI.h"
+#include "RHI/Sampler.h"
+#include "RHI/Shader.h"
 #include "Rendering/ShaderTemplate.h"
-#include "Rendering/Texture.h"
+#include "RHI/Texture.h"
 
 MaterialPipelineCache::MaterialPipelineCache(const Array<ShaderDataType>& InVertexLayout) : m_VertexLayout(InVertexLayout) {
     SamplerDesc samplerDesc;

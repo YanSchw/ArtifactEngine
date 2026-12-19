@@ -1,12 +1,12 @@
 #include "SkyPass.h"
 #include "Assets/Texture2D.h"
-#include "Rendering/Buffer.h"
-#include "Rendering/FrameBuffer.h"
+#include "RHI/Buffer.h"
+#include "RHI/FrameBuffer.h"
 #include "Rendering/RenderStage.h"
-#include "Rendering/Sampler.h"
-#include "Rendering/Shader.h"
+#include "RHI/Sampler.h"
+#include "RHI/Shader.h"
 #include "Rendering/ShaderLibrary.h"
-#include "Rendering/Texture.h"
+#include "RHI/Texture.h"
 #include "GameFramework/SkyboxNode.h"
 
 #include <cstring>

@@ -4,7 +4,7 @@
 #include "Tabs/MajorTab.h"
 #include "Assets/AssetManager.h"
 #include "Assets/CollectionAsset.h"
-#include "Rendering/RenderingAPI.h"
+#include "RHI/RenderingAPI.h"
 
 CollectionSettingsWindow::CollectionSettingsWindow(const WindowParams& InParams)
     : DialogWindow(InParams) {

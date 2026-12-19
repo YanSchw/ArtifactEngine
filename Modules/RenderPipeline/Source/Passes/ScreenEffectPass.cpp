@@ -1,7 +1,7 @@
 #include "ScreenEffectPass.h"
-#include "Rendering/FrameBuffer.h"
-#include "Rendering/Sampler.h"
-#include "Rendering/Shader.h"
+#include "RHI/FrameBuffer.h"
+#include "RHI/Sampler.h"
+#include "RHI/Shader.h"
 #include "Rendering/ShaderLibrary.h"
 
 void ScreenEffectPass::Initialize() {

@@ -1,6 +1,6 @@
 #include "PostProcessPass.h"
-#include "FrameBuffer.h"
-#include "RenderingAPI.h"
+#include "RHI/FrameBuffer.h"
+#include "RHI/RenderingAPI.h"
 
 void PostProcessChain::Begin(FrameBuffer& InScene) {
     m_Scene = &InScene;

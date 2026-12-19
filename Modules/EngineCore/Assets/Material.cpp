@@ -3,8 +3,8 @@
 #include "Assets/AssetManager.h"
 #include "Assets/ShaderGraph.h"
 #include "Assets/Texture2D.h"
-#include "Rendering/Buffer.h"
-#include "Rendering/RenderingAPI.h"
+#include "RHI/Buffer.h"
+#include "RHI/RenderingAPI.h"
 #include "Rendering/ShaderTemplate.h"
 
 Material* Material::CreateEmpty(const String& InDirectory, const String& InName) {

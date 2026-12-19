@@ -5,13 +5,13 @@
 #include "SkeletalMeshNode.h"
 #include "StaticMeshNode.h"
 #include "World.h"
-#include "Rendering/Buffer.h"
-#include "Rendering/FrameBuffer.h"
-#include "Rendering/Pipeline.h"
-#include "Rendering/RenderingAPI.h"
-#include "Rendering/RenderingCommand.h"
+#include "RHI/Buffer.h"
+#include "RHI/FrameBuffer.h"
+#include "RHI/Pipeline.h"
+#include "RHI/RenderingAPI.h"
+#include "RHI/RenderingCommand.h"
 #include "Rendering/ShaderLibrary.h"
-#include "Rendering/VertexBuffer.h"
+#include "RHI/VertexBuffer.h"
 
 bool ShadowDepthRenderer::Initialize(const SharedObjectPtr<FrameBuffer>& InTarget) {
     Release();

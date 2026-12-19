@@ -25,7 +25,7 @@
 #include "GameFramework/UISvg.h"
 #include "GameFramework/UIImage.h"
 #include "GameFramework/UITextArea.h"
-#include "Rendering/Texture.h"
+#include "RHI/Texture.h"
 #include "Object/Enum.h"
 #include "Object/Function.h"
 #include "Assets/AssetManager.h"

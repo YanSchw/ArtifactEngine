@@ -1,5 +1,5 @@
 #pragma once
-#include "Rendering/RenderingAPI.h"
+#include "RHI/RenderingAPI.h"
 #include "WebGLCommon.h"
 #include "WebGLAPI.gen.h"
 

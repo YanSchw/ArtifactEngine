@@ -1,7 +1,7 @@
 #pragma once
 #include "RenderPass.h"
-#include "Image.h"
-#include "Buffer.h"
+#include "RHI/Image.h"
+#include "RHI/Buffer.h"
 #include <cstring>
 #include "PostProcessPass.gen.h"
 

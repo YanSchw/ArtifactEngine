@@ -1,5 +1,5 @@
 #pragma once
-#include "Rendering/Buffer.h"
+#include "RHI/Buffer.h"
 #include "WebGLCommon.h"
 #include "WebGLBuffer.gen.h"
 

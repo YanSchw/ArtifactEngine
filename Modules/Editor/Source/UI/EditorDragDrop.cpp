@@ -4,7 +4,7 @@
 #include "GameFramework/UICanvas.h"
 #include "Assets/Asset.h"
 #include "Assets/Font.h"
-#include "Rendering/Texture.h"
+#include "RHI/Texture.h"
 #include "Rendering/UIDrawList.h"
 #include <algorithm>
 

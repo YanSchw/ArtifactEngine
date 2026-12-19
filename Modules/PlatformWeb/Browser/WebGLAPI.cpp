@@ -10,9 +10,9 @@
 #include "WebGLTexture.h"
 #include "WebGLVertexBuffer.h"
 
-#include "Rendering/ComputePipeline.h"
-#include "Rendering/ShaderData.h"
-#include "Rendering/Surface.h"
+#include "RHI/ComputePipeline.h"
+#include "RHI/ShaderData.h"
+#include "RHI/Surface.h"
 
 // std140 rounds the push-constant block (mat4 + uint) up to a multiple of 16.
 static constexpr GLsizeiptr s_ShaderDataSize = 80;

@@ -1,5 +1,5 @@
 #pragma once
-#include "Rendering/Image.h"
+#include "RHI/Image.h"
 #include <vulkan/vulkan.h>
 
 class VulkanHelpers {

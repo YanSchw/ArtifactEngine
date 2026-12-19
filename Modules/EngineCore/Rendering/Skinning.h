@@ -1,6 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "Vertex.h"
+#include "RHI/Vertex.h"
 
 class UniformBuffer;
 

@@ -1,5 +1,5 @@
 #pragma once
-#include "Rendering/Texture.h"
+#include "RHI/Texture.h"
 #include "VulkanAPI.h"
 
 #include <vulkan/vulkan.h>

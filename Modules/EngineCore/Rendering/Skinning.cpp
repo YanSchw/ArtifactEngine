@@ -1,6 +1,6 @@
 #include "Skinning.h"
-#include "Buffer.h"
-#include "RenderingAPI.h"
+#include "RHI/Buffer.h"
+#include "RHI/RenderingAPI.h"
 
 void Skinning::AddInfluence(Vec4& InOutIndices, Vec4& InOutWeights, int32_t InBone, float InWeight) {
     if (InWeight <= 0.0f) {

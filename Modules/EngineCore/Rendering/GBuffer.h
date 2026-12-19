@@ -1,5 +1,5 @@
 #pragma once
-#include "Image.h"
+#include "RHI/Image.h"
 
 /** What a Deferred material writes, in output location order, and where the lighting reads it back.
  *  Mirrored by /Shaders/Deferred/Common.glsl. */

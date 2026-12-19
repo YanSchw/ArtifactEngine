@@ -1,9 +1,9 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "Rendering/Image.h"
-#include "Rendering/Sampler.h"
-#include "Rendering/ShaderDataType.h"
-#include "Rendering/ShaderSource.h"
+#include "RHI/Image.h"
+#include "RHI/Sampler.h"
+#include "RHI/ShaderDataType.h"
+#include "RHI/ShaderSource.h"
 
 #include <GLES3/gl3.h>
 

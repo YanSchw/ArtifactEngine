@@ -3,7 +3,7 @@
 #include "AssetCompression.h"
 #include "Common/Types.h"
 #include "Object/Pointer.h"
-#include "Rendering/Image.h"
+#include "RHI/Image.h"
 #include "Texture2D.gen.h"
 
 class Texture;

@@ -3,8 +3,8 @@
 #include "SkeletonNode.h"
 #include "Assets/Material.h"
 #include "Assets/SkeletalMesh.h"
-#include "Rendering/RenderingAPI.h"
-#include "Rendering/ShaderData.h"
+#include "RHI/RenderingAPI.h"
+#include "RHI/ShaderData.h"
 
 SkeletalMeshNode::SkeletalMeshNode() {
     m_PerMeshShaderData = new ShaderData();

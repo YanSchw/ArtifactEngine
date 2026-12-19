@@ -1,5 +1,5 @@
 #pragma once
-#include "Rendering/Pipeline.h"
+#include "RHI/Pipeline.h"
 #include "WebGLCommon.h"
 #include "WebGLPipeline.gen.h"
 

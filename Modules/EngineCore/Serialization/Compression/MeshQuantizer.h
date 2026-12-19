@@ -1,6 +1,6 @@
 #pragma once
 #include "Common/Types.h"
-#include "Rendering/Vertex.h"
+#include "RHI/Vertex.h"
 
 class ChunkReader;
 class ChunkWriter;

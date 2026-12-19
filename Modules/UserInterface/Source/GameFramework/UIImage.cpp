@@ -1,6 +1,6 @@
 #include "UIImage.h"
 #include "Rendering/UIDrawList.h"
-#include "Rendering/Texture.h"
+#include "RHI/Texture.h"
 #include <algorithm>
 #include <cmath>
 

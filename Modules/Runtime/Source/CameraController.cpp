@@ -1,6 +1,6 @@
 #include "CameraController.h"
 
-#include "Rendering/Surface.h"
+#include "RHI/Surface.h"
 #include "Assets/AssetManager.h"
 #include "Common/UUID.h"
 #include "InputSystem/InputSystem.h"

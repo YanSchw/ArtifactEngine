@@ -1,7 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "RenderingAPI.h"
-#include "RenderTiming.h"
+#include "RHI/RenderingAPI.h"
+#include "RHI/RenderTiming.h"
 #include "GameFramework/PostProcessParams.h"
 #include "RenderPass.gen.h"
 

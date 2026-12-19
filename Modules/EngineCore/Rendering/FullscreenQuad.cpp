@@ -1,8 +1,8 @@
 #include "FullscreenQuad.h"
-#include "VertexBuffer.h"
-#include "Buffer.h"
-#include "Shader.h"
-#include "Image.h"
+#include "RHI/VertexBuffer.h"
+#include "RHI/Buffer.h"
+#include "RHI/Shader.h"
+#include "RHI/Image.h"
 
 FullscreenQuad::FullscreenQuad() {
     const Array<Vertex> vertices = {

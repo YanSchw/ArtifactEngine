@@ -1,5 +1,5 @@
 #pragma once
-#include "Rendering/Surface.h"
+#include "RHI/Surface.h"
 #include "Common/Types.h"
 #include "Common/Array.h"
 #include "Common/String.h"

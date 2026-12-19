@@ -2,7 +2,7 @@
 #include "CoreMinimal.h"
 #include "Platform/Platform.h"
 
-#include "Rendering/Surface.h"
+#include "RHI/Surface.h"
 #include "InputSystem/InputSystem.h"
 #include "InputSystem/GamepadDevice.h"
 #include "InputSystem/KeyboardDevice.h"
@@ -13,7 +13,7 @@
 #include "Assets/Font.h"
 #include "Core/EngineConfig.h"
 #include "Rendering/RenderPipeline.h"
-#include "Rendering/RenderingAPI.h"
+#include "RHI/RenderingAPI.h"
 #include "Rendering/ShaderLibrary.h"
 #include "Assets/AssetManager.h"
 #include "Audio/AudioEngine.h"

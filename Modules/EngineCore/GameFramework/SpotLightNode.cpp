@@ -1,10 +1,10 @@
 #include "SpotLightNode.h"
 #include "DirectionalLightNode.h"
-#include "Rendering/FrameBuffer.h"
-#include "Rendering/Image.h"
-#include "Rendering/RenderingAPI.h"
-#include "Rendering/RenderingCommand.h"
-#include "Rendering/Sampler.h"
+#include "RHI/FrameBuffer.h"
+#include "RHI/Image.h"
+#include "RHI/RenderingAPI.h"
+#include "RHI/RenderingCommand.h"
+#include "RHI/Sampler.h"
 
 void SpotShadowMaps::Resize(uint32_t InResolution, int32_t InLayerCount) {
     if (m_Image.Get() && m_Resolution == InResolution && GetLayerCount() == InLayerCount) {

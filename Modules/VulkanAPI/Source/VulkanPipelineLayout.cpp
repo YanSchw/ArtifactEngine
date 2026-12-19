@@ -3,7 +3,7 @@
 #include "VulkanImage.h"
 #include "VulkanSampler.h"
 
-#include "Rendering/ShaderData.h"
+#include "RHI/ShaderData.h"
 
 #include <vector>
 

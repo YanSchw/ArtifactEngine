@@ -3,7 +3,7 @@
 #include "Platform/Platform.h"
 #include "Platform/FileIO.h"
 #include "Core/EngineConfig.h"
-#include "Rendering/RenderingAPI.h"
+#include "RHI/RenderingAPI.h"
 #include "Rendering/ShaderLibrary.h"
 #include "Serialization/ChunkedBinary.h"
 #include "Assets/AssetManager.h"

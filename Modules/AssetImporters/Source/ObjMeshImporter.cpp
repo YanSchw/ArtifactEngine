@@ -1,5 +1,5 @@
 #include "ObjMeshImporter.h"
-#include "Rendering/Vertex.h"
+#include "RHI/Vertex.h"
 
 #include <fstream>
 #include <sstream>

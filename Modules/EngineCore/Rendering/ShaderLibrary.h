@@ -1,6 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "CompiledShader.h"
+#include "RHI/CompiledShader.h"
 #include "Platform/Platform.h"
 #include "ShaderLibrary.gen.h"
 

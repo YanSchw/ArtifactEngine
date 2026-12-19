@@ -2,11 +2,11 @@
 
 #include "CameraNode.h"
 #include "World.h"
-#include "Rendering/FrameBuffer.h"
-#include "Rendering/Image.h"
-#include "Rendering/RenderingAPI.h"
-#include "Rendering/RenderingCommand.h"
-#include "Rendering/Sampler.h"
+#include "RHI/FrameBuffer.h"
+#include "RHI/Image.h"
+#include "RHI/RenderingAPI.h"
+#include "RHI/RenderingCommand.h"
+#include "RHI/Sampler.h"
 
 SharedObjectPtr<Sampler> ShadowMaps::CreateSampler() {
     SamplerDesc samplerDesc;

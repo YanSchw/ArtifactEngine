@@ -1,13 +1,13 @@
 #include "DebugDraw.h"
 #include "CameraNode.h"
 #include "World.h"
-#include "Rendering/Buffer.h"
-#include "Rendering/FrameBuffer.h"
-#include "Rendering/Pipeline.h"
-#include "Rendering/RenderingAPI.h"
-#include "Rendering/Shader.h"
+#include "RHI/Buffer.h"
+#include "RHI/FrameBuffer.h"
+#include "RHI/Pipeline.h"
+#include "RHI/RenderingAPI.h"
+#include "RHI/Shader.h"
 #include "Rendering/ShaderLibrary.h"
-#include "Rendering/VertexBuffer.h"
+#include "RHI/VertexBuffer.h"
 
 #include <glm/gtc/constants.hpp>
 #include <cstring>

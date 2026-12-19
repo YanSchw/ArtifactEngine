@@ -6,7 +6,7 @@
 #include "Assets/AssetManager.h"
 #include "GameFramework/DebugDraw.h"
 #include "Platform/PlatformHooks.h"
-#include "Rendering/RenderingAPI.h"
+#include "RHI/RenderingAPI.h"
 
 static Engine* s_EngineInstance = nullptr;
 

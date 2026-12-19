@@ -5,9 +5,9 @@
 #include "Core/EngineConfig.h"
 #include "Graph/ShaderGraphNodes.h"
 #include "Graph/ShaderNodeGraph.h"
-#include "Rendering/Buffer.h"
-#include "Rendering/RenderingAPI.h"
-#include "Rendering/Shader.h"
+#include "RHI/Buffer.h"
+#include "RHI/RenderingAPI.h"
+#include "RHI/Shader.h"
 #include "Rendering/ShaderLibrary.h"
 
 #include <format>

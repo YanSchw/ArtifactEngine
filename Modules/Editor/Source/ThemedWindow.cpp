@@ -6,7 +6,7 @@
 #include "GameFramework/UICanvas.h"
 #include "GameFramework/UIQuad.h"
 #include "GameFramework/UISvg.h"
-#include "Rendering/RenderingAPI.h"
+#include "RHI/RenderingAPI.h"
 #include "Rendering/UIRenderer.h"
 #include "InputSystem/KeyboardDevice.h"
 #include "InputSystem/KeyCodes.h"

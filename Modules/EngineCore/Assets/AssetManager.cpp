@@ -7,7 +7,7 @@
 #include "Serialization/Json.h"
 #include "Core/EngineConfig.h"
 #include "Platform/PlatformHooks.h"
-#include "Rendering/RenderingAPI.h"
+#include "RHI/RenderingAPI.h"
 
 #include <thread>
 #include <mutex>

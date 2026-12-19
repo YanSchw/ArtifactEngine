@@ -45,7 +45,7 @@
 #include "Tabs/AnimationGraphEditorTab.h"
 #include "UI/UIContextMenu.h"
 #include "UI/UIMenuModel.h"
-#include "Rendering/Texture.h"
+#include "RHI/Texture.h"
 #include "Core/EngineConfig.h"
 #include "Core/Log.h"
 #include "Platform/FileIO.h"

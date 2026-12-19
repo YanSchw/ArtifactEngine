@@ -1,7 +1,7 @@
 #pragma once
 #include "Rendering/RenderPipeline.h"
 #include "Rendering/FullscreenQuad.h"
-#include "Rendering/Image.h"
+#include "RHI/Image.h"
 #include "Rendering/PostProcessPass.h"
 #include "Object/Pointer.h"
 #include "GameFramework/DirectionalLightNode.h"

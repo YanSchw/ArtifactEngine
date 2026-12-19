@@ -1,9 +1,9 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "Rendering/Vertex.h"
-#include "Rendering/RenderingCommand.h"
-#include "Rendering/Image.h"
-#include "Rendering/CompiledShader.h"
+#include "RHI/Vertex.h"
+#include "RHI/RenderingCommand.h"
+#include "RHI/Image.h"
+#include "RHI/CompiledShader.h"
 
 #include <array>
 #include <functional>

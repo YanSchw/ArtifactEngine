@@ -1,8 +1,8 @@
 #include "BloomPass.h"
-#include "Rendering/Buffer.h"
-#include "Rendering/FrameBuffer.h"
-#include "Rendering/Sampler.h"
-#include "Rendering/Shader.h"
+#include "RHI/Buffer.h"
+#include "RHI/FrameBuffer.h"
+#include "RHI/Sampler.h"
+#include "RHI/Shader.h"
 #include "Rendering/ShaderLibrary.h"
 
 static constexpr uint32_t s_BloomSourceBinding = 16;

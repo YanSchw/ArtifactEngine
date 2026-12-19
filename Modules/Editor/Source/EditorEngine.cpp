@@ -7,7 +7,7 @@
 #include "Settings/EditorSettings.h"
 #include "Settings/EditorCache.h"
 #include "Tabs/SceneEditorTab.h"
-#include "Rendering/RenderingAPI.h"
+#include "RHI/RenderingAPI.h"
 #include "Rendering/ShaderLibrary.h"
 #include "Assets/AssetManager.h"
 #include "UI/EditorIcons.h"

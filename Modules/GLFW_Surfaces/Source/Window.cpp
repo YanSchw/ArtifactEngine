@@ -3,7 +3,7 @@
 #include "Core/EngineConfig.h"
 #include "Platform/Platform.h"
 #include "Platform/PlatformHooks.h"
-#include "Rendering/RenderingAPI.h"
+#include "RHI/RenderingAPI.h"
 #include "Serialization/Assets/Texture2DImporter.h"
 
 #include "GLFWKeyboardDevice.h"

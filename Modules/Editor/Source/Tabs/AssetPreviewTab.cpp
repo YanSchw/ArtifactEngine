@@ -5,7 +5,7 @@
 #include "Assets/Material.h"
 #include "Assets/Mesh.h"
 #include "Rendering/RenderPipeline.h"
-#include "Rendering/RenderTargetTexture.h"
+#include "RHI/RenderTargetTexture.h"
 #include "GameFramework/CameraNode.h"
 #include "GameFramework/StaticMeshNode.h"
 #include "GameFramework/UIImage.h"

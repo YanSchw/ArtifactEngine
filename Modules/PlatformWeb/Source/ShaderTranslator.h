@@ -1,7 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "Rendering/CompiledShader.h"
-#include "Rendering/ShaderSource.h"
+#include "RHI/CompiledShader.h"
+#include "RHI/ShaderSource.h"
 
 struct TranslatedStage {
     ShaderStage Stage = ShaderStage::Vertex;

@@ -2,8 +2,8 @@
 #include "CoreMinimal.h"
 #include "Common/UUID.h"
 #include "Rendering/ShaderGraphTypes.h"
-#include "Rendering/Vertex.h"
-#include "Rendering/PipelineResources.h"
+#include "RHI/Vertex.h"
+#include "RHI/PipelineResources.h"
 
 #include <unordered_map>
 

@@ -1,6 +1,6 @@
 #pragma once
-#include "Rendering/Shader.h"
-#include "Rendering/RenderingAPI.h"
+#include "RHI/Shader.h"
+#include "RHI/RenderingAPI.h"
 #include "VulkanAPI.h"
 
 #include <vulkan/vulkan.h>

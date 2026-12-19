@@ -1,7 +1,7 @@
 #pragma once
 #include "Common/Array.h"
 #include "Common/Types.h"
-#include "Rendering/ShaderDataType.h"
+#include "RHI/ShaderDataType.h"
 
 struct GizmoVertex {
     Vec3 Position;

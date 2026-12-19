@@ -1,5 +1,5 @@
 #pragma once
-#include "Rendering/ShaderCompiler.h"
+#include "RHI/ShaderCompiler.h"
 #include "VulkanShaderCompiler.gen.h"
 
 class VulkanShaderCompiler : public ShaderCompiler {

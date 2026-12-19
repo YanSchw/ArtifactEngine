@@ -1,5 +1,5 @@
 #pragma once
-#include "Rendering/Image.h"
+#include "RHI/Image.h"
 #include "VulkanAPI.h"
 
 #include <vulkan/vulkan.h>

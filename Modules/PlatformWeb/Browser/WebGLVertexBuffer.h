@@ -1,5 +1,5 @@
 #pragma once
-#include "Rendering/VertexBuffer.h"
+#include "RHI/VertexBuffer.h"
 #include "WebGLCommon.h"
 #include "WebGLVertexBuffer.gen.h"
 

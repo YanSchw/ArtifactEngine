@@ -1,6 +1,6 @@
 #pragma once
-#include "Rendering/Buffer.h"
-#include "Rendering/RenderingAPI.h"
+#include "RHI/Buffer.h"
+#include "RHI/RenderingAPI.h"
 #include "VulkanAPI.h"
 
 #include <vulkan/vulkan.h>

@@ -2,9 +2,9 @@
 #include "UIDrawList.h"
 #include "GameFramework/UICanvas.h"
 #include "GameFramework/UIWorld.h"
-#include "Rendering/FrameBuffer.h"
+#include "RHI/FrameBuffer.h"
 #include "Rendering/RenderStage.h"
-#include "Rendering/RenderingAPI.h"
+#include "RHI/RenderingAPI.h"
 
 void UIRenderPass::ReleaseDeadCanvases() {
     bool waited = false;

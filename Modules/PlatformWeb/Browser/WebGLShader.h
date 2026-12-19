@@ -1,5 +1,5 @@
 #pragma once
-#include "Rendering/Shader.h"
+#include "RHI/Shader.h"
 #include "WebGLCommon.h"
 #include "WebGLShader.gen.h"
 

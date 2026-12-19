@@ -1,6 +1,6 @@
 #pragma once
-#include "Rendering/Pipeline.h"
-#include "Rendering/RenderingAPI.h"
+#include "RHI/Pipeline.h"
+#include "RHI/RenderingAPI.h"
 #include "VulkanAPI.h"
 #include "VulkanPipelineLayout.h"
 

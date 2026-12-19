@@ -1,5 +1,5 @@
 #pragma once
-#include "Rendering/PipelineResources.h"
+#include "RHI/PipelineResources.h"
 #include "VulkanAPI.h"
 
 #include <vulkan/vulkan.h>

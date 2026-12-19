@@ -1,6 +1,6 @@
 #pragma once
 #include "Common/Types.h"
-#include "Rendering/ShaderDataType.h"
+#include "RHI/ShaderDataType.h"
 
 struct UIVertex {
     Vec3 Position;

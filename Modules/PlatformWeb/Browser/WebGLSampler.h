@@ -1,5 +1,5 @@
 #pragma once
-#include "Rendering/Sampler.h"
+#include "RHI/Sampler.h"
 #include "WebGLCommon.h"
 #include "WebGLSampler.gen.h"
 

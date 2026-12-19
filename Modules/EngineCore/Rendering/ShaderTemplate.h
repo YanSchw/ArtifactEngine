@@ -1,7 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "ShaderGraphTypes.h"
-#include "ShaderSource.h"
+#include "RHI/ShaderSource.h"
 
 struct ShaderPropertyCode {
     String Prelude;

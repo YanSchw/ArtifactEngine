@@ -13,13 +13,13 @@
 #include "Core/Log.h"
 #include "Core/EngineConfig.h"
 #include "Platform/Platform.h"
-#include "Rendering/Surface.h"
+#include "RHI/Surface.h"
 #include "VulkanPresentation.h"
 
 #include <cstdlib>
 #include <filesystem>
-#include "Rendering/Vertex.h"
-#include "Rendering/ShaderData.h"
+#include "RHI/Vertex.h"
+#include "RHI/ShaderData.h"
 
 #include "Helpers.h"
 #include "VulkanVertexBuffer.h"

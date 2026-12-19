@@ -4,7 +4,7 @@
 #include "Core/Log.h"
 #include "GameFramework/DebugDraw.h"
 #include "GameFramework/Node3D.h"
-#include "Rendering/Vertex.h"
+#include "RHI/Vertex.h"
 #include "Serialization/Assets/MeshImporter.h"
 #include <unordered_set>
 

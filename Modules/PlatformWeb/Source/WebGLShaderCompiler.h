@@ -1,5 +1,5 @@
 #pragma once
-#include "Rendering/ShaderCompiler.h"
+#include "RHI/ShaderCompiler.h"
 #include "WebGLShaderCompiler.gen.h"
 
 /** Cooks the GLSL ES 3.00 a WebGL 2 build loads. The translation is pure text, so it runs on the

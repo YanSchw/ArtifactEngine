@@ -1,6 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "Pipeline.h"
+#include "RHI/Pipeline.h"
 
 class VertexBuffer;
 

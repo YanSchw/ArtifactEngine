@@ -1,6 +1,6 @@
 #pragma once
-#include "Rendering/VertexBuffer.h"
-#include "Rendering/RenderingAPI.h"
+#include "RHI/VertexBuffer.h"
+#include "RHI/RenderingAPI.h"
 #include "VulkanAPI.h"
 
 #include <vulkan/vulkan.h>

@@ -2,7 +2,7 @@
 #include "AssetImporter.h"
 #include "Assets/Mesh.h"
 #include "Common/Array.h"
-#include "Rendering/Vertex.h"
+#include "RHI/Vertex.h"
 #include "MeshImporter.gen.h"
 
 struct ImportedMeshBone {

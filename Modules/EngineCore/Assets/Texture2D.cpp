@@ -1,6 +1,6 @@
 #include "Texture2D.h"
-#include "Rendering/Texture.h"
-#include "Rendering/RenderingAPI.h"
+#include "RHI/Texture.h"
+#include "RHI/RenderingAPI.h"
 #include "Core/EngineConfig.h"
 #include "Core/EngineSettings.h"
 #include "Serialization/ChunkedBinary.h"

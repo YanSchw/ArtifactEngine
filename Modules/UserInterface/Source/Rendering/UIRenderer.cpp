@@ -3,15 +3,15 @@
 #include "Assets/Font.h"
 #include "GameFramework/UICanvas.h"
 
-#include "Rendering/Surface.h"
-#include "Rendering/Shader.h"
+#include "RHI/Surface.h"
+#include "RHI/Shader.h"
 #include "Rendering/ShaderLibrary.h"
-#include "Rendering/Sampler.h"
-#include "Rendering/Texture.h"
-#include "Rendering/Pipeline.h"
-#include "Rendering/RenderingAPI.h"
-#include "Rendering/VertexBuffer.h"
-#include "Rendering/Buffer.h"
+#include "RHI/Sampler.h"
+#include "RHI/Texture.h"
+#include "RHI/Pipeline.h"
+#include "RHI/RenderingAPI.h"
+#include "RHI/VertexBuffer.h"
+#include "RHI/Buffer.h"
 
 #include <cstring>
 

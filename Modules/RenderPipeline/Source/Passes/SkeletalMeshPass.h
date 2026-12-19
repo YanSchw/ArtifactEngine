@@ -1,6 +1,6 @@
 #pragma once
 #include "Rendering/RenderPass.h"
-#include "Rendering/ShaderSource.h"
+#include "RHI/ShaderSource.h"
 #include "Common/UUID.h"
 #include "MaterialPipelineCache.h"
 #include "SkeletalMeshPass.gen.h"

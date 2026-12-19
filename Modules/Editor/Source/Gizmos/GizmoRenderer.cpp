@@ -2,14 +2,14 @@
 #include "GizmoGeometry.h"
 #include "Assets/Mesh.h"
 #include "GameFramework/CameraNode.h"
-#include "Rendering/Buffer.h"
-#include "Rendering/FrameBuffer.h"
-#include "Rendering/Pipeline.h"
-#include "Rendering/RenderingAPI.h"
-#include "Rendering/Shader.h"
+#include "RHI/Buffer.h"
+#include "RHI/FrameBuffer.h"
+#include "RHI/Pipeline.h"
+#include "RHI/RenderingAPI.h"
+#include "RHI/Shader.h"
 #include "Rendering/ShaderLibrary.h"
-#include "Rendering/ShaderData.h"
-#include "Rendering/VertexBuffer.h"
+#include "RHI/ShaderData.h"
+#include "RHI/VertexBuffer.h"
 
 static SharedObjectPtr<Shader> s_GizmoShader;
 static SharedObjectPtr<Shader> s_OverlayShader;

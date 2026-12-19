@@ -1,6 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "ShaderDataType.h"
+#include "RHI/ShaderDataType.h"
 #include "ShaderGraphTypes.gen.h"
 
 ARTIFACT_ENUM();

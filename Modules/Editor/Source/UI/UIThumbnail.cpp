@@ -1,5 +1,5 @@
 #include "UIThumbnail.h"
-#include "Rendering/Texture.h"
+#include "RHI/Texture.h"
 
 void UIThumbnail::OnUIUpdate(const UIFrameContext& InContext) {
     UIImage::OnUIUpdate(InContext);

@@ -1,5 +1,5 @@
 #include "Font.h"
-#include "Rendering/Texture.h"
+#include "RHI/Texture.h"
 #include "Core/EngineConfig.h"
 #include "Core/Log.h"
 #include "Serialization/ChunkedBinary.h"

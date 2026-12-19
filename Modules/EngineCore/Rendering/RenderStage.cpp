@@ -1,6 +1,6 @@
 #include "RenderStage.h"
 #include "RenderPipeline.h"
-#include "FrameBuffer.h"
+#include "RHI/FrameBuffer.h"
 
 RenderStage* RenderStage::Create(RenderPipeline& InPipeline, RenderStageName InName) {
     AE_ASSERT(!InPipeline.FindStage(InName), "a pipeline cannot have two stages of the same name");
