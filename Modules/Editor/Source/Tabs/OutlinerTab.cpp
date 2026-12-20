@@ -215,6 +215,7 @@ void OutlinerTab::RebuildVisible() {
     m_Visible.Clear();
     m_Filter = ToLower(m_SearchField->Text);
     m_MatchCount = 0;
+    RevealSelection();
 
     World* world = GetEditedWorld();
     if (!world) {
@@ -455,13 +456,17 @@ void OutlinerTab::OnUIUpdate(const UIFrameContext& InContext) {
     }
 }
 
+static bool IsExpandedByDefault(Node* InNode) {
+    return !InNode->GetParent();
+}
+
 bool OutlinerTab::IsExpanded(Node* InNode) const {
-    for (const WeakObjectPtr<Node>& collapsed : m_Collapsed) {
-        if (collapsed.Get() == InNode) {
-            return false;
+    for (const WeakObjectPtr<Node>& toggled : m_Toggled) {
+        if (toggled.Get() == InNode) {
+            return !IsExpandedByDefault(InNode);
         }
     }
-    return true;
+    return IsExpandedByDefault(InNode);
 }
 
 void OutlinerTab::ToggleExpanded(Node* InNode) {
@@ -470,18 +475,32 @@ void OutlinerTab::ToggleExpanded(Node* InNode) {
 
 void OutlinerTab::SetExpanded(Node* InNode, bool InExpanded, bool InRecursive) {
     // Entries whose node died drop out on the way past.
-    for (int32_t i = m_Collapsed.Size() - 1; i >= 0; i--) {
-        Node* collapsed = m_Collapsed[i].Get();
-        if (!collapsed || collapsed == InNode) {
-            m_Collapsed.RemoveAt(i);
+    for (int32_t i = m_Toggled.Size() - 1; i >= 0; i--) {
+        Node* toggled = m_Toggled[i].Get();
+        if (!toggled || toggled == InNode) {
+            m_Toggled.RemoveAt(i);
         }
     }
-    if (!InExpanded && InNode->HasChildren()) {
-        m_Collapsed.Add(InNode);
+    if (InExpanded != IsExpandedByDefault(InNode)) {
+        m_Toggled.Add(InNode);
     }
     if (InRecursive) {
         for (uint32_t i = 0; i < InNode->GetChildCount(); i++) {
             SetExpanded(InNode->GetChild((int)i), InExpanded, true);
+        }
+    }
+}
+
+void OutlinerTab::RevealSelection() {
+    MajorTab* major = GetMajorTab();
+    Node* selected = major ? Cast<Node>(major->GetSoleSelection()) : nullptr;
+    if (selected == m_RevealedSelection.Get()) {
+        return;
+    }
+    m_RevealedSelection = selected;
+    for (Node* parent = selected ? selected->GetParent() : nullptr; parent; parent = parent->GetParent()) {
+        if (!IsExpanded(parent)) {
+            SetExpanded(parent, true);
         }
     }
 }

@@ -87,6 +87,7 @@ private:
     Node* PasteRecord(const NodeRecord& InRecord, Node& InParent);
     void SpawnDroppedAsset(class Asset* InAsset, const Vec2& InCursorPos);
     void RebuildVisible();
+    void RevealSelection();
     void AppendSubtree(Node* InNode, int InDepth);
     bool MatchesFilter(Node* InNode) const;
     bool SubtreeMatches(Node* InNode) const;
@@ -100,7 +101,8 @@ private:
     UILabel* m_FooterLabel = nullptr;
 
     Array<VisibleRow> m_Visible;
-    Array<WeakObjectPtr<Node>> m_Collapsed;
+    Array<WeakObjectPtr<Node>> m_Toggled;
+    WeakObjectPtr<Node> m_RevealedSelection;
     String m_Filter;  // lowercased search text, rebuilt each frame
     int m_MatchCount = 0;
 
