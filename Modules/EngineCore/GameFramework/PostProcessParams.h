@@ -177,7 +177,7 @@ struct VignetteParams {
     PROPERTY()
     Vec2 Center = Vec2(0.5f);
 
-    /** Colour the edges are pulled towards. */
+    /** Color the edges are pulled towards. */
     PROPERTY()
     Color Tint = Color(0.0f, 0.0f, 0.0f, 1.0f);
 };
@@ -201,7 +201,7 @@ struct FilmGrainParams {
     PROPERTY(Range = (0, 1))
     float LuminanceResponse = 0.8f;
 
-    /** 0 is monochrome grain, 1 gives each colour channel its own grain. */
+    /** 0 is monochrome grain, 1 gives each color channel its own grain. */
     PROPERTY(Range = (0, 1))
     float Colorfulness = 0.0f;
 
@@ -212,6 +212,64 @@ struct FilmGrainParams {
     /** Animates the grain; when off, the same pattern stays on screen. */
     PROPERTY()
     bool Animated = true;
+};
+
+/** Color adjustments made to the HDR image right before tonemapping. Every value defaults to neutral. */
+struct ColorGradingParams {
+    ARTIFACT_STRUCT();
+
+    PROPERTY()
+    bool Enabled = false;
+
+    /** White balance: negative cools the image towards blue, positive warms it towards yellow. */
+    PROPERTY(Range = (-100, 100))
+    float Temperature = 0.0f;
+
+    /** White balance: negative shifts the image towards green, positive towards magenta. */
+    PROPERTY(Range = (-100, 100))
+    float Tint = 0.0f;
+
+    /** Spreads tones away from (positive) or towards (negative) middle grey. */
+    PROPERTY(Range = (-100, 100))
+    float Contrast = 0.0f;
+
+    /** -100 is greyscale, 100 doubles the colourfulness. */
+    PROPERTY(Range = (-100, 100))
+    float Saturation = 0.0f;
+
+    /** Rotates every hue by this many degrees, keeping brightness. */
+    PROPERTY(Range = (-180, 180))
+    float HueShift = 0.0f;
+
+    /** Multiplied onto the image; white leaves it unchanged. */
+    PROPERTY()
+    Color ColorFilter = Color(1.0f, 1.0f, 1.0f, 1.0f);
+
+    /** Color shift of the shadows; white is neutral. */
+    PROPERTY()
+    Color Lift = Color(1.0f, 1.0f, 1.0f, 1.0f);
+
+    /** Raises or lowers the shadows. */
+    PROPERTY(Range = (-1, 1))
+    float LiftOffset = 0.0f;
+
+
+    /** Color shift of the midtones; white is neutral. */
+    PROPERTY()
+    Color Gamma = Color(1.0f, 1.0f, 1.0f, 1.0f);
+
+    /** Brightens or darkens the midtones. */
+    PROPERTY(Range = (-1, 1))
+    float GammaOffset = 0.0f;
+
+
+    /** Color shift of the highlights; white is neutral. */
+    PROPERTY()
+    Color Gain = Color(1.0f, 1.0f, 1.0f, 1.0f);
+
+    /** Brightens or darkens the highlights. */
+    PROPERTY(Range = (-1, 1))
+    float GainOffset = 0.0f;
 };
 
 ARTIFACT_ENUM();
@@ -251,6 +309,9 @@ struct PostProcessParams {
 
     PROPERTY()
     BloomParams Bloom;
+
+    PROPERTY()
+    ColorGradingParams ColorGrading;
 
     PROPERTY()
     TonemappingParams Tonemapping;

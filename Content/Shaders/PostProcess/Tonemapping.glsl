@@ -10,8 +10,17 @@ void main() {
 }
 
 #type frag
+// Mirrors TonemappingUniforms in TonemappingPass.cpp.
 layout(binding = 1, std140) uniform TonemappingBlock {
+    // x: exposure scale, y: mode, z: white point
     vec4 u_TonemappingParams;
+    // x: grading on, y: contrast, z: saturation, w: hue shift in radians
+    vec4 u_Grading;
+    vec4 u_WhiteBalance;
+    vec4 u_ColorFilter;
+    vec4 u_Lift;
+    vec4 u_InverseGamma;
+    vec4 u_Gain;
 };
 layout(binding = 16) uniform sampler2D u_Source;
 
@@ -119,12 +128,41 @@ vec3 Tonemap(vec3 InColor, int InMode) {
     return InColor;
 }
 
+// Rows as in Unity's ColorGrading, so they multiply as row vectors.
+const mat3 LinearToLms = mat3(3.90405e-1, 5.49941e-1, 8.92632e-3,
+                              7.08416e-2, 9.63172e-1, 1.35775e-3,
+                              2.31082e-2, 1.28021e-1, 9.36245e-1);
+const mat3 LmsToLinear = mat3(2.85847e+0, -1.62879e+0, -2.48910e-2,
+                              -2.10182e-1, 1.15820e+0, 3.24281e-4,
+                              -4.18120e-2, -1.18169e-1, 1.06867e+0);
+
+vec3 HueShift(vec3 InColor, float InAngle) {
+    const vec3 Axis = vec3(0.57735026);
+    float c = cos(InAngle);
+    return InColor * c + cross(Axis, InColor) * sin(InAngle) + Axis * dot(Axis, InColor) * (1.0 - c);
+}
+
+vec3 Grade(vec3 InColor) {
+    const float MiddleGrey = 0.18;
+    vec3 color = max(((InColor * LinearToLms) * u_WhiteBalance.rgb) * LmsToLinear, vec3(0.0));
+    color = MiddleGrey * pow(color / MiddleGrey, vec3(u_Grading.y));
+    color *= u_ColorFilter.rgb;
+    color = max(HueShift(color, u_Grading.w), vec3(0.0));
+    float luminance = Luminance(color);
+    color = max(luminance + (color - luminance) * u_Grading.z, vec3(0.0));
+    color = color * u_Gain.rgb + u_Lift.rgb;
+    return sign(color) * pow(abs(color), u_InverseGamma.rgb);
+}
+
 vec3 LinearToSrgb(vec3 InColor) {
     return mix(InColor * 12.92, 1.055 * pow(InColor, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, InColor));
 }
 
 void main() {
     vec3 color = max(texelFetch(u_Source, ivec2(gl_FragCoord.xy), 0).rgb, vec3(0.0)) * u_TonemappingParams.x;
+    if (u_Grading.x > 0.5) {
+        color = max(Grade(color), vec3(0.0));
+    }
     vec3 mapped = clamp(Tonemap(color, int(u_TonemappingParams.y + 0.5)), 0.0, 1.0);
     outColor = vec4(LinearToSrgb(mapped), 1.0);
 }
