@@ -3,8 +3,8 @@
 #include <functional>
 #include "UICurveEditor.gen.h"
 
-struct ParticleCurve;
-struct ParticleCurveKey;
+struct FloatCurve;
+struct FloatCurveKey;
 
 class UICurveEditor : public UINode {
 public:
@@ -12,7 +12,7 @@ public:
 
     UICurveEditor();
 
-    std::function<ParticleCurve*()> GetCurve;
+    std::function<FloatCurve*()> GetCurve;
     std::function<void()> BeginChange;
     std::function<void()> Changed;
 
@@ -25,10 +25,10 @@ public:
 private:
     UIRectF GetPlot() const;
     Vec2 ToScreen(float InTime, float InValue) const;
-    ParticleCurveKey KeyAt(const Vec2& InCursorPos) const;
+    FloatCurveKey KeyAt(const Vec2& InCursorPos) const;
     int32_t FindKey(const Vec2& InCursorPos) const;
     void UpdateRange();
-    void Edit(const std::function<void(ParticleCurve&)>& InEdit);
+    void Edit(const std::function<void(FloatCurve&)>& InEdit);
 
     Vec2 m_Range = Vec2(0.0f, 1.0f);
     int32_t m_DraggedKey = -1;

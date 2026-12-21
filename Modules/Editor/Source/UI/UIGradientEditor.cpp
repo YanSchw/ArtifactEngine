@@ -1,7 +1,7 @@
 #include "UIGradientEditor.h"
 #include "EditorStyle.h"
 #include "UIColorSwatch.h"
-#include "Particles/ParticleModules.h"
+#include "Common/Curve.h"
 #include "Rendering/UIDrawList.h"
 
 #include <algorithm>
@@ -26,7 +26,7 @@ float UIGradientEditor::TimeAt(const Vec2& InCursorPos) const {
 }
 
 int32_t UIGradientEditor::FindKey(const Vec2& InCursorPos) const {
-    ParticleGradient* gradient = GetGradient ? GetGradient() : nullptr;
+    ColorGradient* gradient = GetGradient ? GetGradient() : nullptr;
     const UIRectF bar = GetBar();
     int32_t found = -1;
     float nearest = s_MarkerWidth;
@@ -40,8 +40,8 @@ int32_t UIGradientEditor::FindKey(const Vec2& InCursorPos) const {
     return found;
 }
 
-void UIGradientEditor::Edit(const std::function<void(ParticleGradient&)>& InEdit) {
-    ParticleGradient* gradient = GetGradient ? GetGradient() : nullptr;
+void UIGradientEditor::Edit(const std::function<void(ColorGradient&)>& InEdit) {
+    ColorGradient* gradient = GetGradient ? GetGradient() : nullptr;
     if (!gradient) {
         return;
     }
@@ -55,7 +55,7 @@ void UIGradientEditor::Edit(const std::function<void(ParticleGradient&)>& InEdit
 }
 
 void UIGradientEditor::Paint(UIDrawList& OutDrawList) {
-    ParticleGradient* gradient = GetGradient ? GetGradient() : nullptr;
+    ColorGradient* gradient = GetGradient ? GetGradient() : nullptr;
     const UIRectF bar = GetBar();
     OutDrawList.AddRoundedRect(bar, IsHovered() ? EditorStyle::Accent : EditorStyle::FieldBorder, 3.0f, m_WorldMatrix);
     const UIRectF inner = bar.Deflate(UIPadding(1.0f));
@@ -80,7 +80,7 @@ void UIGradientEditor::Paint(UIDrawList& OutDrawList) {
     OutDrawList.AddTriangles(positions, colors, (s_Samples + 1) * 2, indices, s_Samples * 6, Vec4(1.0f), inner.Min(), Vec2(1.0f), m_WorldMatrix);
 
     for (int32_t i = 0; i < gradient->Keys.Size(); i++) {
-        const ParticleGradientKey& key = gradient->Keys[i];
+        const ColorGradientKey& key = gradient->Keys[i];
         const float x = bar.Min().x + bar.Size.x * glm::clamp(key.Time, 0.0f, 1.0f);
         const UIRectF marker(Vec2(x - s_MarkerWidth * 0.5f, bar.Max().y + 1.0f), Vec2(s_MarkerWidth, s_MarkerHeight - 1.0f));
         OutDrawList.AddRoundedRect(marker, i == m_DraggedKey ? EditorStyle::TextBright : EditorStyle::Border, 2.0f, m_WorldMatrix);
@@ -92,8 +92,8 @@ void UIGradientEditor::OnPressed(const Vec2& InCursorPos) {
     m_DraggedKey = FindKey(InCursorPos);
     if (m_DraggedKey < 0) {
         const float time = TimeAt(InCursorPos);
-        Edit([this, time](ParticleGradient& OutGradient) {
-            OutGradient.Keys.Add(ParticleGradientKey(time, OutGradient.Evaluate(time)));
+        Edit([this, time](ColorGradient& OutGradient) {
+            OutGradient.Keys.Add(ColorGradientKey(time, OutGradient.Evaluate(time)));
             m_DraggedKey = OutGradient.Keys.Last();
         });
     }
@@ -105,7 +105,7 @@ void UIGradientEditor::OnDrag(const Vec2& InCursorPos, const Vec2& InDelta) {
         return;
     }
     const float time = TimeAt(InCursorPos);
-    Edit([this, time](ParticleGradient& OutGradient) {
+    Edit([this, time](ColorGradient& OutGradient) {
         if (m_DraggedKey < OutGradient.Keys.Size()) {
             OutGradient.Keys[m_DraggedKey].Time = time;
         }
@@ -122,6 +122,6 @@ bool UIGradientEditor::OnSecondaryClick(const Vec2& InCursorPos) {
     if (key < 0) {
         return false;
     }
-    Edit([key](ParticleGradient& OutGradient) { OutGradient.Keys.RemoveAt(key); });
+    Edit([key](ColorGradient& OutGradient) { OutGradient.Keys.RemoveAt(key); });
     return true;
 }

@@ -1,6 +1,6 @@
 #include "UICurveEditor.h"
 #include "EditorStyle.h"
-#include "Particles/ParticleModules.h"
+#include "Common/Curve.h"
 #include "Rendering/UIDrawList.h"
 
 static constexpr float s_CurveKeyRadius = 4.0f;
@@ -22,15 +22,15 @@ Vec2 UICurveEditor::ToScreen(float InTime, float InValue) const {
     return Vec2(plot.Min().x + plot.Size.x * glm::clamp(InTime, 0.0f, 1.0f), plot.Max().y - plot.Size.y * alpha);
 }
 
-ParticleCurveKey UICurveEditor::KeyAt(const Vec2& InCursorPos) const {
+FloatCurveKey UICurveEditor::KeyAt(const Vec2& InCursorPos) const {
     const UIRectF plot = GetPlot();
     const float time = (InCursorPos.x - plot.Min().x) / glm::max(plot.Size.x, 1.0f);
     const float alpha = (plot.Max().y - InCursorPos.y) / glm::max(plot.Size.y, 1.0f);
-    return ParticleCurveKey(glm::clamp(time, 0.0f, 1.0f), glm::mix(m_Range.x, m_Range.y, glm::clamp(alpha, 0.0f, 1.0f)));
+    return FloatCurveKey(glm::clamp(time, 0.0f, 1.0f), glm::mix(m_Range.x, m_Range.y, glm::clamp(alpha, 0.0f, 1.0f)));
 }
 
 int32_t UICurveEditor::FindKey(const Vec2& InCursorPos) const {
-    ParticleCurve* curve = GetCurve ? GetCurve() : nullptr;
+    FloatCurve* curve = GetCurve ? GetCurve() : nullptr;
     int32_t found = -1;
     float nearest = s_PickRadius;
     for (int32_t i = 0; curve && i < curve->Keys.Size(); i++) {
@@ -45,15 +45,15 @@ int32_t UICurveEditor::FindKey(const Vec2& InCursorPos) const {
 
 void UICurveEditor::UpdateRange() {
     m_Range = Vec2(0.0f, 1.0f);
-    if (ParticleCurve* curve = GetCurve ? GetCurve() : nullptr) {
-        for (const ParticleCurveKey& key : curve->Keys) {
+    if (FloatCurve* curve = GetCurve ? GetCurve() : nullptr) {
+        for (const FloatCurveKey& key : curve->Keys) {
             m_Range = Vec2(glm::min(m_Range.x, key.Value), glm::max(m_Range.y, key.Value));
         }
     }
 }
 
-void UICurveEditor::Edit(const std::function<void(ParticleCurve&)>& InEdit) {
-    ParticleCurve* curve = GetCurve ? GetCurve() : nullptr;
+void UICurveEditor::Edit(const std::function<void(FloatCurve&)>& InEdit) {
+    FloatCurve* curve = GetCurve ? GetCurve() : nullptr;
     if (!curve) {
         return;
     }
@@ -69,7 +69,7 @@ void UICurveEditor::Edit(const std::function<void(ParticleCurve&)>& InEdit) {
 void UICurveEditor::Paint(UIDrawList& OutDrawList) {
     OutDrawList.AddRoundedRect(m_Geometry, IsHovered() ? EditorStyle::Accent : EditorStyle::FieldBorder, 3.0f, m_WorldMatrix);
     OutDrawList.AddRoundedRect(m_Geometry.Deflate(UIPadding(1.0f)), EditorStyle::PanelDark, 2.0f, m_WorldMatrix);
-    ParticleCurve* curve = GetCurve ? GetCurve() : nullptr;
+    FloatCurve* curve = GetCurve ? GetCurve() : nullptr;
     if (!curve) {
         return;
     }
@@ -98,7 +98,7 @@ void UICurveEditor::OnPressed(const Vec2& InCursorPos) {
     UpdateRange();
     m_DraggedKey = FindKey(InCursorPos);
     if (m_DraggedKey < 0) {
-        Edit([this, &InCursorPos](ParticleCurve& OutCurve) {
+        Edit([this, &InCursorPos](FloatCurve& OutCurve) {
             OutCurve.Keys.Add(KeyAt(InCursorPos));
             m_DraggedKey = OutCurve.Keys.Last();
         });
@@ -110,7 +110,7 @@ void UICurveEditor::OnDrag(const Vec2& InCursorPos, const Vec2& InDelta) {
     if (m_DraggedKey < 0) {
         return;
     }
-    Edit([this, &InCursorPos](ParticleCurve& OutCurve) {
+    Edit([this, &InCursorPos](FloatCurve& OutCurve) {
         if (m_DraggedKey < OutCurve.Keys.Size()) {
             OutCurve.Keys[m_DraggedKey] = KeyAt(InCursorPos);
         }
@@ -127,6 +127,6 @@ bool UICurveEditor::OnSecondaryClick(const Vec2& InCursorPos) {
     if (key < 0) {
         return false;
     }
-    Edit([key](ParticleCurve& OutCurve) { OutCurve.Keys.RemoveAt(key); });
+    Edit([key](FloatCurve& OutCurve) { OutCurve.Keys.RemoveAt(key); });
     return true;
 }

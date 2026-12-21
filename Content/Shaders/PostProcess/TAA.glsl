@@ -101,7 +101,7 @@ void main() {
         feedback = 0.0;
     }
 
-    // Pull the history into the colours present around this pixel now, which rejects most ghosts.
+    // Pull the history into the colors present around this pixel now, which rejects most ghosts.
     vec3 history = ToYCoCg(SampleHistory(historyUV, vec2(size)));
     vec3 center = 0.5 * (neighbourhoodMax + neighbourhoodMin);
     vec3 extents = 0.5 * (neighbourhoodMax - neighbourhoodMin) + 1e-4;

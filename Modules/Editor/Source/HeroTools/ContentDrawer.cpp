@@ -1027,7 +1027,7 @@ void ContentDrawer::BuildAssetTile(const Item& InItem) {
     }
 
     // The frame is the card's background and its 1px outline in one: the column inside is inset
-    // by a pixel, so the frame colour rims the thumbnail and backs the two text rows.
+    // by a pixel, so the frame color rims the thumbnail and backs the two text rows.
     UIRoundedQuad* frame = card->Add<UIRoundedQuad>();
     frame->Fill();
     frame->CornerRadius = Vec4(4.0f);

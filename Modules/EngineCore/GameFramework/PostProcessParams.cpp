@@ -22,6 +22,7 @@ static void BlendMembers(const String& InTypename, char* InOut, const char* InTa
 PostProcessParams PostProcessParams::Neutral() {
     PostProcessParams params;
     params.AmbientOcclusion.Intensity = 0.0f;
+    params.Fog.Intensity = 0.0f;
     params.Bloom.Intensity = 0.0f;
     params.ChromaticAberration.Intensity = 0.0f;
     params.Vignette.Intensity = 0.0f;

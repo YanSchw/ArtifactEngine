@@ -2,7 +2,7 @@
 #include "ScreenEffectPass.h"
 #include "ChromaticAberrationPass.gen.h"
 
-/** Splits the colours apart towards the screen's edges. */
+/** Splits the colors apart towards the screen's edges. */
 class ChromaticAberrationPass : public ScreenEffectPass {
 public:
     ARTIFACT_CLASS();

@@ -1,4 +1,5 @@
 #pragma once
+#include "Common/Curve.h"
 #include "Common/Types.h"
 #include "Object/Enum.h"
 #include "Object/Struct.h"
@@ -60,7 +61,7 @@ struct AmbientOcclusionParams {
     PROPERTY(Range = (0.01, 8))
     float Power = 1.5f;
 
-    /** Colour fully occluded areas are pulled towards. */
+    /** Color fully occluded areas are pulled towards. */
     PROPERTY()
     Color Tint = Color(0.0f, 0.0f, 0.0f, 1.0f);
 
@@ -129,14 +130,14 @@ struct BloomParams {
     int32_t MipCount = 6;
 };
 
-/** Colour fringes towards the screen's edges, as from a cheap lens. */
+/** Color fringes towards the screen's edges, as from a cheap lens. */
 struct ChromaticAberrationParams {
     ARTIFACT_STRUCT();
 
     PROPERTY()
     bool Enabled = false;
 
-    /** Strength of the fringes; 1 splits the outermost colours by 1% of the screen at the corners,
+    /** Strength of the fringes; 1 splits the outermost colors by 1% of the screen at the corners,
      *  0 turns the effect off. */
     PROPERTY(Range = (0, 10))
     float Intensity = 0.5f;
@@ -233,7 +234,7 @@ struct ColorGradingParams {
     PROPERTY(Range = (-100, 100))
     float Contrast = 0.0f;
 
-    /** -100 is greyscale, 100 doubles the colourfulness. */
+    /** -100 is greyscale, 100 doubles the colorfulness. */
     PROPERTY(Range = (-100, 100))
     float Saturation = 0.0f;
 
@@ -272,6 +273,63 @@ struct ColorGradingParams {
     float GainOffset = 0.0f;
 };
 
+/** Distance and height fog. */
+struct FogParams {
+    ARTIFACT_STRUCT();
+
+    PROPERTY()
+    bool Enabled = false;
+
+    /** 0 turns the effect off. */
+    PROPERTY(Range = (0, 1))
+    float Intensity = 1.0f;
+
+    PROPERTY()
+    float StartDistance = 0.0f;
+
+    PROPERTY()
+    float EndDistance = 150.0f;
+
+    /** Opacity from StartDistance to EndDistance. */
+    PROPERTY()
+    FloatCurve DensityOverDistance = FloatCurve({ { 0.0f, 0.0f }, { 0.2f, 0.35f }, { 0.5f, 0.7f }, { 1.0f, 1.0f } });
+
+    /** Color from StartDistance to EndDistance; alpha scales the opacity. */
+    PROPERTY()
+    ColorGradient ColorOverDistance = ColorGradient({ { 0.0f, Color(0.78f, 0.83f, 0.9f, 1.0f) }, { 1.0f, Color(0.68f, 0.76f, 0.86f, 1.0f) } });
+
+    /** HDR multiplier for the fog color. */
+    PROPERTY(Range = (0, 16))
+    float Brightness = 1.0f;
+
+    PROPERTY()
+    bool HeightFog = true;
+
+    /** World height where DensityOverHeight begins. */
+    PROPERTY()
+    float BaseHeight = 0.0f;
+
+    /** Height above BaseHeight where DensityOverHeight ends. */
+    PROPERTY()
+    float HeightRange = 30.0f;
+
+    /** Opacity multiplier from BaseHeight to BaseHeight + HeightRange. */
+    PROPERTY()
+    FloatCurve DensityOverHeight = FloatCurve({ { 0.0f, 1.0f }, { 1.0f, 0.0f } }, CurveInterpolation::Smooth);
+
+    /** Fog on the sky, which counts as being at EndDistance. */
+    PROPERTY(Range = (0, 1))
+    float SkyIntensity = 1.0f;
+
+    /** Glow towards the sun; 0 turns it off. */
+    PROPERTY(Range = (0, 4))
+    float SunScattering = 0.0f;
+
+    /** Higher keeps the glow closer to the sun. */
+    PROPERTY(Range = (1, 128))
+    float SunScatteringExponent = 8.0f;
+};
+
 ARTIFACT_ENUM();
 enum class TonemappingMode : uint8_t {
     None = 0,
@@ -306,6 +364,9 @@ struct PostProcessParams {
 
     PROPERTY()
     AmbientOcclusionParams AmbientOcclusion;
+
+    PROPERTY()
+    FogParams Fog;
 
     PROPERTY()
     BloomParams Bloom;

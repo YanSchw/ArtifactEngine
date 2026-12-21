@@ -3,7 +3,7 @@
 #include <functional>
 #include "UIGradientEditor.gen.h"
 
-struct ParticleGradient;
+struct ColorGradient;
 
 class UIGradientEditor : public UINode {
 public:
@@ -11,7 +11,7 @@ public:
 
     UIGradientEditor();
 
-    std::function<ParticleGradient*()> GetGradient;
+    std::function<ColorGradient*()> GetGradient;
     std::function<void()> BeginChange;
     std::function<void()> Changed;
 
@@ -25,7 +25,7 @@ private:
     UIRectF GetBar() const;
     float TimeAt(const Vec2& InCursorPos) const;
     int32_t FindKey(const Vec2& InCursorPos) const;
-    void Edit(const std::function<void(ParticleGradient&)>& InEdit);
+    void Edit(const std::function<void(ColorGradient&)>& InEdit);
 
     int32_t m_DraggedKey = -1;
 };

@@ -12,7 +12,7 @@ void main() {
 #type frag
 // Mirrors ChromaticAberrationUniforms in ChromaticAberrationPass.cpp.
 layout(binding = 1, std140) uniform ChromaticAberrationBlock {
-    // x: split between the outermost colours at the corners, as a share of the screen's height,
+    // x: split between the outermost colors at the corners, as a share of the screen's height,
     // y: start radius, z: falloff, w: sample count
     vec4 u_CaParams;
     // x: aspect ratio

@@ -1209,7 +1209,7 @@ static String FindKeyType(const Array<Property*>& InMembers) {
     for (Property* member : InMembers) {
         ArrayProperty* keys = Cast<ArrayProperty>(member);
         StructProperty* key = keys && member->Name == "Keys" ? Cast<StructProperty>(keys->InnerProperty) : nullptr;
-        if (key && (key->InnerStructTypename == "ParticleCurveKey" || key->InnerStructTypename == "ParticleGradientKey")) {
+        if (key && (key->InnerStructTypename == "FloatCurveKey" || key->InnerStructTypename == "ColorGradientKey")) {
             return key->InnerStructTypename;
         }
     }
@@ -1225,7 +1225,7 @@ static void BuildKeyGraph(DetailsRow& InRow, const WeakObjectPtr<Object>& InObje
         InRow.Height = 36.0f;
         UIGradientEditor* editor = InRow.GetValueHost()->Add<UIGradientEditor>();
         editor->Fill();
-        editor->GetGradient = [resolve] { return reinterpret_cast<ParticleGradient*>(resolve()); };
+        editor->GetGradient = [resolve] { return reinterpret_cast<ColorGradient*>(resolve()); };
         editor->BeginChange = beginChange;
         editor->Changed = changed;
         return;
@@ -1233,7 +1233,7 @@ static void BuildKeyGraph(DetailsRow& InRow, const WeakObjectPtr<Object>& InObje
     InRow.Height = 80.0f;
     UICurveEditor* editor = InRow.GetValueHost()->Add<UICurveEditor>();
     editor->Fill();
-    editor->GetCurve = [resolve] { return reinterpret_cast<ParticleCurve*>(resolve()); };
+    editor->GetCurve = [resolve] { return reinterpret_cast<FloatCurve*>(resolve()); };
     editor->BeginChange = beginChange;
     editor->Changed = changed;
 }
@@ -1262,7 +1262,7 @@ DetailsCategory& DetailsCustomization::AddStructCategory(UINode& InParent, Detai
     }
     const String keyType = FindKeyType(InMembers);
     if (!keyType.empty()) {
-        const bool gradient = keyType == "ParticleGradientKey";
+        const bool gradient = keyType == "ColorGradientKey";
         BuildKeyGraph(AddRow(*category.GetBody(), InTab, gradient ? "Gradient" : "Curve", InDepth + 1), InObject, InOffset, gradient,
                       MakeEditHandler(InObject, InRootProperty, &InTab, InPath));
     }

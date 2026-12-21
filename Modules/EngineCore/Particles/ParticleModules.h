@@ -1,5 +1,6 @@
 #pragma once
 #include "Common/Array.h"
+#include "Common/Curve.h"
 #include "Common/Types.h"
 #include "Object/Enum.h"
 #include "Object/Pointer.h"
@@ -14,12 +15,6 @@ ARTIFACT_ENUM();
 enum class ParticleSimulationSpace : uint8_t {
     Local = 0,
     World = 1
-};
-
-ARTIFACT_ENUM();
-enum class ParticleCurveInterpolation : uint8_t {
-    Linear = 0,
-    Smooth = 1
 };
 
 ARTIFACT_ENUM();
@@ -122,64 +117,6 @@ struct ParticleVectorRange {
     Vec3 Max = Vec3(0.0f);
 };
 
-struct ParticleCurveKey {
-    ARTIFACT_STRUCT();
-
-    ParticleCurveKey() = default;
-    ParticleCurveKey(float InTime, float InValue) : Time(InTime), Value(InValue) {}
-
-    PROPERTY(Range = (0, 1))
-    float Time = 0.0f;
-
-    PROPERTY()
-    float Value = 1.0f;
-};
-
-/** Evaluates to 1 without keys. */
-struct ParticleCurve {
-    ARTIFACT_STRUCT();
-
-    ParticleCurve() = default;
-    ParticleCurve(const Array<ParticleCurveKey>& InKeys) : Keys(InKeys) {}
-
-    float Evaluate(float InTime) const;
-
-    PROPERTY()
-    Array<ParticleCurveKey> Keys;
-
-    PROPERTY()
-    ParticleCurveInterpolation Interpolation = ParticleCurveInterpolation::Linear;
-};
-
-struct ParticleGradientKey {
-    ARTIFACT_STRUCT();
-
-    ParticleGradientKey() = default;
-    ParticleGradientKey(float InTime, const Color& InValue) : Time(InTime), Value(InValue) {}
-
-    PROPERTY(Range = (0, 1))
-    float Time = 0.0f;
-
-    PROPERTY()
-    Color Value = Color(1.0f);
-};
-
-/** Evaluates to white without keys. */
-struct ParticleGradient {
-    ARTIFACT_STRUCT();
-
-    ParticleGradient() = default;
-    ParticleGradient(const Array<ParticleGradientKey>& InKeys) : Keys(InKeys) {}
-
-    Color Evaluate(float InTime) const;
-
-    PROPERTY()
-    Array<ParticleGradientKey> Keys;
-
-    PROPERTY()
-    ParticleCurveInterpolation Interpolation = ParticleCurveInterpolation::Linear;
-};
-
 struct ParticleMainModule {
     ARTIFACT_STRUCT();
 
@@ -265,7 +202,7 @@ struct ParticleEmissionModule {
     float RateOverTime = 10.0f;
 
     PROPERTY()
-    ParticleCurve RateOverTimeCurve;
+    FloatCurve RateOverTimeCurve;
 
     PROPERTY()
     float RateOverDistance = 0.0f;
@@ -327,7 +264,7 @@ struct ParticleVelocityOverLifetimeModule {
     float Radial = 0.0f;
 
     PROPERTY()
-    ParticleCurve SpeedModifier;
+    FloatCurve SpeedModifier;
 };
 
 struct ParticleInheritVelocityModule {
@@ -350,7 +287,7 @@ struct ParticleLimitVelocityOverLifetimeModule {
     float Speed = 1.0f;
 
     PROPERTY()
-    ParticleCurve SpeedOverLifetime;
+    FloatCurve SpeedOverLifetime;
 
     /** How fast speed above the limit is removed, per second. */
     PROPERTY()
@@ -438,7 +375,7 @@ struct ParticleColorOverLifetimeModule {
     bool Enabled = false;
 
     PROPERTY()
-    ParticleGradient Gradient = ParticleGradient({ { 0.0f, Color(1.0f) }, { 1.0f, Color(1.0f, 1.0f, 1.0f, 0.0f) } });
+    ColorGradient Gradient = ColorGradient({ { 0.0f, Color(1.0f) }, { 1.0f, Color(1.0f, 1.0f, 1.0f, 0.0f) } });
 };
 
 struct ParticleColorBySpeedModule {
@@ -448,7 +385,7 @@ struct ParticleColorBySpeedModule {
     bool Enabled = false;
 
     PROPERTY()
-    ParticleGradient Gradient;
+    ColorGradient Gradient;
 
     PROPERTY()
     ParticleFloatRange SpeedRange = ParticleFloatRange(0.0f, 1.0f);
@@ -461,7 +398,7 @@ struct ParticleSizeOverLifetimeModule {
     bool Enabled = false;
 
     PROPERTY()
-    ParticleCurve Size = ParticleCurve({ { 0.0f, 1.0f }, { 1.0f, 0.0f } });
+    FloatCurve Size = FloatCurve({ { 0.0f, 1.0f }, { 1.0f, 0.0f } });
 };
 
 struct ParticleSizeBySpeedModule {
@@ -471,7 +408,7 @@ struct ParticleSizeBySpeedModule {
     bool Enabled = false;
 
     PROPERTY()
-    ParticleCurve Size;
+    FloatCurve Size;
 
     PROPERTY()
     ParticleFloatRange SpeedRange = ParticleFloatRange(0.0f, 1.0f);
@@ -582,11 +519,11 @@ struct ParticleTrailModule {
 
     /** From head to tail. */
     PROPERTY()
-    ParticleCurve WidthOverTrail;
+    FloatCurve WidthOverTrail;
 
     /** From head to tail. */
     PROPERTY()
-    ParticleGradient ColorOverTrail;
+    ColorGradient ColorOverTrail;
 
     PROPERTY()
     bool InheritParticleColor = true;
