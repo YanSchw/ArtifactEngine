@@ -11,8 +11,11 @@
 #gen_buffers(vert)
 
 void main() {
+    #property(WorldPositionOffset_, "WorldPositionOffset", vec3, vec3(0.0))
+
     mat4 objectToWorld = sg_ObjectToWorld();
     vec4 worldPosition = objectToWorld * vec4(a_Position, 1.0);
+    worldPosition.xyz += WorldPositionOffset_;
     gl_Position = u_ViewProjection * worldPosition;
 
     v_Color = a_Color;
