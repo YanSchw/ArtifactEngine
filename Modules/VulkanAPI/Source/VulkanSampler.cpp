@@ -1,5 +1,6 @@
 #include "VulkanSampler.h"
 #include "VulkanImage.h"
+#include <algorithm>
 
 static Array<VulkanSampler*> s_Samplers;
 
@@ -42,15 +43,22 @@ VulkanSampler::VulkanSampler(const SamplerDesc& InSamplerDesc, VulkanAPI& InVulk
     samplerInfo.addressModeU = AddressModeToVkAddressMode(InSamplerDesc.AddressU);
     samplerInfo.addressModeV = AddressModeToVkAddressMode(InSamplerDesc.AddressV);
     samplerInfo.addressModeW = AddressModeToVkAddressMode(InSamplerDesc.AddressW);
-    samplerInfo.anisotropyEnable = VK_FALSE;
-    samplerInfo.maxAnisotropy = 1.0f;
+
+    VkPhysicalDeviceFeatures features;
+    VkPhysicalDeviceProperties properties;
+    vkGetPhysicalDeviceFeatures(m_VulkanAPI->GetPhysicalDevice(), &features);
+    vkGetPhysicalDeviceProperties(m_VulkanAPI->GetPhysicalDevice(), &properties);
+    const bool anisotropic = features.samplerAnisotropy && InSamplerDesc.MaxAnisotropy > 1.0f;
+    samplerInfo.anisotropyEnable = anisotropic ? VK_TRUE : VK_FALSE;
+    samplerInfo.maxAnisotropy = anisotropic ? std::min(InSamplerDesc.MaxAnisotropy, properties.limits.maxSamplerAnisotropy) : 1.0f;
     samplerInfo.borderColor = VK_BORDER_COLOR_INT_OPAQUE_BLACK;
     samplerInfo.unnormalizedCoordinates = VK_FALSE;
     samplerInfo.compareEnable = InSamplerDesc.Compare != CompareOp::None ? VK_TRUE : VK_FALSE;
     samplerInfo.compareOp = CompareOpToVkCompareOp(InSamplerDesc.Compare);
+    samplerInfo.mipmapMode = InSamplerDesc.MinFilter == FilterMode::Linear ? VK_SAMPLER_MIPMAP_MODE_LINEAR : VK_SAMPLER_MIPMAP_MODE_NEAREST;
     samplerInfo.mipLodBias = 0.0f;
     samplerInfo.minLod = 0.0f;
-    samplerInfo.maxLod = 0.0f;
+    samplerInfo.maxLod = VK_LOD_CLAMP_NONE;
 
     if (vkCreateSampler(m_VulkanAPI->GetDevice(), &samplerInfo, nullptr, &m_Sampler) != VK_SUCCESS) {
         throw std::runtime_error("failed to create texture sampler!");

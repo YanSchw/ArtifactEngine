@@ -25,5 +25,4 @@ private:
     // Helper functions for Vulkan operations
     VkCommandBuffer BeginSingleTimeCommands(VulkanAPI& vulkanAPI);
     void EndSingleTimeCommands(VkCommandBuffer commandBuffer, VulkanAPI& vulkanAPI);
-    void TransitionImageLayout(VkImage image, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkCommandBuffer commandBuffer);
 };

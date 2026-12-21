@@ -214,7 +214,8 @@ String ShaderTemplate::GetStageAliases(ShaderStage InStage, RenderPath InPath) {
                "#define sg_WorldPosition sg_DecalWorldPosition\n"
                "#define sg_Normal sg_DecalSurfaceNormal\n"
                "#define sg_ShadingMask texelFetch(u_GBufferShadingMask, ivec2(gl_FragCoord.xy), 0).r\n"
-               "#define sg_Time u_Time\n";
+               "#define sg_Time u_Time\n"
+               "#define sg_SampleTexture(s, uv) texture(s, uv, -0.5)\n";
     }
     if (InStage == ShaderStage::Vertex) {
         return "#define sg_UV a_UV\n"
@@ -222,7 +223,8 @@ String ShaderTemplate::GetStageAliases(ShaderStage InStage, RenderPath InPath) {
                "#define sg_WorldPosition (sg_ObjectToWorld() * vec4(a_Position, 1.0)).xyz\n"
                "#define sg_Normal normalize(mat3(sg_ObjectToWorld()) * a_Normal)\n"
                "#define sg_ShadingMask 0u\n"
-               "#define sg_Time u_Time\n";
+               "#define sg_Time u_Time\n"
+               "#define sg_SampleTexture(s, uv) texture(s, uv)\n";
     }
 
     return "#define sg_UV v_UV\n"
@@ -230,7 +232,8 @@ String ShaderTemplate::GetStageAliases(ShaderStage InStage, RenderPath InPath) {
            "#define sg_WorldPosition v_WorldPosition\n"
            "#define sg_Normal normalize(v_Normal)\n"
            "#define sg_ShadingMask 0u\n"
-           "#define sg_Time u_Time\n";
+           "#define sg_Time u_Time\n"
+           "#define sg_SampleTexture(s, uv) texture(s, uv, -0.5)\n";
 }
 
 bool ShaderTemplate::IsTemplateSource(const String& InSource) {

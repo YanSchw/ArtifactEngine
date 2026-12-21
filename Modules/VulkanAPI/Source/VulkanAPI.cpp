@@ -826,6 +826,9 @@ void VulkanAPI::CreateLogicalDevice() {
 
     // Necessary for shader (for some reason)
     VkPhysicalDeviceFeatures enabledFeatures = {};
+    VkPhysicalDeviceFeatures supportedFeatures;
+    vkGetPhysicalDeviceFeatures(physicalDevice, &supportedFeatures);
+    enabledFeatures.samplerAnisotropy = supportedFeatures.samplerAnisotropy;
 #ifndef __APPLE__
     enabledFeatures.shaderClipDistance = VK_TRUE;
     enabledFeatures.shaderCullDistance = VK_TRUE;

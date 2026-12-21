@@ -15,6 +15,7 @@ MaterialPipelineCache::MaterialPipelineCache(const Array<ShaderDataType>& InVert
     SamplerDesc samplerDesc;
     samplerDesc.MagFilter = FilterMode::Linear;
     samplerDesc.MinFilter = FilterMode::Linear;
+    samplerDesc.MaxAnisotropy = 8.0f;
     m_Sampler = Sampler::Create(samplerDesc);
 }
 

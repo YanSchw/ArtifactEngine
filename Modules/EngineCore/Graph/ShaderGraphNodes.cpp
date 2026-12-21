@@ -58,7 +58,7 @@ String ShaderGraphValueNode::Emit(const GraphPin& InOutputPin, ShaderGraphContex
     const String uv = InContext.HasInput(*this, "UV")
         ? InContext.ReadInput(*this, "UV", ShaderValueType::Vec2)
         : String("sg_UV");
-    const String sample = std::format("texture({0}, {1})", GetSamplerName(), uv);
+    const String sample = std::format("sg_SampleTexture({0}, {1})", GetSamplerName(), uv);
     if (InOutputPin.Name == "RGBA") {
         return sample;
     }

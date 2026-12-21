@@ -32,6 +32,9 @@ struct SamplerDesc {
     AddressMode AddressW = AddressMode::Repeat;
 
     CompareOp Compare = CompareOp::None;
+
+    /** Above 1 enables anisotropic filtering. */
+    float MaxAnisotropy = 1.0f;
 };
 
 class Sampler : public Object {

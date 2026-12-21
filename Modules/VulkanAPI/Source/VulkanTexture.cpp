@@ -2,9 +2,18 @@
 #include "VulkanImage.h"
 #include "Helpers.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstring>
 
 static Array<VulkanTexture*> s_Textures;
+
+static bool SupportsLinearBlit(VkFormat InFormat, VulkanAPI& InVulkanAPI) {
+    VkFormatProperties properties;
+    vkGetPhysicalDeviceFormatProperties(InVulkanAPI.GetPhysicalDevice(), InFormat, &properties);
+    const VkFormatFeatureFlags needed = VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
+    return (properties.optimalTilingFeatures & needed) == needed;
+}
 
 VulkanTexture::VulkanTexture(byte* InPixels, uint32_t InWidth, uint32_t InHeight, uint32_t InChannels, const TextureDesc& InTextureDesc, VulkanAPI& InVulkanAPI) {
     s_Textures.Add(this);
@@ -38,8 +47,10 @@ VulkanTexture::VulkanTexture(byte* InPixels, uint32_t InWidth, uint32_t InHeight
     imageDesc.Width = (uint32_t)InWidth;
     imageDesc.Height = (uint32_t)InHeight;
     imageDesc.Format = format;
-    imageDesc.Usage = ImageUsage::Sampled | ImageUsage::TransferDst;
-    imageDesc.MipLevels = 1; // For now, no mipmaps
+    const bool mipped = InTextureDesc.GenerateMips && SupportsLinearBlit(vkFormat, *m_VulkanAPI);
+    const uint32_t mipLevels = mipped ? (uint32_t)std::floor(std::log2((double)std::max(InWidth, InHeight))) + 1 : 1;
+    imageDesc.Usage = ImageUsage::Sampled | ImageUsage::TransferDst | (mipped ? ImageUsage::TransferSrc : ImageUsage::None);
+    imageDesc.MipLevels = mipLevels;
 
     m_Image = SharedObjectPtr<Image>(new VulkanImage(imageDesc, *m_VulkanAPI));
 
@@ -81,36 +92,39 @@ VulkanTexture::VulkanTexture(byte* InPixels, uint32_t InWidth, uint32_t InHeight
     // Copy from staging buffer to image
     VkCommandBuffer commandBuffer = BeginSingleTimeCommands(*m_VulkanAPI);
 
-    // Transition image layout to transfer destination
     AE_ASSERT(m_Image->IsA<VulkanImage>(), "Invalid image type");
-    TransitionImageLayout(m_Image->As<VulkanImage>()->GetVkImage(),
-                         vkFormat,
-                         VK_IMAGE_LAYOUT_UNDEFINED,
-                         VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                         commandBuffer);
+    VkImage vkImage = m_Image->As<VulkanImage>()->GetVkImage();
+    VulkanHelpers::TransitionImage(commandBuffer, vkImage, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                   VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, mipLevels);
 
-    // Copy buffer to image
     VkBufferImageCopy region{};
-    region.bufferOffset = 0;
-    region.bufferRowLength = 0;
-    region.bufferImageHeight = 0;
-    region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-    region.imageSubresource.mipLevel = 0;
-    region.imageSubresource.baseArrayLayer = 0;
-    region.imageSubresource.layerCount = 1;
-    region.imageOffset = {0, 0, 0};
-    region.imageExtent = {(uint32_t)InWidth, (uint32_t)InHeight, 1};
+    region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
+    region.imageExtent = { (uint32_t)InWidth, (uint32_t)InHeight, 1 };
+    vkCmdCopyBufferToImage(commandBuffer, stagingBuffer, vkImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
 
-    vkCmdCopyBufferToImage(commandBuffer, stagingBuffer,
-                          m_Image->As<VulkanImage>()->GetVkImage(),
-                          VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+    int32_t mipWidth = (int32_t)InWidth;
+    int32_t mipHeight = (int32_t)InHeight;
+    for (uint32_t mip = 1; mip < mipLevels; mip++) {
+        VulkanHelpers::TransitionImage(commandBuffer, vkImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                                       VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, mip - 1, 1);
+        const int32_t nextWidth = std::max(mipWidth / 2, 1);
+        const int32_t nextHeight = std::max(mipHeight / 2, 1);
 
-    // Transition image layout to shader read
-    TransitionImageLayout(m_Image->As<VulkanImage>()->GetVkImage(),
-                         vkFormat,
-                         VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                         VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                         commandBuffer);
+        VkImageBlit blit{};
+        blit.srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, mip - 1, 0, 1 };
+        blit.srcOffsets[1] = { mipWidth, mipHeight, 1 };
+        blit.dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, mip, 0, 1 };
+        blit.dstOffsets[1] = { nextWidth, nextHeight, 1 };
+        vkCmdBlitImage(commandBuffer, vkImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, vkImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                       1, &blit, VK_FILTER_LINEAR);
+
+        VulkanHelpers::TransitionImage(commandBuffer, vkImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                       VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, mip - 1, 1);
+        mipWidth = nextWidth;
+        mipHeight = nextHeight;
+    }
+    VulkanHelpers::TransitionImage(commandBuffer, vkImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                   VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, mipLevels - 1, 1);
 
     EndSingleTimeCommands(commandBuffer, *m_VulkanAPI);
 
@@ -123,6 +137,7 @@ VulkanTexture::VulkanTexture(byte* InPixels, uint32_t InWidth, uint32_t InHeight
     viewDesc.ImagePtr = m_Image;
     viewDesc.Format = format;
     viewDesc.Aspect = ImageAspect::Color;
+    viewDesc.MipCount = mipLevels;
 
     m_DefaultView = SharedObjectPtr<ImageView>(new VulkanImageView(viewDesc, *m_VulkanAPI));
 }
@@ -171,49 +186,6 @@ void VulkanTexture::EndSingleTimeCommands(VkCommandBuffer commandBuffer, VulkanA
     vkQueueWaitIdle(vulkanAPI.GetGraphicsQueue());
 
     vkFreeCommandBuffers(vulkanAPI.GetDevice(), vulkanAPI.GetCommandPool(), 1, &commandBuffer);
-}
-
-void VulkanTexture::TransitionImageLayout(VkImage image, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkCommandBuffer commandBuffer) {
-    VkImageMemoryBarrier barrier{};
-    barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    barrier.oldLayout = oldLayout;
-    barrier.newLayout = newLayout;
-    barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    barrier.image = image;
-    barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-    barrier.subresourceRange.baseMipLevel = 0;
-    barrier.subresourceRange.levelCount = 1;
-    barrier.subresourceRange.baseArrayLayer = 0;
-    barrier.subresourceRange.layerCount = 1;
-
-    VkPipelineStageFlags sourceStage;
-    VkPipelineStageFlags destinationStage;
-
-    if (oldLayout == VK_IMAGE_LAYOUT_UNDEFINED && newLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL) {
-        barrier.srcAccessMask = 0;
-        barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-
-        sourceStage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-        destinationStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
-    } else if (oldLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL && newLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL) {
-        barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-
-        sourceStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
-        destinationStage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-    } else {
-        throw std::invalid_argument("unsupported layout transition!");
-    }
-
-    vkCmdPipelineBarrier(
-        commandBuffer,
-        sourceStage, destinationStage,
-        0,
-        0, nullptr,
-        0, nullptr,
-        1, &barrier
-    );
 }
 
 void VulkanTexture::DestroyAll() {
