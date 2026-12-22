@@ -12,6 +12,7 @@
 #include "GameFramework/UIHStack.h"
 #include "Assets/ShaderGraph.h"
 #include "Graph/NodeGraph.h"
+#include "Graph/ShaderGraphNodes.h"
 
 float ShaderGraphNodeDetailsCustomization::GetInlineValueWidth(ShaderValueType InType) {
     switch (InType) {
@@ -126,6 +127,16 @@ void ShaderGraphNodeDetailsCustomization::AddValueRows(UINode& InParent, Details
     }
 }
 
+bool ShaderGraphNodeDetailsCustomization::FindMaterialInput(const ShaderGraph& InGraph, const String& InName, ShaderValueType& OutType) {
+    for (const ShaderGraphProperty& input : InGraph.GetDeclaredInputs()) {
+        if (input.Name == InName && !input.IsTexture()) {
+            OutType = input.Type;
+            return true;
+        }
+    }
+    return false;
+}
+
 void ShaderGraphNodeDetailsCustomization::BuildContent(UINode& InList, Object* InObject, DetailsTab& InTab) {
     GraphNodeDetailsCustomization::BuildContent(InList, InObject, InTab);
 
@@ -140,10 +151,15 @@ void ShaderGraphNodeDetailsCustomization::BuildContent(UINode& InList, Object* I
     UINode* body = nullptr;
     const WeakObjectPtr<ShaderGraphNode> weakNode = node;
     const WeakObjectPtr<NodeGraph> weakGraph = graph;
+    const WeakObjectPtr<ShaderGraph> weakShaderGraph = shaderGraph;
+    const bool isOutput = Cast<ShaderGraphOutputNode>(node) != nullptr;
     for (const SharedObjectPtr<GraphPin>& pin : node->Pins) {
         ShaderValueType type = ShaderValueType::Float;
         if (!pin->IsInput() || graph->IsPinConnected(*node, *pin) || !ShaderValue::ParseGlslType(pin->TypeName, type)
             || type == ShaderValueType::Texture2D) {
+            continue;
+        }
+        if (isOutput && !FindMaterialInput(*shaderGraph, pin->Name, type)) {
             continue;
         }
         if (!body) {
@@ -151,6 +167,20 @@ void ShaderGraphNodeDetailsCustomization::BuildContent(UINode& InList, Object* I
         }
         const String pinName = pin->Name;
         const String label = node->GetPinLabel(*pin);
+        if (isOutput) {
+            AddValueRows(*body, InTab, label, 0, type,
+                [weakShaderGraph, pinName]() -> Vec4 {
+                    ShaderGraph* current = weakShaderGraph.Get();
+                    return current ? current->GetInputValue(pinName) : Vec4(0.0f);
+                },
+                [weakShaderGraph, pinName, label, tab = &InTab](const Vec4& InValue) {
+                    if (ShaderGraph* current = weakShaderGraph.Get()) {
+                        tab->RecordEdit("Edit " + label, current);
+                        current->SetInputValue(pinName, InValue);
+                    }
+                });
+            continue;
+        }
         AddValueRows(*body, InTab, label, 0, type,
             [weakNode, pinName]() -> Vec4 {
                 ShaderGraphNode* current = weakNode.Get();

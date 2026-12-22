@@ -36,16 +36,6 @@ ShaderGraphCanvasTab::ShaderGraphCanvasTab() {
     SetUpPinEditors();
 }
 
-static bool FindMaterialInput(const ShaderGraph& InGraph, const String& InName, ShaderValueType& OutType) {
-    for (const ShaderGraphProperty& input : InGraph.GetDeclaredInputs()) {
-        if (input.Name == InName && !input.IsTexture()) {
-            OutType = input.Type;
-            return true;
-        }
-    }
-    return false;
-}
-
 void ShaderGraphCanvasTab::RecordPinEdit(const String& InTitle, Object* InObject) {
     if (ShaderGraphEditorTab* owner = Cast<ShaderGraphEditorTab>(GetMajorTab())) {
         owner->BeginTransaction(InTitle, InObject);
@@ -60,7 +50,7 @@ void ShaderGraphCanvasTab::SetUpPinEditors() {
             return 0.0f;
         }
         if (Cast<ShaderGraphOutputNode>(&InNode)) {
-            return FindMaterialInput(*graph, InPin.Name, type) ? ShaderGraphNodeDetailsCustomization::GetInlineValueWidth(type) : 0.0f;
+            return ShaderGraphNodeDetailsCustomization::FindMaterialInput(*graph, InPin.Name, type) ? ShaderGraphNodeDetailsCustomization::GetInlineValueWidth(type) : 0.0f;
         }
         const ShaderGraphNode* node = Cast<ShaderGraphNode>(&InNode);
         if (!node || !node->GetImplicitInput(InPin).empty() || !ShaderValue::ParseGlslType(InPin.TypeName, type)) {
@@ -76,7 +66,8 @@ void ShaderGraphCanvasTab::SetUpPinEditors() {
         const String title = InNode.GetPinLabel(InPin);
         const WeakObjectPtr<ShaderGraph> weakGraph = graph;
 
-        if (graph && Cast<ShaderGraphOutputNode>(&InNode) && FindMaterialInput(*graph, pinName, type)) {
+        if (graph && Cast<ShaderGraphOutputNode>(&InNode)
+            && ShaderGraphNodeDetailsCustomization::FindMaterialInput(*graph, pinName, type)) {
             ShaderGraphNodeDetailsCustomization::BuildInlineValueEditor(InHost, type, title,
                 [weakGraph, pinName]() -> Vec4 {
                     ShaderGraph* current = weakGraph.Get();

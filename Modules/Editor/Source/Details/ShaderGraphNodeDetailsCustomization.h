@@ -5,6 +5,7 @@
 #include "ShaderGraphNodeDetailsCustomization.gen.h"
 
 class DetailsRow;
+class ShaderGraph;
 
 class ShaderGraphNodeDetailsCustomization : public GraphNodeDetailsCustomization {
 public:
@@ -17,6 +18,8 @@ public:
     static void BuildInlineValueEditor(UINode& InHost, ShaderValueType InType, const String& InTitle,
                                        const std::function<Vec4()>& InGet, const std::function<void(const Vec4&)>& InSet);
     static float GetInlineValueWidth(ShaderValueType InType);
+
+    static bool FindMaterialInput(const ShaderGraph& InGraph, const String& InName, ShaderValueType& OutType);
 
     static void AddValueRows(UINode& InParent, DetailsTab& InTab, const String& InLabel, int32_t InDepth, ShaderValueType InType,
                              const std::function<Vec4()>& InGet, const std::function<void(const Vec4&)>& InSet,
