@@ -6,7 +6,9 @@
 #include "Assets/Mesh.h"
 #include "Rendering/RenderPipeline.h"
 #include "RHI/RenderTargetTexture.h"
+#include "RHI/Shader.h"
 #include "GameFramework/CameraNode.h"
+#include "GameFramework/DecalNode.h"
 #include "GameFramework/StaticMeshNode.h"
 #include "GameFramework/UIImage.h"
 #include "GameFramework/World.h"
@@ -15,6 +17,9 @@
 #include "UI/UIContextMenu.h"
 
 static const UUID s_DefaultMesh = UUID::FromString("c6308770-3a5b-4b2b-9cec-14ba803ff817");
+static const UUID s_DecalBackgroundMesh = UUID::FromString("a7db9be3-2add-4a91-8ff6-06e75619ebd8");
+static constexpr float s_DecalCoverage = 0.8f;
+static constexpr float s_DecalDepth = 0.5f;
 static constexpr float s_FieldOfView = 45.0f;
 
 static const char* const s_PrimitiveMeshes[] = { "Sphere", "Cube", "Quad" };
@@ -49,6 +54,7 @@ AssetPreviewTab::AssetPreviewTab() {
     m_PreviewWorld = new World();
     m_PreviewWorld->Spawn<PreviewEnvironment>();
     m_MeshNode = m_PreviewWorld->Spawn<StaticMeshNode>();
+    m_DecalNode = m_PreviewWorld->Spawn<DecalNode>();
     m_Camera = m_PreviewWorld->Spawn<CameraNode>();
 }
 
@@ -66,7 +72,21 @@ void AssetPreviewTab::SetMesh(Mesh* InMesh) {
     AssetManager::Get().LoadAsset(InMesh);
 }
 
+bool AssetPreviewTab::IsPreviewingDecal() const {
+    const Material* material = m_Material.Get();
+    const Shader* shader = material ? material->GetShader() : nullptr;
+    return shader && shader->GetRenderState().Path == RenderPath::Decal;
+}
+
+Material* AssetPreviewTab::ResolveBackgroundMaterial() const {
+    Material* material = m_BackgroundMaterial.Get();
+    return material ? material : Material::GetDefault();
+}
+
 Mesh* AssetPreviewTab::ResolveMesh() const {
+    if (IsPreviewingDecal()) {
+        return AssetManager::Get().GetAsset<Mesh>(s_DecalBackgroundMesh);
+    }
     Mesh* mesh = m_Mesh.Get();
     return mesh ? mesh : AssetManager::Get().GetAsset<Mesh>(s_DefaultMesh);
 }
@@ -99,6 +119,22 @@ void AssetPreviewTab::BuildMeshMenu(UIMenuModel& OutMenu) {
             }).Checked(mesh.Get() == current);
         }
     });
+}
+
+void AssetPreviewTab::BuildBackgroundMenu(UIMenuModel& OutMenu) {
+    WeakObjectPtr<AssetPreviewTab> self = this;
+    const Material* current = ResolveBackgroundMaterial();
+
+    OutMenu.Searchable("Search materials");
+    for (Asset* asset : AssetManager::Get().GetAssetsOfClass(Material::StaticClass())) {
+        WeakObjectPtr<Material> material = Cast<Material>(asset);
+        OutMenu.Item(asset->GetDisplayName(), [self, material] {
+            if (AssetPreviewTab* tab = self.Get()) {
+                tab->m_BackgroundMaterial = material;
+                AssetManager::Get().LoadAsset(material.Get());
+            }
+        }).Checked(material.Get() == current);
+    }
 }
 
 void AssetPreviewTab::BuildPanMenu(UIMenuModel& OutMenu) {
@@ -151,11 +187,19 @@ bool AssetPreviewTab::OnSecondaryClick(const Vec2& InCursorPos) {
 
     UIMenuModel menu;
     menu.Section("Preview");
-    menu.Submenu("Mesh", [self](UIMenuModel& OutSub) {
-        if (AssetPreviewTab* tab = self.Get()) {
-            tab->BuildMeshMenu(OutSub);
-        }
-    });
+    if (IsPreviewingDecal()) {
+        menu.Submenu("Background Material", [self](UIMenuModel& OutSub) {
+            if (AssetPreviewTab* tab = self.Get()) {
+                tab->BuildBackgroundMenu(OutSub);
+            }
+        });
+    } else {
+        menu.Submenu("Mesh", [self](UIMenuModel& OutSub) {
+            if (AssetPreviewTab* tab = self.Get()) {
+                tab->BuildMeshMenu(OutSub);
+            }
+        });
+    }
     menu.Submenu("Panning Mode", [self](UIMenuModel& OutSub) {
         if (AssetPreviewTab* tab = self.Get()) {
             tab->BuildPanMenu(OutSub);
@@ -167,13 +211,18 @@ bool AssetPreviewTab::OnSecondaryClick(const Vec2& InCursorPos) {
 }
 
 void AssetPreviewTab::UpdateScene(Mesh& InMesh) {
+    Material* meshMaterial = IsPreviewingDecal() ? ResolveBackgroundMaterial() : m_Material.Get();
     m_MeshNode->SetMesh(&InMesh);
     for (int32_t slot = 0; slot < InMesh.GetSubMeshes().Size(); slot++) {
-        m_MeshNode->SetMaterialOverride(slot, m_Material.Get());
+        m_MeshNode->SetMaterialOverride(slot, meshMaterial);
     }
     m_MeshNode->SetTransformMatrix(GetMeshRotation() * glm::translate(Mat4(1.0f), -InMesh.GetBoundsCenter()));
 
     const float radius = InMesh.GetBoundsRadius();
+    m_DecalNode->SetMaterial(m_Material.Get());
+    m_DecalNode->SetExtents(Vec3(Vec2(InMesh.GetBoundsExtents()) * s_DecalCoverage, radius * s_DecalDepth));
+    m_DecalNode->SetTransformMatrix(GetMeshRotation());
+
     const Vec3 eye = Vec3(0.0f, radius * 0.9f, -radius * 3.2f) * m_Zoom;
     m_Camera->SetPerspective(s_FieldOfView, radius * 0.01f, radius * 50.0f);
     m_Camera->SetPosition(eye);

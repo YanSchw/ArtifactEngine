@@ -18,12 +18,16 @@ struct ShaderPropertySite {
 
 struct ShaderTemplateInfo {
     String Path;
-    String DisplayName;
+    String Domain;
+    String ShadingModel;
+
+    String GetDisplayName() const { return Domain + " / " + ShadingModel; }
 };
 
 class ShaderTemplate {
 public:
     static constexpr const char* Directive = "#shadergraph";
+    static constexpr const char* ShadingModelDirective = "#shadingmodel";
     static constexpr const char* FlagsDirective = "#flags";
     static constexpr uint32_t MaterialTextureBase = 17;
     static constexpr uint32_t MaterialUniformBinding = 1;
@@ -36,8 +40,7 @@ public:
     static bool Parse(const String& InPath, ShaderTemplate& OutTemplate, String& OutError);
     static bool ParseSource(const String& InPath, const String& InSource, ShaderTemplate& OutTemplate, String& OutError);
 
-    const String& GetPath() const { return m_Path; }
-    const String& GetDisplayName() const { return m_DisplayName; }
+    const ShaderTemplateInfo& GetInfo() const { return m_Info; }
     const Array<ShaderGraphProperty>& GetProperties() const { return m_Properties; }
     const ShaderGraphProperty* FindProperty(const String& InName) const;
 
@@ -61,8 +64,7 @@ private:
     /** Deferred only when the template offers it and the material is opaque and writes depth. */
     RenderPath ResolveRenderPath(const Map<String, String>& InStates) const;
 
-    String m_Path;
-    String m_DisplayName;
+    ShaderTemplateInfo m_Info;
     Array<String> m_Lines;
     Array<ShaderGraphProperty> m_Properties;
     Array<ShaderGraphFlag> m_SupportedFlags;

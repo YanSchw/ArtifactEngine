@@ -75,7 +75,7 @@ Array<ShaderGraphFlag> ShaderGraph::GetCompiledFlags() const {
 }
 
 bool ShaderGraph::EnsureTemplateLoaded() {
-    if (m_TemplateLoaded && m_Template.GetPath() == m_TemplatePath) {
+    if (m_TemplateLoaded && m_Template.GetInfo().Path == m_TemplatePath) {
         return true;
     }
     m_TemplateLoaded = false;

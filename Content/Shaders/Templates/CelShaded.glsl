@@ -1,4 +1,5 @@
-#shadergraph "Cel Shaded"
+#shadergraph "Surface"
+#shadingmodel "Cel Shaded"
 
 #blend (Opaque, Alpha, Additive, Multiply)
 #cull (Back, Front, None)

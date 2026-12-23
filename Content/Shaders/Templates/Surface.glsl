@@ -1,4 +1,5 @@
 #shadergraph "Surface"
+#shadingmodel "Default Lit"
 
 #blend (Opaque, Alpha, Additive, Multiply)
 #cull (Back, Front, None)

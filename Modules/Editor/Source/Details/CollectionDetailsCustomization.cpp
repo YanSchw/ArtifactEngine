@@ -55,7 +55,7 @@ void CollectionDetailsCustomization::AddTemplateRow(UINode& InBody, DetailsTab& 
     dropdown->GetOptions = [templates] {
         Array<UIDropdownOption> options;
         for (const ShaderTemplateInfo& info : *templates) {
-            options.Add(UIDropdownOption(info.DisplayName));
+            options.Add(UIDropdownOption(info.GetDisplayName()));
         }
         return options;
     };
@@ -66,7 +66,7 @@ void CollectionDetailsCustomization::AddTemplateRow(UINode& InBody, DetailsTab& 
     dropdown->GetSelectedLabel = [read, indexOf, templates] {
         String* path = read();
         const int32_t index = path ? indexOf(*path) : -1;
-        return index >= 0 ? (*templates)[index].DisplayName : (path ? *path : String());
+        return index >= 0 ? (*templates)[index].GetDisplayName() : (path ? *path : String());
     };
     dropdown->SelectionChanged = [read, templates, onEdited](int32_t InIndex) {
         String* path = read();

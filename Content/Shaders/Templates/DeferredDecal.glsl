@@ -1,4 +1,5 @@
 #shadergraph "Deferred Decal"
+#shadingmodel "Default Lit"
 
 #blend Alpha
 #cull Front

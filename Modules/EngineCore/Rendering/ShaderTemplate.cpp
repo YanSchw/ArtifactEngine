@@ -269,11 +269,8 @@ Array<ShaderTemplateInfo> ShaderTemplate::FindAll() {
 
             ShaderTemplate parsed;
             String parseError;
-            ShaderTemplateInfo info;
-            info.Path = "/" + relative.generic_string();
-            info.DisplayName = ParseSource(info.Path, source, parsed, parseError)
-                ? parsed.GetDisplayName()
-                : info.Path;
+            ParseSource("/" + relative.generic_string(), source, parsed, parseError);
+            const ShaderTemplateInfo& info = parsed.GetInfo();
 
             bool duplicate = false;
             for (const ShaderTemplateInfo& existing : templates) {
@@ -299,7 +296,7 @@ bool ShaderTemplate::Parse(const String& InPath, ShaderTemplate& OutTemplate, St
 
 bool ShaderTemplate::ParseSource(const String& InPath, const String& InSource, ShaderTemplate& OutTemplate, String& OutError) {
     OutTemplate = ShaderTemplate();
-    OutTemplate.m_Path = InPath;
+    OutTemplate.m_Info = { InPath, std::filesystem::path(InPath).stem().string(), "Default" };
     OutTemplate.m_Lines = SplitTemplateLines(InSource);
 
     ShaderStage stage = ShaderStage::Vertex;
@@ -309,7 +306,12 @@ bool ShaderTemplate::ParseSource(const String& InPath, const String& InSource, S
         const String trimmed = TrimTemplateLine(line);
 
         if (trimmed.starts_with(Directive)) {
-            OutTemplate.m_DisplayName = Unquote(TrimTemplateLine(trimmed.substr(strlen(Directive))));
+            OutTemplate.m_Info.Domain = Unquote(TrimTemplateLine(trimmed.substr(strlen(Directive))));
+            continue;
+        }
+
+        if (trimmed.starts_with(ShadingModelDirective)) {
+            OutTemplate.m_Info.ShadingModel = Unquote(TrimTemplateLine(trimmed.substr(strlen(ShadingModelDirective))));
             continue;
         }
 
@@ -428,9 +430,6 @@ bool ShaderTemplate::ParseSource(const String& InPath, const String& InSource, S
         OutTemplate.m_Sites.Add(site);
     }
 
-    if (OutTemplate.m_DisplayName.empty()) {
-        OutTemplate.m_DisplayName = std::filesystem::path(InPath).stem().string();
-    }
     if (OutTemplate.m_SupportedFlags.IsEmpty()) {
         OutTemplate.m_SupportedFlags.Add(ShaderGraphFlag::StaticSurface);
     }
@@ -490,7 +489,7 @@ String ShaderTemplate::Expand(const Map<String, ShaderPropertyCode>& InCode, con
         const String& line = m_Lines[i];
         const String trimmed = TrimTemplateLine(line);
 
-        if (trimmed.starts_with(Directive) || trimmed.starts_with(FlagsDirective)) {
+        if (trimmed.starts_with(Directive) || trimmed.starts_with(ShadingModelDirective) || trimmed.starts_with(FlagsDirective)) {
             continue;
         }
 

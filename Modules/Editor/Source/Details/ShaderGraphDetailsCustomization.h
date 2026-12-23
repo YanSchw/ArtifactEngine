@@ -11,7 +11,9 @@ public:
     virtual void BuildContent(UINode& InList, Object* InObject, DetailsTab& InTab) override;
 
 private:
-    static void AddDomainRow(UINode& InBody, DetailsTab& InTab, ShaderGraph& InGraph);
+    static void AddTemplateRow(UINode& InBody, DetailsTab& InTab, ShaderGraph& InGraph, const String& InLabel,
+                               String ShaderTemplateInfo::* InField,
+                               const std::function<Array<ShaderTemplateInfo>(const ShaderTemplateInfo&)>& InFindTemplates);
     static void AddStateRow(UINode& InBody, DetailsTab& InTab, ShaderGraph& InGraph, const String& InState);
     static void AddFlagRow(UINode& InBody, DetailsTab& InTab, ShaderGraph& InGraph, ShaderGraphFlag InFlag);
 };

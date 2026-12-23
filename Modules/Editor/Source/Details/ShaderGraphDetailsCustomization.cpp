@@ -30,6 +30,33 @@ static void EditShaderGraph(DetailsTab& InTab, const WeakObjectPtr<ShaderGraph>&
     }
 }
 
+/** One template per domain, keeping the current shading model wherever the domain offers it. */
+static Array<ShaderTemplateInfo> FindShaderDomains(const ShaderTemplateInfo& InCurrent) {
+    Array<ShaderTemplateInfo> domains;
+    for (const ShaderTemplateInfo& info : ShaderTemplate::FindAll()) {
+        int32_t index = 0;
+        while (index < domains.Size() && domains[index].Domain != info.Domain) {
+            index++;
+        }
+        if (index == domains.Size()) {
+            domains.Add(info);
+        } else if (info.ShadingModel == InCurrent.ShadingModel) {
+            domains[index] = info;
+        }
+    }
+    return domains;
+}
+
+static Array<ShaderTemplateInfo> FindShadingModels(const ShaderTemplateInfo& InCurrent) {
+    Array<ShaderTemplateInfo> models;
+    for (const ShaderTemplateInfo& info : ShaderTemplate::FindAll()) {
+        if (info.Domain == InCurrent.Domain) {
+            models.Add(info);
+        }
+    }
+    return models;
+}
+
 void ShaderGraphDetailsCustomization::BuildContent(UINode& InList, Object* InObject, DetailsTab& InTab) {
     ShaderGraph* graph = Cast<ShaderGraph>(InObject);
     if (!graph) {
@@ -37,7 +64,8 @@ void ShaderGraphDetailsCustomization::BuildContent(UINode& InList, Object* InObj
     }
 
     UINode& shader = *AddCategory(InList, InTab, "Shader", 0).GetBody();
-    AddDomainRow(shader, InTab, *graph);
+    AddTemplateRow(shader, InTab, *graph, "Shader Domain", &ShaderTemplateInfo::Domain, FindShaderDomains);
+    AddTemplateRow(shader, InTab, *graph, "Shading Model", &ShaderTemplateInfo::ShadingModel, FindShadingModels);
     for (const String& state : graph->GetStateNames()) {
         AddStateRow(shader, InTab, *graph, state);
     }
@@ -51,33 +79,40 @@ void ShaderGraphDetailsCustomization::BuildContent(UINode& InList, Object* InObj
     }
 }
 
-void ShaderGraphDetailsCustomization::AddDomainRow(UINode& InBody, DetailsTab& InTab, ShaderGraph& InGraph) {
+void ShaderGraphDetailsCustomization::AddTemplateRow(UINode& InBody, DetailsTab& InTab, ShaderGraph& InGraph, const String& InLabel,
+                                                     String ShaderTemplateInfo::* InField,
+                                                     const std::function<Array<ShaderTemplateInfo>(const ShaderTemplateInfo&)>& InFindTemplates) {
     const WeakObjectPtr<ShaderGraph> weak(&InGraph);
-    const String label = "Shader Domain";
-    const auto paths = std::make_shared<Array<String>>();
+    const auto templates = std::make_shared<Array<ShaderTemplateInfo>>();
 
-    UIDropdown* dropdown = AddRow(InBody, InTab, label, 0).GetValueHost()->Add<UIDropdown>();
+    UIDropdown* dropdown = AddRow(InBody, InTab, InLabel, 0).GetValueHost()->Add<UIDropdown>();
     dropdown->Fill();
-    dropdown->GetOptions = [paths] {
+    dropdown->GetOptions = [weak, templates, InField, InFindTemplates] {
         Array<UIDropdownOption> options;
-        paths->Clear();
-        for (const ShaderTemplateInfo& info : ShaderTemplate::FindAll()) {
-            paths->Add(info.Path);
-            options.Add(info.DisplayName);
+        if (ShaderGraph* current = weak.Get()) {
+            *templates = InFindTemplates(current->GetTemplate().GetInfo());
+            for (const ShaderTemplateInfo& info : *templates) {
+                options.Add(info.*InField);
+            }
         }
         return options;
     };
-    dropdown->GetSelectedLabel = [weak] {
+    dropdown->GetSelectedLabel = [weak, InField] {
         ShaderGraph* current = weak.Get();
-        return current ? current->GetTemplate().GetDisplayName() : String();
+        return current ? current->GetTemplate().GetInfo().*InField : String();
     };
-    dropdown->GetSelectedIndex = [weak, paths] {
+    dropdown->GetSelectedIndex = [weak, templates]() -> int32_t {
         ShaderGraph* current = weak.Get();
-        return current ? paths->IndexOf(current->GetTemplatePath()) : -1;
+        for (int32_t i = 0; current && i < templates->Size(); i++) {
+            if ((*templates)[i].Path == current->GetTemplatePath()) {
+                return i;
+            }
+        }
+        return -1;
     };
-    dropdown->SelectionChanged = [weak, label, paths, tab = &InTab](int32_t InIndex) {
-        if (InIndex >= 0 && InIndex < paths->Size()) {
-            EditShaderGraph(*tab, weak, label, [&](ShaderGraph& InCurrent) { InCurrent.SetTemplatePath((*paths)[InIndex]); });
+    dropdown->SelectionChanged = [weak, InLabel, templates, tab = &InTab](int32_t InIndex) {
+        if (InIndex >= 0 && InIndex < templates->Size()) {
+            EditShaderGraph(*tab, weak, InLabel, [&](ShaderGraph& InCurrent) { InCurrent.SetTemplatePath((*templates)[InIndex].Path); });
         }
     };
 }
