@@ -69,6 +69,17 @@ void Mesh::BuildVertexBuffer(const ImportedMesh& InMesh) {
     m_VertexBuffer = VertexBuffer::Create(InMesh.Vertices, InMesh.Indices);
 }
 
+void Mesh::SetGeometry(const Array<Vertex>& InVertices, const Array<uint32_t>& InIndices) {
+    MeshProcessing::ComputeBounds(InVertices, m_BoundsCenter, m_BoundsExtents, m_BoundsRadius);
+
+    m_SubMeshes.Clear();
+    m_SubMeshes.Add({ String(), 0, (uint32_t)InIndices.Size() });
+    if (!m_VertexBuffer) {
+        m_VertexBuffer = VertexBuffer::CreateDynamic();
+    }
+    m_VertexBuffer->Update(InVertices.Data(), (uint32_t)(sizeof(Vertex) * InVertices.Size()), InIndices);
+}
+
 void Mesh::Load() {
     ImportedMesh imported;
 #if defined(AE_PACKAGED)

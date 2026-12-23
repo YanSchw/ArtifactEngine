@@ -9,6 +9,7 @@
 class Material;
 class VertexBuffer;
 struct ImportedMesh;
+struct Vertex;
 
 ARTIFACT_ENUM();
 enum class MeshNormalMode : uint8_t {
@@ -77,6 +78,8 @@ public:
     void SetImportSettings(const Vec3& InScale, const Vec3& InOffset, MeshNormalMode InNormalMode);
     /** Inside a collection: the source object this mesh is built from, empty for all of them combined. */
     void SetSourceMesh(const String& InName) { m_SourceMesh = InName; }
+
+    void SetGeometry(const Array<Vertex>& InVertices, const Array<uint32_t>& InIndices);
 
     /** Rebuilds the vertex buffer from the source file, applying the current import transform. */
     void Reimport();
