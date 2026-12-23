@@ -76,6 +76,7 @@ private:
     bool IsEditing(const Item& InItem) const { return m_Edit.Active && m_Edit.Path == InItem.Path; }
 
     void BuildAddMenu(UIMenuModel& OutMenu);
+    void BuildImportMenu(UIMenuModel& OutMenu);
     void BuildBackgroundMenu(UIMenuModel& OutMenu);
     void BuildItemMenu(UIMenuModel& OutMenu, const Item& InItem);
     void BuildFolderMenu(UIMenuModel& OutMenu, const String& InMount, const String& InRel);

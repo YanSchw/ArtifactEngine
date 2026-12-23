@@ -31,6 +31,7 @@
 #include "Assets/Skeleton.h"
 #include "Audio/AudioPreview.h"
 #include "UI/UIAudioWaveform.h"
+#include "Import/AssetImportMenus.h"
 #include "Import/CollectionSettingsWindow.h"
 #include "Import/ImportWindow.h"
 #include "Platform/PlatformHooks.h"
@@ -597,6 +598,21 @@ void ContentDrawer::BuildAddMenu(UIMenuModel& OutMenu) {
            .Tooltip("Pick a DataAsset subclass, from C++ or C#, to make an instance of");
 }
 
+void ContentDrawer::BuildImportMenu(UIMenuModel& OutMenu) {
+    OutMenu.Item("Browse...", [this] {
+        ImportFiles(PlatformHooks::Get().OpenFilesDialog("Import Assets", GetFolderOnScreen()));
+    }).Icon(EditorIcons::Folder())
+      .Tooltip("Pick source files, starting in this folder, and import them into it");
+
+    Array<String> files = FileIO::ListFilesInDirectory(GetFolderOnScreen());
+    files.Sort([](const String& InA, const String& InB) { return InA < InB; });
+    for (const String& file : files) {
+        if (!AssetImportMenu::FindFor(file).IsEmpty()) {
+            OutMenu.Item(fs::path(file).filename().string(), [this, file] { ImportFiles({ file }); }).Icon(EditorIcons::Document());
+        }
+    }
+}
+
 void ContentDrawer::BuildBackgroundMenu(UIMenuModel& OutMenu) {
     if (IsInsideCollection()) {
         BuildCollectionMenu(OutMenu, GetOpenCollection());
@@ -612,10 +628,7 @@ void ContentDrawer::BuildBackgroundMenu(UIMenuModel& OutMenu) {
 #endif
     OutMenu.Item(revealLabel, [this] { PlatformHooks::Get().RevealDirectory(GetFolderOnScreen()); })
            .Icon(EditorIcons::Folder());
-    OutMenu.Item("Import from Here...", [this] {
-        ImportFiles(PlatformHooks::Get().OpenFilesDialog("Import Assets", GetFolderOnScreen()));
-    }).Icon(EditorIcons::Document())
-      .Tooltip("Pick source files, starting in this folder, and import them into it");
+    OutMenu.Submenu("Import from Here", [this](UIMenuModel& OutSub) { BuildImportMenu(OutSub); }).Icon(EditorIcons::Document());
 }
 
 void ContentDrawer::BuildItemMenu(UIMenuModel& OutMenu, const Item& InItem) {
