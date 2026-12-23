@@ -1,4 +1,6 @@
 #include "Platform/FileIO.h"
+#include "ContentBundle.h"
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -13,6 +15,11 @@
 #endif
 
 String FileIO::ReadFileToString(const String& InFilePath) {
+    if (const ContentBundle::File* bundled = ContentBundle::Find(InFilePath)) {
+        const SharedObjectPtr<ByteString> data = ReadFileRegion(ContentBundle::GetPath(), bundled->Offset, bundled->Size);
+        return data ? String(reinterpret_cast<const char*>(data->GetData()), data->GetSizeInBytes()) : String();
+    }
+
     std::ifstream file(InFilePath, std::ios::in | std::ios::binary);
     if (!file)
         return "";
@@ -33,6 +40,10 @@ String FileIO::ReadFileToString(const String& InFilePath) {
 }
 
 SharedObjectPtr<ByteString> FileIO::ReadFileToBytes(const String& InFilePath) {
+    if (const ContentBundle::File* bundled = ContentBundle::Find(InFilePath)) {
+        return ReadFileRegion(ContentBundle::GetPath(), bundled->Offset, bundled->Size);
+    }
+
     std::ifstream file(InFilePath, std::ios::in | std::ios::binary);
     if (!file)
         return nullptr;
@@ -85,6 +96,11 @@ SharedObjectPtr<ByteString> FileIO::ReadFileRegion(
     const String& InFilePath,
     uint64_t InOffset,
     uint64_t InSize) {
+    if (const ContentBundle::File* bundled = ContentBundle::Find(InFilePath)) {
+        const uint64_t offset = std::min(InOffset, bundled->Size);
+        return ReadFileRegion(ContentBundle::GetPath(), bundled->Offset + offset, std::min(InSize, bundled->Size - offset));
+    }
+
     std::ifstream file(InFilePath, std::ios::in | std::ios::binary);
     if (!file)
         return nullptr;
@@ -116,6 +132,10 @@ SharedObjectPtr<ByteString> FileIO::ReadFileRegion(
 }
 
 uint64_t FileIO::GetFileSize(const String& InFilePath) {
+    if (const ContentBundle::File* bundled = ContentBundle::Find(InFilePath)) {
+        return bundled->Size;
+    }
+
     namespace fs = std::filesystem;
 
     std::error_code ec;
@@ -129,6 +149,10 @@ uint64_t FileIO::GetFileSize(const String& InFilePath) {
 }
 
 bool FileIO::FileExists(const String& InFilePath) {
+    if (ContentBundle::Find(InFilePath)) {
+        return true;
+    }
+
     namespace fs = std::filesystem;
 
     std::error_code ec;
@@ -137,7 +161,7 @@ bool FileIO::FileExists(const String& InFilePath) {
 }
 
 Array<String> FileIO::ListFilesInDirectory(const String& InDirectoryPath, bool InRecursive) {
-    Array<String> files;
+    Array<String> files = ContentBundle::ListFiles(InDirectoryPath, InRecursive);
 
     namespace fs = std::filesystem;
 

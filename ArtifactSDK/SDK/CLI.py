@@ -189,6 +189,11 @@ def cmd_package(args):
         print(f"Packaging for {target.name} has to run on {target.name}; only Web (any host) and iOS (macOS host) cross-compile.")
         sys.exit(1)
 
+    if args.force_single_bundle and target == PlatformType.Web:
+        print(f"{Fore.YELLOW}Warning: --force-single-bundle is ignored: Web packages do not support a single bundle{Style.RESET_ALL}")
+    elif args.force_single_bundle and target != PlatformType.Win64:
+        print(f"{Fore.YELLOW}Warning: --force-single-bundle is redundant: {target.name} packages are always a single bundle{Style.RESET_ALL}")
+
     module_name, function_name = PACKAGERS[target]
     packager = __import__(module_name, fromlist=[function_name])
     try:
@@ -341,6 +346,7 @@ def main():
     cook_parser.set_defaults(func=cmd_cook)
 
     package_parser = subparsers.add_parser("package", parents=[generate_args_parser], help="Package project")
+    package_parser.add_argument("--force-single-bundle", action="store_true", default=False, help="Win64: append the content to the executable instead of shipping a Content directory next to it")
     package_parser.add_argument("--sign", action="store_true", default=False, help="Sign the package (Linux: embeds a GPG signature in the AppImage)")
     package_parser.add_argument("--sign-key", default=None, metavar="KEY", help="Key to sign with; implies --sign and defaults to the default GPG key (iOS: the codesigning identity, defaults to your Apple Development certificate)")
     package_parser.add_argument("--bundle-id", default=None, metavar="ID", help="iOS: bundle identifier; defaults to com.artifact.<team id>")

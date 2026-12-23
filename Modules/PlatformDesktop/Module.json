@@ -5,6 +5,9 @@
     "ImportModules": [
         "EngineCore"
     ],
+    "ExportIncludePaths": [
+        "Source"
+    ],
     "TargetPlatforms": [
         "Win64",
         "Linux",

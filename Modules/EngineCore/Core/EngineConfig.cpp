@@ -82,12 +82,10 @@ void EngineConfig::LoadConfigVars(const Array<String>& InArgs) {
 }
 
 void EngineConfig::LoadConfigFiles(const String& InDir) {
-    const std::filesystem::path dir = InDir;
-    std::error_code error;
     Array<String> files;
-    for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(dir, error)) {
-        if (entry.is_regular_file(error) && entry.path().extension() == ".ini") {
-            files.Add(entry.path().string());
+    for (const String& file : FileIO::ListFilesInDirectory(InDir)) {
+        if (std::filesystem::path(file).extension() == ".ini") {
+            files.Add(file);
         }
     }
     files.Sort([](const String& InA, const String& InB) { return InA < InB; });

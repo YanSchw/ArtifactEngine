@@ -1,5 +1,7 @@
 #include "Common/Array.h"
 #include "Common/String.h"
+#include "ContentBundle.h"
+#include "Platform/Platform.h"
 #include "Windows.h"
 
 int ArtifactMain(const Array<String>& InArgs);
@@ -27,6 +29,10 @@ int WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int n
         args.Add(String(token));
         token = strtok_s(nullptr, " ", &context);
     }
+
+    char executablePath[MAX_PATH];
+    GetModuleFileNameA(nullptr, executablePath, MAX_PATH);
+    ContentBundle::Mount(executablePath, Platform::GetContentDirectory());
 
     return ArtifactMain(args);
 }
