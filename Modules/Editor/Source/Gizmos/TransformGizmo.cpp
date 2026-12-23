@@ -5,7 +5,9 @@
 #include "GameFramework/Node3D.h"
 #include "InputSystem/KeyboardDevice.h"
 #include <glm/gtc/constants.hpp>
+#include <cfloat>
 #include <cmath>
+#include <format>
 
 static constexpr float s_AxisLength = 78.0f;
 static constexpr float s_ShaftHalfWidth = 1.7f;
@@ -15,15 +17,18 @@ static constexpr float s_ScaleBoxHalf = 5.0f;
 static constexpr float s_PlaneInner = 26.0f;
 static constexpr float s_PlaneOuter = 48.0f;
 static constexpr float s_CenterRadius = 7.0f;
-static constexpr float s_RingRadius = 84.0f;
-static constexpr float s_ScreenRingRadius = 104.0f;
-static constexpr float s_RingHalfWidth = 2.0f;
+static constexpr float s_RingInnerRadius = 92.0f;
+static constexpr float s_RingOuterRadius = 106.0f;
+static constexpr float s_RingLineHalfWidth = 1.2f;
+static constexpr float s_ScreenRingRadius = 120.0f;
+static constexpr float s_TickLength = 5.0f;
+static constexpr float s_MajorTickLength = 10.0f;
+static constexpr int32_t s_TicksPerMajorTick = 3;
 static constexpr float s_AxisPickSlop = 8.0f;
-static constexpr float s_RingPickSlop = 7.0f;
+static constexpr float s_RingPickSlop = 9.0f;
+static constexpr float s_ScreenRingPickSlop = 5.0f;
 
-static constexpr int32_t s_ArcSamples = 96;
 static constexpr float s_AxisFacingLimit = 0.985f;
-static constexpr float s_ArcVisibilityBias = -0.02f;
 
 static constexpr float s_TranslateSnap = 0.25f;
 static constexpr float s_RotateSnapDegrees = 15.0f;
@@ -33,6 +38,17 @@ static constexpr float s_MinScaleFactor = 0.001f;
 static const Vec4 s_HighlightColor = HexColor(0xFFC02E);
 static const Vec4 s_ScreenColor = HexColor(0xD0D4D8);
 static const Vec4 s_PlaneFillAlpha = Vec4(1.0f, 1.0f, 1.0f, 0.35f);
+
+static const Vec4 s_RingColors[3] = { HexColor(0xCA2600), HexColor(0x67A900), HexColor(0x2C7EED) };
+static const Vec4 s_RingHighlightColor = HexColor(0xFFFF00);
+static const Vec4 s_ScreenRingColor = HexColor(0xD8D8D8);
+static constexpr float s_RingFillAlpha = 0.45f;
+static constexpr float s_ScreenRingAlpha = 0.6f;
+static constexpr float s_SweepFillAlpha = 0.25f;
+
+static Vec4 RingColorWithAlpha(const Vec4& InColor, float InAlpha) {
+    return Vec4(Vec3(InColor), InAlpha);
+}
 
 static bool IsSnapping() {
     KeyboardDevice* keyboard = KeyboardDevice::Instance();
@@ -206,50 +222,22 @@ void TransformGizmo::PlaneCorners(int32_t InNormalAxis, Vec3 OutCorners[4]) cons
     OutCorners[3] = m_Pivot + first * s_PlaneInner + second * s_PlaneOuter;
 }
 
-void TransformGizmo::BuildArcRuns(const Vec3& InNormal, float InRadius, Array<Array<Vec3>>& OutRuns) const {
+void TransformGizmo::RingArc(int32_t InIndex, Vec3& OutAxisU, Vec3& OutAxisV, float& OutSweep) const {
+    OutAxisU = Axis((InIndex + 1) % 3);
+    OutAxisV = Axis((InIndex + 2) % 3);
+    if (!IsAxisUsable(InIndex)) {
+        OutSweep = glm::two_pi<float>();
+        return;
+    }
+    OutAxisU *= glm::dot(OutAxisU, m_ViewerFromPivot) < 0.0f ? -1.0f : 1.0f;
+    OutAxisV *= glm::dot(OutAxisV, m_ViewerFromPivot) < 0.0f ? -1.0f : 1.0f;
+    OutSweep = glm::half_pi<float>();
+}
+
+Array<Vec3> TransformGizmo::ScreenRingPoints() const {
     Vec3 axisU, axisV;
-    GizmoGeometry::BuildPlaneBasis(InNormal, axisU, axisV);
-
-    Array<Vec3> points;
-    Array<uint8_t> visible;
-    int32_t visibleCount = 0;
-    for (int32_t i = 0; i < s_ArcSamples; i++) {
-        const float angle = glm::two_pi<float>() * (float)i / (float)s_ArcSamples;
-        const Vec3 radial = axisU * std::cos(angle) + axisV * std::sin(angle);
-        points.Add(m_Pivot + radial * InRadius);
-        const bool isVisible = glm::dot(radial, m_ViewerFromPivot) > s_ArcVisibilityBias;
-        visible.Add(isVisible ? 1 : 0);
-        visibleCount += isVisible ? 1 : 0;
-    }
-
-    if (visibleCount == s_ArcSamples) {
-        OutRuns.Add(points);
-        return;
-    }
-
-    int32_t start = -1;
-    for (int32_t i = 0; i < s_ArcSamples; i++) {
-        if (visible[i] != 0 && visible[(i + s_ArcSamples - 1) % s_ArcSamples] == 0) {
-            start = i;
-            break;
-        }
-    }
-    if (start < 0) {
-        return;
-    }
-
-    Array<Vec3> run;
-    for (int32_t step = 0; step <= s_ArcSamples; step++) {
-        const int32_t index = (start + step) % s_ArcSamples;
-        if (step < s_ArcSamples && visible[index] != 0) {
-            run.Add(points[index]);
-            continue;
-        }
-        if (run.Size() >= 2) {
-            OutRuns.Add(run);
-        }
-        run.Clear();
-    }
+    GizmoGeometry::BuildPlaneBasis(m_ViewerFromPivot, axisU, axisV);
+    return GizmoGeometry::ArcPoints(m_Pivot, axisU, axisV, glm::two_pi<float>(), s_ScreenRingRadius * m_HandleScale);
 }
 
 TransformGizmo::Handle TransformGizmo::HitTest(const Vec2& InPixel) const {
@@ -316,41 +304,30 @@ TransformGizmo::Handle TransformGizmo::HitTestLinear(const Vec2& InPixel) const 
 TransformGizmo::Handle TransformGizmo::HitTestRotate(const Vec2& InPixel) const {
     static const Handle s_AxisHandles[3] = { Handle::AxisX, Handle::AxisY, Handle::AxisZ };
     Handle best = Handle::None;
-    float bestDistance = s_RingPickSlop;
+    float bestDistance = FLT_MAX;
 
-    const auto testRuns = [&](const Array<Array<Vec3>>& InRuns, Handle InHandle) {
-        for (const Array<Vec3>& run : InRuns) {
-            Vec2 previous;
-            bool hasPrevious = false;
-            for (const Vec3& point : run) {
-                Vec2 pixel;
-                if (!ProjectToPixel(point, pixel)) {
-                    hasPrevious = false;
-                    continue;
-                }
-                if (hasPrevious) {
-                    const float distance = DistanceToSegment(InPixel, previous, pixel);
-                    if (distance < bestDistance) {
-                        bestDistance = distance;
-                        best = InHandle;
-                    }
-                }
-                previous = pixel;
-                hasPrevious = true;
+    const auto testArc = [&](const Array<Vec3>& InPoints, float InSlop, Handle InHandle) {
+        for (int32_t i = 0; i + 1 < InPoints.Size(); i++) {
+            Vec2 from, to;
+            if (!ProjectToPixel(InPoints[i], from) || !ProjectToPixel(InPoints[i + 1], to)) {
+                continue;
+            }
+            const float distance = DistanceToSegment(InPixel, from, to);
+            if (distance < InSlop && distance < bestDistance) {
+                bestDistance = distance;
+                best = InHandle;
             }
         }
     };
 
+    const float ringRadius = (s_RingInnerRadius + s_RingOuterRadius) * 0.5f * m_HandleScale;
     for (int32_t axis = 0; axis < 3; axis++) {
-        Array<Array<Vec3>> runs;
-        BuildArcRuns(Axis(axis), s_RingRadius * m_HandleScale, runs);
-        testRuns(runs, s_AxisHandles[axis]);
+        Vec3 axisU, axisV;
+        float sweep;
+        RingArc(axis, axisU, axisV, sweep);
+        testArc(GizmoGeometry::ArcPoints(m_Pivot, axisU, axisV, sweep, ringRadius), s_RingPickSlop, s_AxisHandles[axis]);
     }
-
-    Array<Array<Vec3>> screenRuns;
-    BuildArcRuns(m_ViewerFromPivot, s_ScreenRingRadius * m_HandleScale, screenRuns);
-    testRuns(screenRuns, Handle::Screen);
-
+    testArc(ScreenRingPoints(), s_ScreenRingPickSlop, Handle::Screen);
     return best;
 }
 
@@ -427,8 +404,10 @@ bool TransformGizmo::BeginDrag(const Vec2& InViewportPixel) {
 
     if (Mode == GizmoMode::Rotate) {
         m_DragUsesPlaneAngle = std::abs(glm::dot(rayDirection, m_DragPlaneNormal)) > 0.08f;
-        m_DragLastAngle = RotationAngle(rayOrigin, rayDirection, InViewportPixel);
+        m_DragStartAngle = RotationAngle(rayOrigin, rayDirection, InViewportPixel);
+        m_DragLastAngle = m_DragStartAngle;
         m_DragAccumulatedAngle = 0.0f;
+        m_DragAppliedAngle = 0.0f;
     } else if (handle == Handle::Center) {
         Vec2 pivotPixel;
         m_DragStartPixelDistance = ProjectToPixel(m_Pivot, pivotPixel)
@@ -538,6 +517,26 @@ void TransformGizmo::Drag(const Vec2& InViewportPixel) {
 void TransformGizmo::EndDrag() {
     m_DragHandle = Handle::None;
     m_DragTargets.Clear();
+    m_DragReadout.clear();
+}
+
+void TransformGizmo::CancelDrag() {
+    if (!IsDragging()) {
+        return;
+    }
+    switch (Mode) {
+        case GizmoMode::Translate: ApplyTranslate(Vec3(0.0f)); break;
+        case GizmoMode::Rotate:    ApplyRotate(0.0f);          break;
+        case GizmoMode::Scale:     ApplyScale(Vec3(1.0f));     break;
+        default: break;
+    }
+    EndDrag();
+}
+
+Vec2 TransformGizmo::GetPivotPixel() const {
+    Vec2 pixel(0.0f);
+    ProjectToPixel(m_Pivot, pixel);
+    return pixel;
 }
 
 float TransformGizmo::AxisParameter(const Vec3& InRayOrigin, const Vec3& InRayDirection, const Vec3& InAxis) const {
@@ -593,6 +592,8 @@ void TransformGizmo::ApplyTranslate(const Vec3& InDelta) {
 }
 
 void TransformGizmo::ApplyRotate(float InAngle) {
+    m_DragAppliedAngle = InAngle;
+    m_DragReadout = std::format("{:.1f} deg", glm::degrees(InAngle));
     const Quat rotation = glm::angleAxis(InAngle, m_DragPlaneNormal);
     for (const DragTarget& target : m_DragTargets) {
         Node3D* node = target.Node.Get();
@@ -699,24 +700,59 @@ void TransformGizmo::BuildTranslateGeometry() {
 }
 
 void TransformGizmo::BuildRotateGeometry() {
-    const float ribbonWidth = s_RingHalfWidth * m_HandleScale;
+    if (IsDragging()) {
+        BuildRotationDragGeometry();
+        return;
+    }
 
+    const float innerRadius = s_RingInnerRadius * m_HandleScale;
+    const float outerRadius = s_RingOuterRadius * m_HandleScale;
+    const float lineHalfWidth = s_RingLineHalfWidth * m_HandleScale;
     for (int32_t axis = 0; axis < 3; axis++) {
-        const Handle handle = (Handle)((int32_t)Handle::AxisX + axis);
-        const Vec4 color = HandleColor(handle, AxisColor(axis));
-        Array<Array<Vec3>> runs;
-        BuildArcRuns(Axis(axis), s_RingRadius * m_HandleScale, runs);
-        for (const Array<Vec3>& run : runs) {
-            m_Geometry.AddRibbon(run, false, ribbonWidth, color);
+        const bool hovered = (int32_t)m_Hover == (int32_t)Handle::AxisX + axis;
+        const Vec4 color = hovered ? s_RingHighlightColor : s_RingColors[axis];
+        Vec3 axisU, axisV;
+        float sweep;
+        RingArc(axis, axisU, axisV, sweep);
+        m_Geometry.AddArcBand(m_Pivot, axisU, axisV, sweep, innerRadius, outerRadius, RingColorWithAlpha(color, s_RingFillAlpha));
+        for (const float radius : { innerRadius, outerRadius }) {
+            m_Geometry.AddRibbon(GizmoGeometry::ArcPoints(m_Pivot, axisU, axisV, sweep, radius), false, lineHalfWidth, color);
         }
     }
 
-    Array<Array<Vec3>> screenRuns;
-    BuildArcRuns(m_ViewerFromPivot, s_ScreenRingRadius * m_HandleScale, screenRuns);
-    const Vec4 screenColor = HandleColor(Handle::Screen, s_ScreenColor);
-    for (const Array<Vec3>& run : screenRuns) {
-        m_Geometry.AddRibbon(run, false, ribbonWidth, screenColor);
+    const Vec4 screenColor = m_Hover == Handle::Screen ? s_RingHighlightColor : RingColorWithAlpha(s_ScreenRingColor, s_ScreenRingAlpha);
+    m_Geometry.AddRibbon(ScreenRingPoints(), false, lineHalfWidth, screenColor);
+}
+
+void TransformGizmo::BuildRotationDragGeometry() {
+    const float innerRadius = s_RingInnerRadius * m_HandleScale;
+    const float outerRadius = s_RingOuterRadius * m_HandleScale;
+    const float lineHalfWidth = s_RingLineHalfWidth * m_HandleScale;
+
+    Vec3 basisU, basisV;
+    GizmoGeometry::BuildPlaneBasis(m_DragPlaneNormal, basisU, basisV);
+    const Vec3 start = basisU * std::cos(m_DragStartAngle) + basisV * std::sin(m_DragStartAngle);
+    const Vec3 side = glm::cross(m_DragPlaneNormal, start);
+    const auto radialAt = [&](float InAngle) { return start * std::cos(InAngle) + side * std::sin(InAngle); };
+
+    const Vec4 ringColor = m_DragHandle == Handle::Screen
+        ? s_ScreenRingColor : s_RingColors[(int32_t)m_DragHandle - (int32_t)Handle::AxisX];
+    m_Geometry.AddArcBand(m_Pivot, start, side, glm::two_pi<float>(), innerRadius, outerRadius, RingColorWithAlpha(ringColor, s_RingFillAlpha));
+    for (const float radius : { innerRadius, outerRadius }) {
+        m_Geometry.AddRibbon(GizmoGeometry::ArcPoints(m_Pivot, start, side, glm::two_pi<float>(), radius), false, lineHalfWidth, ringColor);
     }
+
+    const int32_t tickCount = (int32_t)(360.0f / s_RotateSnapDegrees);
+    for (int32_t tick = 0; tick < tickCount; tick++) {
+        const Vec3 radial = radialAt(glm::radians(s_RotateSnapDegrees * (float)tick));
+        const float length = (tick % s_TicksPerMajorTick == 0 ? s_MajorTickLength : s_TickLength) * m_HandleScale;
+        m_Geometry.AddLine(m_Pivot + radial * outerRadius, m_Pivot + radial * (outerRadius + length), lineHalfWidth, ringColor);
+    }
+
+    const float sweep = std::fmod(m_DragAppliedAngle, glm::two_pi<float>());
+    m_Geometry.AddArcBand(m_Pivot, start, side, sweep, 0.0f, innerRadius, RingColorWithAlpha(s_RingHighlightColor, s_SweepFillAlpha));
+    m_Geometry.AddLine(m_Pivot, m_Pivot + start * outerRadius, lineHalfWidth, s_ScreenRingColor);
+    m_Geometry.AddLine(m_Pivot, m_Pivot + radialAt(m_DragAppliedAngle) * outerRadius, lineHalfWidth, s_RingHighlightColor);
 }
 
 void TransformGizmo::BuildScaleGeometry() {

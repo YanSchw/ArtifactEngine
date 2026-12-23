@@ -33,6 +33,10 @@ public:
     bool BeginDrag(const Vec2& InViewportPixel);
     void Drag(const Vec2& InViewportPixel);
     void EndDrag();
+    void CancelDrag();
+
+    const String& GetDragReadout() const { return m_DragReadout; }
+    Vec2 GetPivotPixel() const;
 
     const GizmoGeometry& BuildGeometry();
 
@@ -53,7 +57,8 @@ private:
     Vec3 DirectionToViewer(const Vec3& InPoint) const;
     bool ProjectToPixel(const Vec3& InWorld, Vec2& OutPixel) const;
     void BuildRay(const Vec2& InPixel, Vec3& OutOrigin, Vec3& OutDirection) const;
-    void BuildArcRuns(const Vec3& InNormal, float InRadius, Array<Array<Vec3>>& OutRuns) const;
+    void RingArc(int32_t InIndex, Vec3& OutAxisU, Vec3& OutAxisV, float& OutSweep) const;
+    Array<Vec3> ScreenRingPoints() const;
 
     Handle HitTest(const Vec2& InPixel) const;
     Handle HitTestLinear(const Vec2& InPixel) const;
@@ -72,6 +77,7 @@ private:
 
     void BuildTranslateGeometry();
     void BuildRotateGeometry();
+    void BuildRotationDragGeometry();
     void BuildScaleGeometry();
     void BuildPlaneHandle(int32_t InNormalAxis, Handle InHandle);
 
@@ -104,8 +110,11 @@ private:
     float m_DragStartParameter = 0.0f;
     float m_DragStartPixelDistance = 1.0f;
     bool m_DragUsesPlaneAngle = true;
+    float m_DragStartAngle = 0.0f;
     float m_DragLastAngle = 0.0f;
     float m_DragAccumulatedAngle = 0.0f;
+    float m_DragAppliedAngle = 0.0f;
+    String m_DragReadout;
 
     GizmoGeometry m_Geometry;
 };

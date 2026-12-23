@@ -35,6 +35,7 @@ public:
 
     void BeginTransaction(const String& InTitle, Object* InObject, std::function<Object*()> InLocator = nullptr);
     void EndTransaction();
+    void CancelTransaction();
 
     bool CanUndo() const { return m_OpenTransaction || !m_UndoStack.IsEmpty(); }
     bool CanRedo() const { return !m_RedoStack.IsEmpty(); }
@@ -82,6 +83,8 @@ public:
 
 protected:
     void SetEditedWorld(World* InWorld);
+    virtual void OnTransactionOpened(EditorTransaction& OutTransaction) { (void)OutTransaction; }
+    virtual bool RestoreTransaction(EditorTransaction& InTransaction);
 
 private:
     UIDockArea* m_DockArea = nullptr;

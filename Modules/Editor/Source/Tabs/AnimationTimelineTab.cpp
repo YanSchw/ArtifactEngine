@@ -500,15 +500,19 @@ void AnimationTimelineTab::AddEventAt(int32_t InFrame) {
     }
     const int32_t frame = InFrame < 0 ? 0 : InFrame;
     const int32_t existing = animation->FindEvent(frame);
-    SelectEvent(existing >= 0 ? existing : animation->AddEvent(frame, "Event"));
-    if (existing < 0) {
-        m_Events->BeginRename();
+    if (existing >= 0) {
+        SelectEvent(existing);
+        return;
     }
+    RecordEdit("Add Event", animation);
+    SelectEvent(animation->AddEvent(frame, "Event"));
+    m_Events->BeginRename();
 }
 
 void AnimationTimelineTab::DeleteSelectedEvent() {
     Animation* animation = GetAnimation();
     if (animation && m_SelectedEvent >= 0) {
+        RecordEdit("Delete Event", animation);
         animation->RemoveEvent(m_SelectedEvent);
         m_SelectedEvent = -1;
     }
@@ -517,6 +521,7 @@ void AnimationTimelineTab::DeleteSelectedEvent() {
 void AnimationTimelineTab::DeleteSelectedKey() {
     Animation* animation = GetAnimation();
     if (animation && m_SelectedKey >= 0) {
+        RecordEdit("Delete Key", animation);
         animation->RemoveKey(m_SelectedKey);
         m_SelectedKey = -1;
     }
@@ -573,6 +578,7 @@ void AnimationTimelineTab::OpenAddPropertyMenu(UINode& InAnchor) {
             AnimationEditorTab* owner = GetEditor();
             if (owner && target.Get()) {
                 owner->SetPreviewing(true);
+                RecordEdit("Add Property", owner->GetAnimation());
                 owner->KeyProperty(*target.Get(), propertyName);
             }
         }).Checked(tracked);
@@ -695,12 +701,22 @@ void AnimationTimelineTab::BuildTransport(UINode& InParent) {
     caption("Length");
     numberField(56.0f,
         [this] { Animation* animation = GetAnimation(); return animation ? std::to_string(animation->GetFrameCount()) : String(); },
-        [this](int32_t InValue) { if (Animation* animation = GetAnimation()) { animation->SetFrameCount(InValue); } });
+        [this](int32_t InValue) {
+            if (Animation* animation = GetAnimation()) {
+                RecordEdit("Edit Length", animation);
+                animation->SetFrameCount(InValue);
+            }
+        });
 
     caption("FPS");
     numberField(48.0f,
         [this] { Animation* animation = GetAnimation(); return animation ? std::to_string((int32_t)animation->GetFrameRate()) : String(); },
-        [this](int32_t InValue) { if (Animation* animation = GetAnimation()) { animation->SetFrameRate((float)InValue); } });
+        [this](int32_t InValue) {
+            if (Animation* animation = GetAnimation()) {
+                RecordEdit("Edit Frame Rate", animation);
+                animation->SetFrameRate((float)InValue);
+            }
+        });
 
     UILabel* summary = row->Add<UILabel>();
     summary->Size = { 1.0_rel, 1.0_rel };

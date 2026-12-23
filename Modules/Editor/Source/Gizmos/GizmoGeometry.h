@@ -26,6 +26,8 @@ public:
     void AddRibbon(const Array<Vec3>& InPoints, bool InClosed, float InHalfWidth, const Vec4& InColor);
     void AddLine(const Vec3& InFrom, const Vec3& InTo, float InHalfWidth, const Vec4& InColor);
     void AddDisc(const Vec3& InCenter, float InRadius, const Vec4& InColor);
+    void AddArcBand(const Vec3& InCenter, const Vec3& InAxisU, const Vec3& InAxisV, float InSweep,
+                    float InInnerRadius, float InOuterRadius, const Vec4& InColor);
 
     void AddCone(const Vec3& InBase, const Vec3& InTip, float InRadius, const Vec4& InColor);
     void AddBox(const Vec3& InCenter, const Vec3& InHalfX, const Vec3& InHalfY, const Vec3& InHalfZ, const Vec4& InColor);
@@ -33,6 +35,7 @@ public:
     void SortForPainter();
 
     static void BuildPlaneBasis(const Vec3& InAxis, Vec3& OutU, Vec3& OutV);
+    static Array<Vec3> ArcPoints(const Vec3& InCenter, const Vec3& InAxisU, const Vec3& InAxisV, float InSweep, float InRadius);
 
 private:
     uint32_t AddVertex(const Vec3& InPosition, const Vec4& InColor);

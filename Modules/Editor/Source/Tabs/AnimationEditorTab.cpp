@@ -4,6 +4,7 @@
 #include "DetailsTab.h"
 #include "ViewportTab.h"
 #include "PreviewEnvironment.h"
+#include "EditorTransaction.h"
 #include "UI/UIDockArea.h"
 #include "UI/EditorStyle.h"
 #include "UI/EditorIcons.h"
@@ -178,6 +179,7 @@ void AnimationEditorTab::SetPreviewing(bool InPreviewing) {
     if (m_Previewing == InPreviewing) {
         return;
     }
+    EndTransaction();
     m_Previewing = InPreviewing;
 
     if (InPreviewing) {
@@ -251,6 +253,28 @@ void AnimationEditorTab::OnPropertyEdited(Object* InObject, const String& InProp
     if (m_Recording && node) {
         KeyProperty(*node, InPropertyName);
     }
+}
+
+void AnimationEditorTab::OnTransactionOpened(EditorTransaction& OutTransaction) {
+    OutTransaction.RecordedInPreview = m_Previewing;
+    Animation* animation = m_Animation.Get();
+    if (m_Previewing && animation) {
+        OutTransaction.Record(animation);
+    }
+}
+
+bool AnimationEditorTab::RestoreTransaction(EditorTransaction& InTransaction) {
+    const bool previewing = m_Previewing;
+    const bool recording = m_Recording;
+    const bool playing = m_Playing;
+
+    SetPreviewing(InTransaction.RecordedInPreview);
+    const bool restored = Super::RestoreTransaction(InTransaction);
+    SetPreviewing(previewing);
+
+    m_Recording = recording;
+    m_Playing = playing;
+    return restored;
 }
 
 void AnimationEditorTab::ApplyCurrentFrame() {
@@ -386,6 +410,7 @@ void AnimationEditorTab::BuildToolBar(UINode& InToolBar) {
 
     UIButton* loop = &UI::Button(InToolBar, "Loop", [this] {
         if (Animation* animation = m_Animation.Get()) {
+            BeginTransaction("Edit Loop", animation);
             animation->SetLooping(!animation->IsLooping());
         }
     });

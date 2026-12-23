@@ -63,6 +63,7 @@ public:
     explicit EditorTransaction(const String& InTitle) : Title(InTitle) {}
 
     String Title;
+    bool RecordedInPreview = false;
 
     void Record(Object* InObject, std::function<Object*()> InLocator = nullptr);
     void Relocate();

@@ -45,6 +45,7 @@ private:
     void BuildSceneViewOptions(UINode& InParent);
     void BuildGizmoOptions(UINode& InParent);
     void BuildRenderStats(UINode& InParent);
+    void BuildDragReadout(UINode& InParent);
     void BuildSceneTools(UINode& InParent);
     void BuildDesignTools(UINode& InParent);
     void UpdateToolShortcuts();
@@ -63,6 +64,8 @@ private:
     void OnViewportPressed(const Vec2& InRenderPixel);
     void OnViewportDragged(const Vec2& InRenderPixel);
     void OnViewportReleased();
+    bool IsGizmoDragging() const;
+    void UpdateGizmoDrag(const UIFrameContext& InContext);
     void PickAt(const Vec2& InRenderPixel);
     void PickUIAt(const Vec2& InCanvasPoint);
     Vec3 DropPointAt(const Vec2& InRenderPixel) const;

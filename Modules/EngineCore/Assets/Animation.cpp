@@ -205,6 +205,9 @@ void Animation::MoveKeys(const Array<int32_t>& InKeys, int32_t InFrame) {
 Array<int32_t> Animation::MergeKeys(const Array<int32_t>& InKeys) {
     const auto covered = [this, &InKeys](const AnimationKey& InKey) {
         for (int32_t winner : InKeys) {
+            if (winner >= m_Keys.Size()) {
+                continue;
+            }
             const AnimationKey& other = m_Keys[winner];
             if (other.Frame == InKey.Frame && other.PropertyName == InKey.PropertyName && other.Path == InKey.Path) {
                 return true;
@@ -554,7 +557,6 @@ void Animation::DeserializeFromJson(const String& InJson) {
             m_RootPath.Add(index.get<int32_t>());
         }
     }
-    RebuildTracks();
 }
 
 void Animation::ReimportInheritedKeys() {

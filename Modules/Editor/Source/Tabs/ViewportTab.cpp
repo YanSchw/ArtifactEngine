@@ -42,6 +42,9 @@
 static constexpr float s_ToolBarHeight = 30.0f;
 static constexpr float s_ViewGroupWidth = 476.0f;
 static constexpr float s_GizmoArrowWidth = 18.0f;
+static constexpr float s_DragReadoutOffset = 136.0f;
+static constexpr float s_DragReadoutHeight = 22.0f;
+static constexpr float s_DragReadoutPadding = 8.0f;
 static constexpr float s_DefaultDropDistance = 8.0f;
 static constexpr float s_MaxDropDistance = 200.0f;
 static const Vec4 s_DesignClearColor = HexColor(0x1B1B1E);
@@ -101,6 +104,7 @@ ViewportTab::ViewportTab() {
         [this](Asset* InAsset, const Vec2& InCursorPos) { SpawnDroppedAsset(InAsset, InCursorPos); });
 
     BuildRenderStats(*m_ViewportArea);
+    BuildDragReadout(*m_ViewportArea);
 }
 
 ViewportTab::~ViewportTab() {
@@ -229,6 +233,27 @@ void ViewportTab::BuildRenderStats(UINode& InParent) {
             addRow(raw->GetName(), 16.0f, [raw]() -> const RenderTiming& { return raw->GetTiming(); }, raw);
         }
     }
+}
+
+void ViewportTab::BuildDragReadout(UINode& InParent) {
+    UIQuad* background = InParent.Add<UIQuad>();
+    background->Anchor = Vec2(0.0f);
+    background->Pivot = Vec2(0.5f, 0.0f);
+
+    UILabel* label = background->Add<UILabel>();
+    label->Fill();
+    label->FontSize = EditorStyle::FontSize;
+    label->Color = EditorStyle::TextBright;
+    label->HAlign = UIHAlign::Center;
+    label->VAlign = UIVAlign::Middle;
+
+    background->Bind = [this, background, label] {
+        label->Text = m_DesignMode ? String() : m_TransformGizmo->GetDragReadout();
+        const float width = UINode::GetDefaultFont() ? UINode::GetDefaultFont()->MeasureText(label->Text, label->FontSize).x : 0.0f;
+        background->Size = Vec2(width + s_DragReadoutPadding * 2.0f, s_DragReadoutHeight);
+        background->Position = m_TransformGizmo->GetPivotPixel() + Vec2(0.0f, s_DragReadoutOffset);
+        background->Color = HexColor(0x161616, label->Text.empty() ? 0.0f : 0.85f);
+    };
 }
 
 static UIDropdownOption IconOption(const char* InLabel, VectorImage* InIcon) {
@@ -589,13 +614,14 @@ void ViewportTab::OnUIUpdate(const UIFrameContext& InContext) {
     const bool possessed = IsPossessedByPlay();
     const bool focused = focusedWindow && focusedWindow->GetCanvas() == GetCanvas() && !possessed;
     if (focused && !m_DesignMode) {
-        m_Camera->UpdateNavigation(InContext.DeltaTime, *focusedWindow, m_ViewportArea->IsHovered());
+        m_Camera->UpdateNavigation(InContext.DeltaTime, *focusedWindow, m_ViewportArea->IsHovered() && !IsGizmoDragging());
     } else if (m_Camera->IsNavigating()) {
         m_Camera->CancelNavigation();
     }
     if (focused && m_ViewportArea->IsHovered() && !m_Camera->IsNavigating() && !m_PreviewInput) {
         UpdateToolShortcuts();
     }
+    UpdateGizmoDrag(InContext);
 
     const UIRectF& rect = m_ViewportArea->GetGeometry();
     if (m_DesignMode) {
@@ -607,7 +633,7 @@ void ViewportTab::OnUIUpdate(const UIFrameContext& InContext) {
 
 void ViewportTab::UpdateToolShortcuts() {
     KeyboardDevice* keyboard = KeyboardDevice::Instance();
-    if (!keyboard || m_TransformGizmo->IsDragging() || m_LayoutGizmo->IsDragging()) {
+    if (!keyboard || IsGizmoDragging()) {
         return;
     }
     if (keyboard->IsDown(KeyCode::D2)) {
@@ -670,12 +696,10 @@ void ViewportTab::OnViewportDragged(const Vec2& InRenderPixel) {
     }
     if (m_DesignMode) {
         if (!m_PreviewInput) {
-            RecordSelectionEdit("Layout");
             m_LayoutGizmo->Drag(CanvasFromViewport(InRenderPixel));
         }
         return;
     }
-    RecordSelectionEdit("Transform");
     m_TransformGizmo->Drag(InRenderPixel);
 }
 
@@ -688,8 +712,33 @@ void ViewportTab::RecordSelectionEdit(const String& InTitle) {
 }
 
 void ViewportTab::OnViewportReleased() {
+    if (!IsGizmoDragging()) {
+        return;
+    }
     m_LayoutGizmo->EndDrag();
     m_TransformGizmo->EndDrag();
+    if (MajorTab* major = GetMajorTab()) {
+        major->EndTransaction();
+    }
+}
+
+bool ViewportTab::IsGizmoDragging() const {
+    return m_TransformGizmo->IsDragging() || m_LayoutGizmo->IsDragging();
+}
+
+void ViewportTab::UpdateGizmoDrag(const UIFrameContext& InContext) {
+    if (!IsGizmoDragging() || IsPossessedByPlay()) {
+        return;
+    }
+    if (!InContext.SecondaryPressedThisFrame && !InContext.NavBack) {
+        RecordSelectionEdit(m_DesignMode ? "Layout" : "Transform");
+        return;
+    }
+    m_LayoutGizmo->EndDrag();
+    m_TransformGizmo->CancelDrag();
+    if (MajorTab* major = GetMajorTab()) {
+        major->CancelTransaction();
+    }
 }
 
 void ViewportTab::PickUIAt(const Vec2& InCanvasPoint) {

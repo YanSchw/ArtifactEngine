@@ -156,7 +156,7 @@ protected:
     PROPERTY()
     bool m_Loop = false;
 
-    PROPERTY()
+    PROPERTY(OnChanged = RebuildTracks)
     Array<AnimationKey> m_Keys;
 
     PROPERTY()

@@ -227,6 +227,7 @@ AnimationTimelineEvents::AnimationTimelineEvents() {
     m_Name->TextChanged = [this](const String& InText) {
         Animation* animation = Owner ? Owner->GetAnimation() : nullptr;
         if (animation) {
+            Owner->RecordEdit("Rename Event", animation);
             animation->SetEventName(Owner->GetSelectedEvent(), InText);
         }
     };
@@ -347,6 +348,7 @@ void AnimationTimelineEvents::OnDrag(const Vec2& InCursorPos, const Vec2& InDelt
         Owner->ScrubTo(Strip(), InCursorPos.x);
         return;
     }
+    Owner->RecordEdit("Move Event", animation);
     animation->SetEventFrame(m_DraggedEvent, FrameAt(InCursorPos));
 }
 
@@ -474,6 +476,7 @@ void AnimationTimelineSummary::OnDrag(const Vec2& InCursorPos, const Vec2& InDel
     }
     const int32_t frame = (int32_t)std::lround(Owner->XToFrame(Strip(), InCursorPos.x));
     m_DraggedFrame = std::clamp(frame, 0, animation->GetFrameCount());
+    Owner->RecordEdit("Move Keys", animation);
     animation->MoveKeys(m_DraggedKeys, m_DraggedFrame);
 }
 
@@ -481,6 +484,7 @@ void AnimationTimelineSummary::OnReleased(bool InInside) {
     (void)InInside;
     Animation* animation = Owner ? Owner->GetAnimation() : nullptr;
     if (animation && !m_DraggedKeys.IsEmpty()) {
+        Owner->RecordEdit("Move Keys", animation);
         animation->MergeKeys(m_DraggedKeys);
     }
     m_DraggedKeys.Clear();
@@ -656,6 +660,7 @@ void AnimationTimelineRow::OnDrag(const Vec2& InCursorPos, const Vec2& InDelta) 
         return;
     }
 
+    Owner->RecordEdit("Move Keys", animation);
     animation->MoveKeys({ m_DraggedKey }, (int32_t)std::lround(Owner->XToFrame(Strip(), InCursorPos.x)));
 }
 
@@ -663,6 +668,7 @@ void AnimationTimelineRow::OnReleased(bool InInside) {
     (void)InInside;
     Animation* animation = Owner ? Owner->GetAnimation() : nullptr;
     if (animation && m_DraggedKey >= 0) {
+        Owner->RecordEdit("Move Keys", animation);
         Owner->SelectKey(animation->MergeKeys({ m_DraggedKey })[0]);
     }
     m_DraggedKey = -1;
@@ -698,6 +704,7 @@ bool AnimationTimelineRow::OnSecondaryClick(const Vec2& InCursorPos) {
             menu.Item(InLabel, [owner, findKey, InMode] {
                 Animation* open = owner.Get() ? owner.Get()->GetAnimation() : nullptr;
                 if (open) {
+                    owner.Get()->RecordEdit("Edit Interpolation", open);
                     open->SetKeyInterpolation(findKey(), InMode);
                 }
             }).Checked(current == InMode).Enabled(!inherited);
@@ -717,6 +724,7 @@ bool AnimationTimelineRow::OnSecondaryClick(const Vec2& InCursorPos) {
         menu.Item("Delete Key", [owner, findKey] {
             Animation* open = owner.Get() ? owner.Get()->GetAnimation() : nullptr;
             if (open) {
+                owner.Get()->RecordEdit("Delete Key", open);
                 open->RemoveKey(findKey());
                 owner.Get()->SelectKey(-1);
             }
@@ -732,6 +740,7 @@ bool AnimationTimelineRow::OnSecondaryClick(const Vec2& InCursorPos) {
             Node* root = editor ? editor->GetAnimationRoot() : nullptr;
             Node* node = root ? Animation::ResolvePath(*root, path) : nullptr;
             if (open && root && node) {
+                timeline->RecordEdit("Add Key", open);
                 open->KeyProperty(*root, *node, propertyName, frame);
             }
         }).Tooltip("Records what the node currently holds at this frame");
@@ -741,6 +750,7 @@ bool AnimationTimelineRow::OnSecondaryClick(const Vec2& InCursorPos) {
     menu.Item("Remove Property", [owner, path, propertyName] {
         if (AnimationTimelineTab* timeline = owner.Get()) {
             if (Animation* open = timeline->GetAnimation()) {
+                timeline->RecordEdit("Remove Property", open);
                 open->RemoveTrack(path, propertyName);
                 timeline->SelectKey(-1);
             }

@@ -7,6 +7,7 @@
 static const Vec3 s_LightDirection = glm::normalize(Vec3(0.4f, 0.85f, 0.35f));
 static constexpr int32_t s_ConeSegments = 20;
 static constexpr int32_t s_DiscSegments = 32;
+static constexpr float s_ArcSegmentsPerTurn = 96.0f;
 
 void GizmoGeometry::Clear() {
     m_Vertices.Clear();
@@ -119,6 +120,25 @@ void GizmoGeometry::AddDisc(const Vec3& InCenter, float InRadius, const Vec4& In
         const Vec3 current = InCenter + (axisU * std::cos(angle) + axisV * std::sin(angle)) * InRadius;
         const Vec3 next = InCenter + (axisU * std::cos(nextAngle) + axisV * std::sin(nextAngle)) * InRadius;
         AddTriangle(InCenter, current, next, InColor);
+    }
+}
+
+Array<Vec3> GizmoGeometry::ArcPoints(const Vec3& InCenter, const Vec3& InAxisU, const Vec3& InAxisV, float InSweep, float InRadius) {
+    const int32_t segments = glm::max((int32_t)std::ceil(std::abs(InSweep) / glm::two_pi<float>() * s_ArcSegmentsPerTurn), 1);
+    Array<Vec3> points;
+    for (int32_t i = 0; i <= segments; i++) {
+        const float angle = InSweep * (float)i / (float)segments;
+        points.Add(InCenter + (InAxisU * std::cos(angle) + InAxisV * std::sin(angle)) * InRadius);
+    }
+    return points;
+}
+
+void GizmoGeometry::AddArcBand(const Vec3& InCenter, const Vec3& InAxisU, const Vec3& InAxisV, float InSweep,
+                               float InInnerRadius, float InOuterRadius, const Vec4& InColor) {
+    const Array<Vec3> inner = ArcPoints(InCenter, InAxisU, InAxisV, InSweep, InInnerRadius);
+    const Array<Vec3> outer = ArcPoints(InCenter, InAxisU, InAxisV, InSweep, InOuterRadius);
+    for (int32_t i = 0; i + 1 < inner.Size(); i++) {
+        AddQuad(inner[i], outer[i], outer[i + 1], inner[i + 1], InColor);
     }
 }
 

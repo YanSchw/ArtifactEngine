@@ -180,10 +180,10 @@ void MajorTab::OnUIUpdate(const UIFrameContext& InContext) {
     }
 
     if (m_OpenTransaction) {
-        m_TransactionIdle += InContext.DeltaTime;
-        if (m_TransactionIdle > s_TransactionTimeout) {
+        if (m_TransactionIdle > s_TransactionTimeout && !InContext.CursorDown) {
             EndTransaction();
         }
+        m_TransactionIdle += InContext.DeltaTime;
     }
 }
 
@@ -206,10 +206,14 @@ void MajorTab::BeginTransaction(const String& InTitle, Object* InObject, std::fu
     if (m_OpenTransaction && m_OpenTransaction->Title != InTitle) {
         EndTransaction();
     }
-    if (!m_OpenTransaction) {
+    const bool opening = !m_OpenTransaction;
+    if (opening) {
         m_OpenTransaction = SharedObjectPtr<EditorTransaction>(new EditorTransaction(InTitle));
     }
     m_OpenTransaction->Record(InObject, InLocator);
+    if (opening) {
+        OnTransactionOpened(*m_OpenTransaction);
+    }
     m_TransactionIdle = 0.0f;
 }
 
@@ -229,6 +233,19 @@ void MajorTab::EndTransaction() {
     m_RedoStack.Clear();
 }
 
+void MajorTab::CancelTransaction() {
+    SharedObjectPtr<EditorTransaction> transaction = m_OpenTransaction;
+    m_OpenTransaction = nullptr;
+    m_TransactionIdle = 0.0f;
+    if (transaction) {
+        RestoreTransaction(*transaction);
+    }
+}
+
+bool MajorTab::RestoreTransaction(EditorTransaction& InTransaction) {
+    return InTransaction.Restore(*this);
+}
+
 String MajorTab::GetUndoTitle() const {
     if (m_OpenTransaction) {
         return m_OpenTransaction->Title;
@@ -245,7 +262,7 @@ void MajorTab::Undo() {
     while (!m_UndoStack.IsEmpty()) {
         SharedObjectPtr<EditorTransaction> transaction = m_UndoStack.LastItem();
         m_UndoStack.RemoveLastItem();
-        if (transaction->Restore(*this)) {
+        if (RestoreTransaction(*transaction)) {
             m_RedoStack.Add(transaction);
             return;
         }
@@ -257,7 +274,7 @@ void MajorTab::Redo() {
     while (!m_RedoStack.IsEmpty()) {
         SharedObjectPtr<EditorTransaction> transaction = m_RedoStack.LastItem();
         m_RedoStack.RemoveLastItem();
-        if (transaction->Restore(*this)) {
+        if (RestoreTransaction(*transaction)) {
             m_UndoStack.Add(transaction);
             return;
         }

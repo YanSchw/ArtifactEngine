@@ -64,6 +64,10 @@ public:
     virtual void OnPropertyEdited(Object* InObject, const String& InPropertyName) override;
     virtual void OnUIUpdate(const UIFrameContext& InContext) override;
 
+protected:
+    virtual void OnTransactionOpened(EditorTransaction& OutTransaction) override;
+    virtual bool RestoreTransaction(EditorTransaction& InTransaction) override;
+
 private:
     void DestroyInstance();
     void BuildInstanceFrom(NodeRecord& InRecord);
