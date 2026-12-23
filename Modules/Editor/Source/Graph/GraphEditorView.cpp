@@ -1198,7 +1198,7 @@ void GraphEditorView::PaintNode(UIDrawList& OutDrawList, GraphNode& InNode) cons
         const float radius = GraphEditorStyle::PinRadius * m_Zoom * (hovered ? 1.3f : 1.0f);
         const bool connected = m_Graph->IsPinConnected(InNode, *slot.Pin);
         if (slot.Pin->TypeName == GraphEditorStyle::ExecPinType) {
-            PaintIcon(OutDrawList, connected ? EditorIcons::ExecPinConnected() : EditorIcons::ExecPin(), center, radius * 3.6f, color);
+            PaintIcon(OutDrawList, connected ? EditorIcons::ExecPinConnected() : EditorIcons::ExecPin(), center, radius * 2.4f, color);
         } else if (connected) {
             OutDrawList.AddCircle(center, radius, color, 16, m_WorldMatrix);
         } else {
