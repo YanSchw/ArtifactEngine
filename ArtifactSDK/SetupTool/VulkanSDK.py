@@ -17,7 +17,7 @@ from pathlib import Path
 from SetupTool.Dependency import CheckResult, Dependency, SetupError
 from SetupTool.Download import download_file, extract_zip, read_json, url_exists
 from SetupTool.PackageManager import detect_package_manager, install_packages, read_os_release
-from SetupTool.Process import command_output, note, run_command, sudo_prefix
+from SetupTool.Process import command_output, note, run_command, run_elevated, sudo_prefix
 
 LATEST_VERSIONS_URL = "https://vulkan.lunarg.com/sdk/latest.json"
 MACOS_DOWNLOAD_URL = "https://sdk.lunarg.com/sdk/download/latest/mac/vulkan_sdk.zip"
@@ -37,7 +37,8 @@ def unattended_installer_arguments(root: Path, components: tuple = ()) -> list:
     """Arguments that drive LunarG's Qt installer without any GUI interaction.
 
     `components` are optional installer packages to add to the default selection."""
-    return ["--root", str(root), "--accept-licenses", "--default-answer", "--confirm-command", "install", *components]
+    return ["--root", str(root), "--accept-licenses", "--default-answer",
+            "--auto-answer", "OverwriteTargetDirectory=Yes", "--confirm-command", "install", *components]
 
 
 def version_from_path(path) -> str:
@@ -131,9 +132,9 @@ class MacOSVulkanSDK(Dependency):
 
         version = latest_sdk_version("mac")
         root = Path.home() / "VulkanSDK" / version
-        if root.exists():
-            note(f"{display_path(root)} already exists — remove it (or run its MaintenanceTool) "
-                 f"if the installer refuses to install into it.")
+        if (root / "MaintenanceTool.app").exists():
+            note(f"{display_path(root)} already contains an installation, which the installer does not replace — "
+                 f"uninstall it with its MaintenanceTool first to reinstall.")
         with tempfile.TemporaryDirectory(prefix="artifact-vulkan-") as temporary_dir:
             archive = Path(temporary_dir) / "vulkan_sdk.zip"
             extracted = Path(temporary_dir) / "installer"
@@ -183,7 +184,7 @@ def _is_windows_sdk(root: Path) -> bool:
     return (root / "Include/vulkan/vulkan.h").exists() and (root / "Lib/vulkan-1.lib").exists()
 
 
-def _windows_sdk_root():
+def windows_sdk_root():
     environment_root = os.environ.get("VULKAN_SDK")
     if environment_root and _is_windows_sdk(Path(environment_root)):
         return Path(environment_root)
@@ -197,7 +198,7 @@ class Win64VulkanSDK(Dependency):
     aliases = ("vulkansdk", "vulkan-sdk")
 
     def check(self) -> CheckResult:
-        root = _windows_sdk_root()
+        root = windows_sdk_root()
         if root is None:
             return CheckResult.missing("no SDK in %VULKAN_SDK% or C:\\VulkanSDK")
         return CheckResult.found(f"{version_from_path(root)}  {root}")
@@ -205,14 +206,14 @@ class Win64VulkanSDK(Dependency):
     def install(self):
         version = latest_sdk_version("windows")
         root = Path(os.environ.get("SystemDrive", "C:") + "\\VulkanSDK") / version
-        if root.exists():
-            note(f"{root} already exists — uninstall it (maintenancetool.exe) "
-                 f"if the installer refuses to install into it.")
+        if (root / "maintenancetool.exe").exists():
+            note(f"{root} already contains an installation, which the installer does not replace — "
+                 f"uninstall it with its maintenancetool.exe first to reinstall.")
         with tempfile.TemporaryDirectory(prefix="artifact-vulkan-") as temporary_dir:
             installer = Path(temporary_dir) / "vulkan_sdk.exe"
             download_file(WINDOWS_DOWNLOAD_URL, installer, f"Downloading Vulkan SDK {version}")
-            note(f"Installing the Vulkan SDK into {root}. Windows may ask for administrator rights.")
-            returncode = run_command([installer] + unattended_installer_arguments(root), allow_failure=True)
+            note(f"Installing the Vulkan SDK into {root}. This needs administrator rights.")
+            returncode = run_elevated([installer] + unattended_installer_arguments(root))
         if not _is_windows_sdk(root):
             raise SetupError(f"The Vulkan SDK installer did not populate {root} "
                              f"(exit code {returncode}).", returncode or 1)
@@ -224,10 +225,10 @@ class Win64VulkanSDK(Dependency):
         The installer only writes the machine-wide variable when it runs
         elevated, and packaging reads VULKAN_SDK to find the shader compiler.
         """
-        if os.environ.get("VULKAN_SDK") == str(root):
-            return
+        os.environ["VULKAN_SDK"] = str(root)
         run_command(["setx", "VULKAN_SDK", str(root)], allow_failure=True)
-        note("VULKAN_SDK was set for your user account — open a new terminal for it to take effect.")
+        note("VULKAN_SDK was set for your user account. `artifact` commands find the SDK right away, "
+             "other programs once they run in a new terminal.")
 
 
 # --- Linux -----------------------------------------------------------------

@@ -62,16 +62,6 @@ jobs:
         shell: bash
         run: artifact setup all
 
-      - name: Expose the Vulkan SDK to the build
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          # The installer writes VULKAN_SDK to the user environment, which this
-          # already-running job does not inherit, and CMake's FindVulkan has no
-          # other way to locate the SDK on Windows.
-          $sdk = Get-ChildItem "$env:SystemDrive\VulkanSDK" -Directory | Sort-Object Name -Descending | Select-Object -First 1
-          "VULKAN_SDK=$($sdk.FullName)" >> $env:GITHUB_ENV
-
       - name: Build
         shell: bash
         run: artifact build --target ${{ matrix.platform }} --configuration ${{ matrix.configuration }} --clean --skip-ide-project ${{ !matrix.unity && '--no-unity-builds' || '' }}

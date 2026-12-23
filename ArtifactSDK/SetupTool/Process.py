@@ -5,6 +5,7 @@ Installers run with their output attached to the terminal rather than inside a
 Studio bootstrapper raises UAC), and a hidden prompt looks like a hang.
 """
 
+import ctypes
 import os
 import shlex
 import subprocess
@@ -13,6 +14,9 @@ import sys
 from colorama import Fore, Style
 
 from SetupTool.Dependency import SetupError
+
+# What Windows reports when the user declines a UAC prompt.
+ERROR_CANCELLED = 1223
 
 
 def format_command(command) -> str:
@@ -45,6 +49,28 @@ def run_command(command, allowed_returncodes=(0,), allow_failure: bool = False, 
         raise SetupError(f"Could not run '{command[0]}': {error}")
     if returncode not in allowed_returncodes and not allow_failure:
         raise SetupError(f"Command failed with exit code {returncode}: {format_command(command)}", returncode)
+    return returncode
+
+
+def run_elevated(command) -> int:
+    """
+    Returns the installer's exit code; raises ``SetupError`` when the rights are not granted.
+    """
+    if ctypes.windll.shell32.IsUserAnAdmin():
+        return run_command(command, allow_failure=True)
+
+    def quote(text: str) -> str:
+        return "'" + text.replace("'", "''") + "'"
+
+    executable, *arguments = [str(part) for part in command]
+    script = (f"try {{ $process = Start-Process -FilePath {quote(executable)} "
+              f"-ArgumentList {quote(subprocess.list2cmdline(arguments))} "
+              f"-Verb RunAs -Wait -PassThru -ErrorAction Stop }} "
+              f"catch {{ exit {ERROR_CANCELLED} }}; exit $process.ExitCode")
+    returncode = run_command(["powershell", "-NoProfile", "-Command", script], allow_failure=True)
+    if returncode == ERROR_CANCELLED:
+        raise SetupError("Administrator rights are required but were not granted. Accept the Windows prompt, "
+                         "or re-run the setup from a PowerShell opened with 'Run as administrator'.", returncode)
     return returncode
 
 
