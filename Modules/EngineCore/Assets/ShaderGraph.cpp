@@ -75,9 +75,10 @@ Array<ShaderGraphFlag> ShaderGraph::GetCompiledFlags() const {
 }
 
 bool ShaderGraph::EnsureTemplateLoaded() {
-    if (m_TemplateLoaded) {
+    if (m_TemplateLoaded && m_Template.GetPath() == m_TemplatePath) {
         return true;
     }
+    m_TemplateLoaded = false;
 
     // Left unloaded on failure so a fixed template is picked up on the next attempt, and so a
     // half-parsed template never reaches the graph.

@@ -6,6 +6,7 @@
 class ShaderGraph;
 class ShaderGraphCanvasTab;
 class AssetPreviewTab;
+class DetailsTab;
 class VectorImage;
 class UILabel;
 
@@ -32,16 +33,15 @@ public:
 
 private:
     void Recompile();
-    void BuildTemplateDropdown(UINode& InToolBar);
-    void BuildStateDropdowns(UINode& InToolBar);
-    void BuildFlagToggles(UINode& InToolBar);
     void RefreshStatusLabel();
 
     WeakObjectPtr<ShaderGraph> m_ShaderGraph;
     ShaderGraphCanvasTab* m_Canvas = nullptr;
     AssetPreviewTab* m_Preview = nullptr;
+    DetailsTab* m_Details = nullptr;
     WeakObjectPtr<UILabel> m_StatusLabel;
 
     String m_CompileError;
+    String m_ShownTemplatePath;
     bool m_RecompilePending = false;
 };
