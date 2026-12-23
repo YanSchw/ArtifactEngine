@@ -2,10 +2,13 @@
 #include "Win64FileDialog.h"
 #include <windows.h>
 #include <commdlg.h>
+#include <shellapi.h>
 
 #pragma comment(lib, "comdlg32.lib")
+#pragma comment(lib, "shell32.lib")
 
-std::vector<std::filesystem::path> Win64OpenFilesDialog(const std::wstring& InTitle) {
+std::vector<std::filesystem::path> Win64OpenFilesDialog(const std::wstring& InTitle, std::filesystem::path InDirectory) {
+    InDirectory.make_preferred();
     std::vector<wchar_t> buffer(64 * 1024, L'\0');
     OPENFILENAMEW dialog{};
     dialog.lStructSize = sizeof(dialog);
@@ -13,6 +16,7 @@ std::vector<std::filesystem::path> Win64OpenFilesDialog(const std::wstring& InTi
     dialog.lpstrFile = buffer.data();
     dialog.nMaxFile = (DWORD)buffer.size();
     dialog.lpstrTitle = InTitle.c_str();
+    dialog.lpstrInitialDir = InDirectory.empty() ? nullptr : InDirectory.c_str();
     dialog.Flags = OFN_ALLOWMULTISELECT | OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
 
     std::vector<std::filesystem::path> files;
@@ -29,4 +33,9 @@ std::vector<std::filesystem::path> Win64OpenFilesDialog(const std::wstring& InTi
         files.push_back(first);
     }
     return files;
+}
+
+void Win64RevealDirectory(std::filesystem::path InDirectory) {
+    InDirectory.make_preferred();
+    ShellExecuteW(nullptr, L"explore", InDirectory.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 }

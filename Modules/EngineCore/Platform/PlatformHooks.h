@@ -33,8 +33,11 @@ public:
     }
 
     /** Lets the user pick files to open: empty when cancelled, or where there is no such dialog. */
-    virtual Array<String> OpenFilesDialog(const String& InTitle) {
+    virtual Array<String> OpenFilesDialog(const String& InTitle, const String& InDirectory = "") {
         (void)InTitle;
+        (void)InDirectory;
         return Array<String>();
     }
+
+    virtual void RevealDirectory(const String& InDirectory) { (void)InDirectory; }
 };

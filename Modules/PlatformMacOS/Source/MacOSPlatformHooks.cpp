@@ -136,7 +136,11 @@ void MacOSPlatformHooks::SetSystemShortcutsSuppressed(bool InSuppressed) {
     SuppressSystemShortcuts(InSuppressed);
 }
 
-Array<String> MacOSPlatformHooks::OpenFilesDialog(const String& InTitle) {
+static void* MakeFileUrl(const String& InPath) {
+    return SendMessage(objc_getClass("NSURL"), "fileURLWithPath:", MakeString(InPath.c_str()));
+}
+
+Array<String> MacOSPlatformHooks::OpenFilesDialog(const String& InTitle, const String& InDirectory) {
     static constexpr long modalResponseOK = 1;
 
     void* panel = SendMessage(objc_getClass("NSOpenPanel"), "openPanel");
@@ -144,6 +148,9 @@ Array<String> MacOSPlatformHooks::OpenFilesDialog(const String& InTitle) {
     ((void (*)(void*, void*, bool))objc_msgSend)(panel, sel_registerName("setCanChooseDirectories:"), false);
     ((void (*)(void*, void*, bool))objc_msgSend)(panel, sel_registerName("setAllowsMultipleSelection:"), true);
     SendMessage(panel, "setMessage:", MakeString(InTitle.c_str()));
+    if (!InDirectory.empty()) {
+        SendMessage(panel, "setDirectoryURL:", MakeFileUrl(InDirectory));
+    }
 
     Array<String> files;
     if (((long (*)(void*, void*))objc_msgSend)(panel, sel_registerName("runModal")) != modalResponseOK) {
@@ -160,4 +167,9 @@ Array<String> MacOSPlatformHooks::OpenFilesDialog(const String& InTitle) {
         }
     }
     return files;
+}
+
+void MacOSPlatformHooks::RevealDirectory(const String& InDirectory) {
+    void* workspace = SendMessage(objc_getClass("NSWorkspace"), "sharedWorkspace");
+    SendMessage(workspace, "openURL:", MakeFileUrl(InDirectory));
 }

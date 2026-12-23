@@ -6,5 +6,6 @@ class Win64PlatformHooks : public PlatformHooks {
 public:
     ARTIFACT_CLASS();
 
-    virtual Array<String> OpenFilesDialog(const String& InTitle) override;
+    virtual Array<String> OpenFilesDialog(const String& InTitle, const String& InDirectory) override;
+    virtual void RevealDirectory(const String& InDirectory) override;
 };

@@ -398,7 +398,7 @@ void ContentDrawer::BuildDrawer(UINode& InBody) {
     rightPanel->Clicked = [this] { m_SelectedPath.clear(); };
     rightPanel->SecondaryClicked = [this, rightPanel](const Vec2& InCursorPos) {
         UIMenuModel menu;
-        BuildAddMenu(menu);
+        BuildBackgroundMenu(menu);
         UIContextMenu::OpenAt(*rightPanel, InCursorPos, menu);
     };
 
@@ -595,6 +595,27 @@ void ContentDrawer::BuildAddMenu(UIMenuModel& OutMenu) {
     OutMenu.Item("Data Asset...", [this] { BeginCreateDataAsset(); })
            .Icon(EditorIcons::DataAsset())
            .Tooltip("Pick a DataAsset subclass, from C++ or C#, to make an instance of");
+}
+
+void ContentDrawer::BuildBackgroundMenu(UIMenuModel& OutMenu) {
+    if (IsInsideCollection()) {
+        BuildCollectionMenu(OutMenu, GetOpenCollection());
+    } else {
+        OutMenu.Submenu("Create", [this](UIMenuModel& OutSub) { BuildAddMenu(OutSub); }).Icon(EditorIcons::Add());
+    }
+
+    OutMenu.Separator();
+#if defined(AE_PLATFORM_MACOS)
+    const String revealLabel = "Reveal in Finder";
+#else
+    const String revealLabel = "Reveal in File Explorer";
+#endif
+    OutMenu.Item(revealLabel, [this] { PlatformHooks::Get().RevealDirectory(GetFolderOnScreen()); })
+           .Icon(EditorIcons::Folder());
+    OutMenu.Item("Import from Here...", [this] {
+        ImportFiles(PlatformHooks::Get().OpenFilesDialog("Import Assets", GetFolderOnScreen()));
+    }).Icon(EditorIcons::Document())
+      .Tooltip("Pick source files, starting in this folder, and import them into it");
 }
 
 void ContentDrawer::BuildItemMenu(UIMenuModel& OutMenu, const Item& InItem) {

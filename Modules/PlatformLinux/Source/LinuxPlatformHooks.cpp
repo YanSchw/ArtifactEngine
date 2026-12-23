@@ -4,10 +4,12 @@
 
 static constexpr int s_CommandNotFound = 127;
 
-Array<String> LinuxPlatformHooks::OpenFilesDialog(const String& InTitle) {
+Array<String> LinuxPlatformHooks::OpenFilesDialog(const String& InTitle, const String& InDirectory) {
+    const String zenityStart = InDirectory.empty() ? "" : " --filename=\"" + InDirectory + "/\"";
+    const String kdialogStart = InDirectory.empty() ? "" : " \"" + InDirectory + "\"";
     const Array<String> commands = {
-        "zenity --file-selection --multiple --separator='|' --title='" + InTitle + "'",
-        "kdialog --getopenfilename --multiple --separate-output --title '" + InTitle + "'",
+        "zenity --file-selection --multiple --separator='|' --title='" + InTitle + "'" + zenityStart,
+        "kdialog --multiple --separate-output --title '" + InTitle + "' --getopenfilename" + kdialogStart,
     };
 
     Array<String> files;
@@ -35,4 +37,9 @@ Array<String> LinuxPlatformHooks::OpenFilesDialog(const String& InTitle) {
 
     AE_WARN("Picking files needs zenity or kdialog to be installed");
     return files;
+}
+
+void LinuxPlatformHooks::RevealDirectory(const String& InDirectory) {
+    // xdg-open can block until the file manager closes.
+    Subprocess::Run("xdg-open \"" + InDirectory + "\" > /dev/null 2>&1 &");
 }
