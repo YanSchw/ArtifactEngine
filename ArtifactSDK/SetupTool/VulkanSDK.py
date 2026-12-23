@@ -192,6 +192,13 @@ def windows_sdk_root():
     return _newest([root for root in install_dir.glob("*") if root.is_dir() and _is_windows_sdk(root)])
 
 
+def expose_windows_sdk():
+    root = windows_sdk_root()
+    if root:
+        os.environ["VULKAN_SDK"] = str(root)
+        os.environ["PATH"] += f"{os.pathsep}{root / 'Bin'}"
+
+
 class Win64VulkanSDK(Dependency):
     key = "vulkan"
     name = "Vulkan SDK"

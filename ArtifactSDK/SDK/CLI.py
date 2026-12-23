@@ -400,6 +400,9 @@ def main():
         type_parser.set_defaults(func=cmd_create_type, kind=kind, parent=None)
 
     args = parser.parse_args()
+    if get_current_platform() == PlatformType.Win64:
+        from SetupTool.VulkanSDK import expose_windows_sdk
+        expose_windows_sdk()
     try:
         args.func(args)
     except JobError as e:

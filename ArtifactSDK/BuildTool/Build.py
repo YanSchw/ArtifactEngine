@@ -95,10 +95,6 @@ def build_environment(target=None):
         return get_build_environment(env)
     if get_current_platform() != PlatformType.Win64:
         return env
-    from SetupTool.VulkanSDK import windows_sdk_root
-    vulkan_sdk = windows_sdk_root()
-    if vulkan_sdk:
-        env["VULKAN_SDK"] = str(vulkan_sdk)
     if shutil.which("cl"):
         return env  # already inside a Developer Command Prompt
     from SetupTool.Toolchain import find_vcvarsall
@@ -106,7 +102,7 @@ def build_environment(target=None):
     if not vcvars:
         return env  # fall back and let CMake try whatever compiler it finds
     result = subprocess.run(f'"{vcvars}" x64 && set', capture_output=True,
-                            text=True, errors="replace", shell=True, env=env)
+                            text=True, errors="replace", shell=True)
     for line in result.stdout.splitlines():
         key, sep, value = line.partition("=")
         if sep:
