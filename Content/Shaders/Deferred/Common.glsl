@@ -4,6 +4,7 @@
 
 #include "/Shaders/Common/Scene.glsl"
 #include "/Shaders/Common/Encoding.glsl"
+#include "/Shaders/Common/ShadingMask.glsl"
 
 layout(binding = 2) uniform sampler2DArrayShadow u_ShadowMap;
 layout(binding = 3) uniform sampler2D u_GBufferAlbedo;
@@ -54,5 +55,5 @@ bool ReadGBuffer(out GBufferTexel OutTexel) {
 }
 
 bool IsDefaultLit(GBufferTexel InTexel) {
-    return (InTexel.ShadingMask & u_ShadingModelMask) == 0u;
+    return (InTexel.ShadingMask & (u_ShadingModelMask | UnlitShadingMask)) == 0u;
 }

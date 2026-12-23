@@ -3,12 +3,15 @@
 #include "RHI/FrameBuffer.h"
 #include "RHI/Sampler.h"
 #include "RHI/Shader.h"
+#include "Rendering/GBuffer.h"
+#include "Rendering/RenderPipeline.h"
 #include "Rendering/ShaderLibrary.h"
 #include "GameFramework/CameraNode.h"
 
 static constexpr uint32_t s_DepthBinding = 16;
 static constexpr uint32_t s_OcclusionBinding = 17;
 static constexpr uint32_t s_SourceBinding = 18;
+static constexpr uint32_t s_ShadingMaskBinding = 19;
 
 /** Mirrors AmbientOcclusionBlock in /Shaders/PostProcess/AmbientOcclusionCommon.glsl. */
 struct AmbientOcclusionUniforms {
@@ -87,6 +90,7 @@ void AmbientOcclusionPass::RenderIntermediates(const RenderContext& InContext, I
 }
 
 void AmbientOcclusionPass::Process(const RenderContext& InContext, ImageView& InSource, FrameBuffer& InTarget) {
+    const FrameBufferDesc& gbuffer = GetStage()->GetPipeline()->FindStage(RenderStageName::DeferredGeometry)->GetTarget()->GetDesc();
     PipelineDesc desc;
     desc.Target = &InTarget;
     desc.Shader = m_CompositeShader;
@@ -94,5 +98,6 @@ void AmbientOcclusionPass::Process(const RenderContext& InContext, ImageView& In
     desc.ImageBindings.Add({ s_DepthBinding, InContext.PostChain->GetScene().GetDesc().DepthAttachment, m_PointSampler });
     desc.ImageBindings.Add({ s_OcclusionBinding, m_Result, m_PointSampler });
     desc.ImageBindings.Add({ s_SourceBinding, &InSource, m_PointSampler });
+    desc.ImageBindings.Add({ s_ShadingMaskBinding, gbuffer.ColorAttachments[GBufferLayout::ShadingMask], m_PointSampler });
     m_CompositeQuad.Draw(desc);
 }

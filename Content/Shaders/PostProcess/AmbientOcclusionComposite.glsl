@@ -11,9 +11,11 @@ void main() {
 
 #type frag
 #include "/Shaders/PostProcess/AmbientOcclusionCommon.glsl"
+#include "/Shaders/Common/ShadingMask.glsl"
 
 layout(binding = 17) uniform sampler2D u_Occlusion;
 layout(binding = 18) uniform sampler2D u_Source;
+layout(binding = 19) uniform usampler2D u_ShadingMask;
 
 layout(location = 0) out vec4 outColor;
 
@@ -46,6 +48,12 @@ float UpsampleOcclusion(ivec2 InTexel) {
 void main() {
     ivec2 texel = ivec2(gl_FragCoord.xy);
     vec3 color = texelFetch(u_Source, texel, 0).rgb;
+    // Unlit pixels, flagged in the GBuffer's shading mask, receive no ambient occlusion.
+    if ((texelFetch(u_ShadingMask, texel, 0).r & UnlitShadingMask) != 0u) {
+        outColor = vec4(color, 1.0);
+        return;
+    }
+
     float visibility = UpsampleOcclusion(texel);
 
     float luma = dot(clamp(color, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
