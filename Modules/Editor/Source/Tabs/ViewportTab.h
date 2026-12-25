@@ -11,6 +11,7 @@ class RenderPipeline;
 class RenderTargetTexture;
 class UIViewportSurface;
 class GizmoRenderer;
+class SelectionOutline;
 class TransformGizmo;
 class UILayoutGizmo;
 class UICanvas;
@@ -52,6 +53,7 @@ private:
 
     void RenderScene(const UIFrameContext& InContext, const UIRectF& InRect);
     void CollectGizmos(Array<GizmoDraw>& OutGizmos) const;
+    Array<Node*> GetSelectedNodes() const;
     void RenderDesign(const UIFrameContext& InContext, const UIRectF& InRect);
     void RouteGameUI(const UIFrameContext& InContext, const Vec2& InViewportSize);
     UICanvas* FindWorldCanvas() const;
@@ -77,6 +79,7 @@ private:
     SharedObjectPtr<RenderTargetTexture> m_SceneTexture;
     Array<SharedObjectPtr<GizmoLayer>> m_GizmoLayers;
     SharedObjectPtr<GizmoRenderer> m_GizmoRenderer;
+    SharedObjectPtr<SelectionOutline> m_SelectionOutline;
     SharedObjectPtr<TransformGizmo> m_TransformGizmo;
     UIViewportSurface* m_ViewportArea = nullptr;
 

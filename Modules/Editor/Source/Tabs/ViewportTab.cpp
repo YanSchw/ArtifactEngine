@@ -10,6 +10,7 @@
 #include "UI/EditorDragDrop.h"
 #include "Gizmos/GizmoLayer.h"
 #include "Gizmos/GizmoRenderer.h"
+#include "Gizmos/SelectionOutline.h"
 #include "Gizmos/TransformGizmo.h"
 #include "Gizmos/UILayoutGizmo.h"
 #include "RHI/FrameBuffer.h"
@@ -79,6 +80,7 @@ ViewportTab::ViewportTab() {
         }
     }
     m_GizmoRenderer = Object::Create<GizmoRenderer>();
+    m_SelectionOutline = Object::Create<SelectionOutline>();
     m_TransformGizmo = Object::Create<TransformGizmo>();
     m_LayoutGizmo = Object::Create<UILayoutGizmo>();
     m_DesignCanvas = Object::Create<UICanvas>();
@@ -487,6 +489,18 @@ void ViewportTab::CollectGizmos(Array<GizmoDraw>& OutGizmos) const {
     }
 }
 
+Array<Node*> ViewportTab::GetSelectedNodes() const {
+    Array<Node*> nodes;
+    if (MajorTab* major = GetMajorTab()) {
+        for (Object* object : major->GetSelection()) {
+            if (Node* node = object->As<Node>()) {
+                nodes.Add(node);
+            }
+        }
+    }
+    return nodes;
+}
+
 void ViewportTab::RenderScene(const UIFrameContext& InContext, const UIRectF& InRect) {
     RenderParams params;
     params.Width = (uint32_t)glm::max(InRect.Size.x, 1.0f);
@@ -496,8 +510,13 @@ void ViewportTab::RenderScene(const UIFrameContext& InContext, const UIRectF& In
     params.BufferView = m_BufferViewIndex < 0 ? nullptr : &m_BufferViews[m_BufferViewIndex];
 
     Array<GizmoDraw> gizmos;
+    const Array<Node*> selectedNodes = GetSelectedNodes();
+    const bool showOutline = !params.BufferView && !selectedNodes.IsEmpty();
     if (!IsPossessedByPlay()) {
         CollectGizmos(gizmos);
+        if (showOutline) {
+            m_SelectionOutline->RenderDepth(selectedNodes, *m_Camera, params.Width, params.Height);
+        }
         m_Pipeline->Render(InContext.DeltaTime, params);
     } else {
         const Mat4 hostProjection = s_ViewProjection;
@@ -515,6 +534,9 @@ void ViewportTab::RenderScene(const UIFrameContext& InContext, const UIRectF& In
         return;
     }
 
+    if (showOutline) {
+        m_SelectionOutline->Draw(*m_Pipeline);
+    }
     m_GizmoRenderer->Render(m_Pipeline->GetFrameBuffer().Get(), m_Camera.Get(), gizmos);
 
     m_TransformGizmo->Update(GetMajorTab(), m_Camera.Get(), InRect.Size);

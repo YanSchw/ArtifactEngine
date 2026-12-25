@@ -3,13 +3,14 @@
 #include "Object/Pointer.h"
 
 class FrameBuffer;
+class Node;
 class Pipeline;
 class Shader;
 class SkeletalMeshNode;
 class UniformBuffer;
 class World;
 
-/** Draws every shadow-casting StaticMeshNode and SkeletalMeshNode of a World into one depth target. */
+/** Draws StaticMeshNodes and SkeletalMeshNodes into one depth target. */
 class ShadowDepthRenderer {
 public:
     static constexpr const char* ShaderKey = "/Shaders/ShadowDepth.glsl";
@@ -21,6 +22,7 @@ public:
     FrameBuffer* GetTarget() const { return m_Target.Get(); }
 
     void Record(World& InWorld, const Mat4& InViewProjection);
+    void Record(const Array<Node*>& InNodes, const Mat4& InViewProjection);
 
 private:
     Pipeline* ResolveSkinnedPipeline(SkeletalMeshNode& InNode, UniformBuffer& InBones);

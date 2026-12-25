@@ -42,6 +42,18 @@ void ShadowDepthRenderer::Release() {
 }
 
 void ShadowDepthRenderer::Record(World& InWorld, const Mat4& InViewProjection) {
+    Array<Node*> casters;
+    for (Node* node : InWorld.GetAllNodes()) {
+        StaticMeshNode* staticMesh = node->As<StaticMeshNode>();
+        SkeletalMeshNode* skeletalMesh = node->As<SkeletalMeshNode>();
+        if ((staticMesh && staticMesh->DoesCastShadow()) || (skeletalMesh && skeletalMesh->DoesCastShadow())) {
+            casters.Add(node);
+        }
+    }
+    Record(casters, InViewProjection);
+}
+
+void ShadowDepthRenderer::Record(const Array<Node*>& InNodes, const Mat4& InViewProjection) {
     if (!m_Pipeline.Get()) {
         return;
     }
@@ -54,9 +66,9 @@ void ShadowDepthRenderer::Record(World& InWorld, const Mat4& InViewProjection) {
     RenderCommandQueue& renderQueue = RenderingAPI::GetInstance()->GetRenderQueue();
     renderQueue.Push(RenderCommandType::BeginRenderPass, CmdBeginRenderPass{ m_Target });
 
-    for (Node* node : InWorld.GetAllNodes()) {
+    for (Node* node : InNodes) {
         StaticMeshNode* staticMesh = node->As<StaticMeshNode>();
-        if (!staticMesh || !staticMesh->IsEnabled() || !staticMesh->DoesCastShadow()) {
+        if (!staticMesh || !staticMesh->IsEnabled()) {
             continue;
         }
 
@@ -74,9 +86,9 @@ void ShadowDepthRenderer::Record(World& InWorld, const Mat4& InViewProjection) {
     if (!m_SkinnedShader.Get()) {
         return;
     }
-    for (Node* node : InWorld.GetAllNodes()) {
+    for (Node* node : InNodes) {
         SkeletalMeshNode* skeletalMesh = node->As<SkeletalMeshNode>();
-        if (!skeletalMesh || !skeletalMesh->IsEnabled() || !skeletalMesh->DoesCastShadow()) {
+        if (!skeletalMesh || !skeletalMesh->IsEnabled()) {
             continue;
         }
 
