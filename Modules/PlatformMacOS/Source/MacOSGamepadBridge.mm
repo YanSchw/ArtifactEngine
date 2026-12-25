@@ -164,7 +164,7 @@ bool ReadMacOSGamepad(MacOSGamepadState& OutState) {
     }
 
     // Face buttons by position: South/East/West/North = A/B/X/Y = Cross/Circle/Square/Triangle.
-    GCControllerButtonInput* buttons[15] = {
+    GCControllerButtonInput* buttons[21] = {
         pad.buttonA, pad.buttonB, pad.buttonX, pad.buttonY,
         pad.leftShoulder, pad.rightShoulder, pad.buttonOptions, pad.buttonMenu,
         nil, pad.leftThumbstickButton, pad.rightThumbstickButton,
@@ -172,8 +172,16 @@ bool ReadMacOSGamepad(MacOSGamepadState& OutState) {
     };
     if (@available(macOS 11.0, *)) {
         buttons[8] = pad.buttonHome;
+        buttons[15] = pad.buttons[GCInputDualShockTouchpadButton];
+        buttons[17] = pad.buttons[GCInputXboxPaddleOne];
+        buttons[18] = pad.buttons[GCInputXboxPaddleTwo];
+        buttons[19] = pad.buttons[GCInputXboxPaddleThree];
+        buttons[20] = pad.buttons[GCInputXboxPaddleFour];
     }
-    for (int i = 0; i < 15; i++) {
+    if (@available(macOS 12.0, *)) {
+        buttons[16] = pad.buttons[GCInputButtonShare];
+    }
+    for (int i = 0; i < 21; i++) {
         OutState.Buttons[i] = buttons[i] && buttons[i].isPressed;
     }
 

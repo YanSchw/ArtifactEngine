@@ -3,8 +3,10 @@
 #include <emscripten.h>
 #include <emscripten/html5.h>
 
+#include <cstring>
+
 // Where each GamepadCode sits in the W3C standard mapping, in GamepadCode order.
-static constexpr int32_t s_StandardButtons[] = { 0, 1, 2, 3, 4, 5, 8, 9, 16, 10, 11, 12, 15, 13, 14 };
+static constexpr int32_t s_StandardButtons[] = { 0, 1, 2, 3, 4, 5, 8, 9, 16, 10, 11, 12, 15, 13, 14, 17, 17 };
 static constexpr int32_t s_LeftTriggerButton = 6;
 static constexpr int32_t s_RightTriggerButton = 7;
 static constexpr double s_EffectDurationMs = 1000.0;
@@ -29,6 +31,12 @@ static float ReadAxis(const EmscriptenGamepadEvent& InState, int32_t InAxis) {
 
 static float ReadAnalogButton(const EmscriptenGamepadEvent& InState, int32_t InButton) {
     return InButton < InState.numButtons ? (float)InState.analogButton[InButton] : 0.0f;
+}
+
+// Browsers identify a pad by its USB vendor id (054c, unpadded in some), its name, or both.
+static bool IsSonyPad(const char* InId) {
+    return std::strstr(InId, "054c") || std::strncmp(InId, "54c-", 4) == 0 ||
+           std::strstr(InId, "DualSense") || std::strstr(InId, "DualShock") || std::strstr(InId, "DUALSHOCK");
 }
 
 /** The first connected pad, preferring one the browser could fit to the standard mapping. */
@@ -77,6 +85,8 @@ void BrowserGamepadDevice::Tick() {
         const int32_t index = code < (int32_t)std::size(s_StandardButtons) ? s_StandardButtons[code] : -1;
         pressed = index >= 0 && index < state.numButtons && state.digitalButton[index];
     }
+
+    m_Buttons[IsSonyPad(state.id) ? GamepadCode::Share : GamepadCode::Touchpad] = false;
 
     // The browser reports stick Y as down-positive; flip so up is +Y (matches WASD).
     m_LeftStick = ApplyStickDeadzone(Vec2(ReadAxis(state, 0), -ReadAxis(state, 1)));

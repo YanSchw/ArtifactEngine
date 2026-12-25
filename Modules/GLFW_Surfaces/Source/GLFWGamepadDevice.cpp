@@ -13,6 +13,7 @@ void GLFWGamepadDevice::Tick() {
 
     m_Connected = true;
 
+    static_assert((int32_t)GamepadCode::Paddle4 == GLFW_GAMEPAD_BUTTON_LAST, "GLFWgamepadstate::buttons is indexed by GamepadCode");
     for (auto& [button, pressed] : m_Buttons) {
         pressed = (state.buttons[static_cast<int32_t>(button)] == GLFW_PRESS);
     }

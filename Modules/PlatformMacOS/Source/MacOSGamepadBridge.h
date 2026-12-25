@@ -5,8 +5,9 @@
 
 struct MacOSGamepadState {
     // Indexed like GamepadCode: South, East, West, North, LeftBumper, RightBumper, Back, Start,
-    // Guide, LeftThumb, RightThumb, DPadUp, DPadRight, DPadDown, DPadLeft.
-    bool Buttons[15] = {};
+    // Guide, LeftThumb, RightThumb, DPadUp, DPadRight, DPadDown, DPadLeft, Touchpad,
+    // Share, Paddle1, Paddle2, Paddle3, Paddle4.
+    bool Buttons[21] = {};
     float LeftStick[2] = {};   // x right, y up
     float RightStick[2] = {};
     float LeftTrigger = 0.0f;  // 0..1

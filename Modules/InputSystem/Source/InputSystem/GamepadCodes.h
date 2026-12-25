@@ -20,5 +20,11 @@ enum class GamepadCode : uint16_t {
     DPadUp = 11,
     DPadRight = 12,
     DPadDown = 13,
-    DPadLeft = 14
+    DPadLeft = 14,
+    Touchpad = 15,  // touchpad click (DualShock 4 / DualSense)
+    Share = 16,     // Share / Capture (Xbox Series / Switch)
+    Paddle1 = 17,   // back paddles, in Xbox Elite P1-P4 order
+    Paddle2 = 18,
+    Paddle3 = 19,
+    Paddle4 = 20
 };

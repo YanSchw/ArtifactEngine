@@ -16,7 +16,7 @@ void GameControllerGamepadDevice::Tick() {
     }
     m_Connected = true;
 
-    static_assert((int)GamepadCode::DPadLeft == 14, "MacOSGamepadState::Buttons is indexed by GamepadCode");
+    static_assert((int)GamepadCode::Paddle4 == 20, "MacOSGamepadState::Buttons is indexed by GamepadCode");
     for (auto& [button, pressed] : m_Buttons) {
         pressed = state.Buttons[(int)button];
     }

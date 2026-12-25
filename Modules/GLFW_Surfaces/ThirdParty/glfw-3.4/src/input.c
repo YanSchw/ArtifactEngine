@@ -104,7 +104,8 @@ static _GLFWmapping* findValidMapping(const _GLFWjoystick* js)
     {
         int i;
 
-        for (i = 0;  i <= GLFW_GAMEPAD_BUTTON_LAST;  i++)
+        // The buttons past the d-pad are optional and must not invalidate the mapping
+        for (i = 0;  i <= GLFW_GAMEPAD_BUTTON_DPAD_LEFT;  i++)
         {
             if (!isValidElementForJoystick(mapping->buttons + i, js))
                 return NULL;
@@ -148,6 +149,12 @@ static GLFWbool parseMapping(_GLFWmapping* mapping, const char* string)
         { "dpright",       mapping->buttons + GLFW_GAMEPAD_BUTTON_DPAD_RIGHT },
         { "dpdown",        mapping->buttons + GLFW_GAMEPAD_BUTTON_DPAD_DOWN },
         { "dpleft",        mapping->buttons + GLFW_GAMEPAD_BUTTON_DPAD_LEFT },
+        { "touchpad",      mapping->buttons + GLFW_GAMEPAD_BUTTON_TOUCHPAD },
+        { "misc1",         mapping->buttons + GLFW_GAMEPAD_BUTTON_MISC1 },
+        { "paddle1",       mapping->buttons + GLFW_GAMEPAD_BUTTON_PADDLE1 },
+        { "paddle2",       mapping->buttons + GLFW_GAMEPAD_BUTTON_PADDLE2 },
+        { "paddle3",       mapping->buttons + GLFW_GAMEPAD_BUTTON_PADDLE3 },
+        { "paddle4",       mapping->buttons + GLFW_GAMEPAD_BUTTON_PADDLE4 },
         { "lefttrigger",   mapping->axes + GLFW_GAMEPAD_AXIS_LEFT_TRIGGER },
         { "righttrigger",  mapping->axes + GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER },
         { "leftx",         mapping->axes + GLFW_GAMEPAD_AXIS_LEFT_X },
@@ -1405,6 +1412,9 @@ GLFWAPI int glfwGetGamepadState(int jid, GLFWgamepadstate* state)
     for (i = 0;  i <= GLFW_GAMEPAD_BUTTON_LAST;  i++)
     {
         const _GLFWmapelement* e = js->mapping->buttons + i;
+        if (!isValidElementForJoystick(e, js))
+            continue;
+
         if (e->type == _GLFW_JOYSTICK_AXIS)
         {
             const float value = js->axes[e->index] * e->axisScale + e->axisOffset;

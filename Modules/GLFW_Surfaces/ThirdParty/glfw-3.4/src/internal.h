@@ -629,7 +629,7 @@ struct _GLFWmapping
 {
     char            name[128];
     char            guid[33];
-    _GLFWmapelement buttons[15];
+    _GLFWmapelement buttons[GLFW_GAMEPAD_BUTTON_LAST + 1];
     _GLFWmapelement axes[6];
 };
 

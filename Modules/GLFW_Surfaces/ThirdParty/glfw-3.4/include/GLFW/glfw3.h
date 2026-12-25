@@ -632,7 +632,13 @@ extern "C" {
 #define GLFW_GAMEPAD_BUTTON_DPAD_RIGHT      12
 #define GLFW_GAMEPAD_BUTTON_DPAD_DOWN       13
 #define GLFW_GAMEPAD_BUTTON_DPAD_LEFT       14
-#define GLFW_GAMEPAD_BUTTON_LAST            GLFW_GAMEPAD_BUTTON_DPAD_LEFT
+#define GLFW_GAMEPAD_BUTTON_TOUCHPAD        15
+#define GLFW_GAMEPAD_BUTTON_MISC1           16
+#define GLFW_GAMEPAD_BUTTON_PADDLE1         17
+#define GLFW_GAMEPAD_BUTTON_PADDLE2         18
+#define GLFW_GAMEPAD_BUTTON_PADDLE3         19
+#define GLFW_GAMEPAD_BUTTON_PADDLE4         20
+#define GLFW_GAMEPAD_BUTTON_LAST            GLFW_GAMEPAD_BUTTON_PADDLE4
 
 #define GLFW_GAMEPAD_BUTTON_CROSS       GLFW_GAMEPAD_BUTTON_A
 #define GLFW_GAMEPAD_BUTTON_CIRCLE      GLFW_GAMEPAD_BUTTON_B
@@ -2145,7 +2151,7 @@ typedef struct GLFWgamepadstate
     /*! The states of each [gamepad button](@ref gamepad_buttons), `GLFW_PRESS`
      *  or `GLFW_RELEASE`.
      */
-    unsigned char buttons[15];
+    unsigned char buttons[GLFW_GAMEPAD_BUTTON_LAST + 1];
     /*! The states of each [gamepad axis](@ref gamepad_axes), in the range -1.0
      *  to 1.0 inclusive.
      */
