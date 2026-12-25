@@ -2,6 +2,7 @@
 #include "VulkanShader.h"
 #include "VulkanFrameBuffer.h"
 #include "Helpers.h"
+#include "Object/Enum.h"
 
 static Array<VulkanPipeline*> s_Pipelines;
 
@@ -94,6 +95,43 @@ static VkFormat GetPipelineTargetDepthFormat(const PipelineDesc& InDesc) {
         return VulkanHelpers::ImageFormatToVkFormat(InDesc.Target->As<FrameBuffer>()->GetDesc().DepthAttachment->GetDesc().Format);
     }
     return VK_FORMAT_UNDEFINED;
+}
+
+template <typename T>
+static String EnumName(const String& InEnum, T InValue) {
+    return Enum(InEnum).ConvertValueToString((int64_t)InValue);
+}
+
+static String DescribeTarget(const PipelineDesc& InDesc) {
+    const VkExtent2D extent = GetPipelineTargetExtent(InDesc);
+    String description = std::format("{0} {1}x{2}", InDesc.IsFrameBufferTarget() ? "FrameBuffer" : "Surface", extent.width, extent.height);
+
+    if (InDesc.IsFrameBufferTarget()) {
+        const FrameBufferDesc& frameBufferDesc = InDesc.Target->As<FrameBuffer>()->GetDesc();
+        String colors;
+        for (const auto& attachment : frameBufferDesc.ColorAttachments) {
+            colors += (colors.empty() ? "" : ", ") + EnumName("ImageFormat", attachment->GetDesc().Format);
+        }
+        description += " Color [" + colors + "]";
+        if (frameBufferDesc.DepthAttachment) {
+            description += " Depth " + EnumName("ImageFormat", frameBufferDesc.DepthAttachment->GetDesc().Format);
+        }
+    }
+
+    return description + std::format(" Samples {0}", (uint32_t)GetPipelineTargetSampleCount(InDesc));
+}
+
+static String DescribePipeline(const PipelineDesc& InDesc, const VulkanShader& InShader) {
+    const ShaderRenderState& renderState = InShader.GetRenderState();
+    return std::format("Shader '{0}', Target {1}, Blend {2}, Cull {3}, Depth {4}, Path {5}, {6} Vertex / {7} Instance Attributes",
+        InShader.GetName().empty() ? "<unnamed>" : InShader.GetName(),
+        DescribeTarget(InDesc),
+        EnumName("BlendMode", renderState.Blend),
+        EnumName("CullMode", renderState.Cull),
+        EnumName("DepthMode", renderState.Depth),
+        EnumName("RenderPath", renderState.Path),
+        InDesc.VertexLayout.Size(),
+        InDesc.InstanceLayout.Size());
 }
 
 VulkanPipeline::VulkanPipeline(const PipelineDesc& InPipelineDesc, VulkanAPI& InVulkanAPI) {
@@ -272,11 +310,11 @@ void VulkanPipeline::Invalidate() {
     pipelineCreateInfo.basePipelineIndex = -1;
 
     if (vkCreateGraphicsPipelines(m_VulkanAPI->GetDevice(), VK_NULL_HANDLE, 1, &pipelineCreateInfo, nullptr, &m_Pipeline) != VK_SUCCESS) {
-        AE_ERROR("failed to create graphics pipeline");
+        AE_ERROR("Failed to Create Graphics Pipeline: {0}", DescribePipeline(m_Desc, vulkanShader));
         m_Pipeline = VK_NULL_HANDLE;
         return;
     } else {
-        AE_INFO("created graphics pipeline");
+        AE_INFO("Created Graphics Pipeline: {0}", DescribePipeline(m_Desc, vulkanShader));
     }
 }
 

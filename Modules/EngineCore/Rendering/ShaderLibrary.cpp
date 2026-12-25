@@ -108,6 +108,7 @@ void ShaderLibrary::Initialize() {
 
     for (const auto& [key, compiled] : s_CookedShaders) {
         if (SharedObjectPtr<Shader> shader = Shader::Create(compiled)) {
+            shader->SetName(key);
             s_Shaders[key] = shader;
             TrackShaderKey(key);
         } else {
@@ -212,6 +213,7 @@ SharedObjectPtr<Shader> ShaderLibrary::CreateShader(const String& InKey) {
         return nullptr;
     }
 
+    shader->SetName(key);
     s_Shaders[key] = shader;
     TrackShaderKey(key);
     return shader;
@@ -240,6 +242,7 @@ bool ShaderLibrary::Reload(const String& InKey, String& OutError) {
             OutError = std::format("failed to create shader '{0}'", key);
             return false;
         }
+        shader->SetName(key);
         s_Shaders[key] = shader;
         TrackShaderKey(key);
         return true;

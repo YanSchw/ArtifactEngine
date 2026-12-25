@@ -22,8 +22,12 @@ public:
 
     const ShaderRenderState& GetRenderState() const { return m_RenderState; }
 
+    const String& GetName() const { return m_Name; }
+    void SetName(const String& InName) { m_Name = InName; }
+
     static SharedObjectPtr<Shader> Create(const CompiledShader& InCompiledShader);
 
 protected:
     ShaderRenderState m_RenderState;
+    String m_Name;
 };
