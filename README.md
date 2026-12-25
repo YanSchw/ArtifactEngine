@@ -40,8 +40,8 @@ Artifact is a modular game engine written in C++.
 | **Windows** (x64) | Vulkan | ✔︎ | ✔︎ |
 | **macOS** | Vulkan via MoltenVK |  ✔︎ | ✔︎ |
 | **Linux** (X11 + Wayland) | Vulkan | ✔︎ | ✔︎ |
-| **Web** (WebAssembly) | WebGL 2 | - | ✔︎ (static hosting, no cross-origin isolation) |
-| **iOS** | Vulkan via MoltenVK | - | ✔︎ (packaged from macOS, development signing) |
+| **Web** (WebAssembly) | WebGL 2 | - | ✔︎ |
+| **iOS** | Vulkan via MoltenVK | - | ✔︎ (requires macOS) |
 
 ## Repository layout
 
