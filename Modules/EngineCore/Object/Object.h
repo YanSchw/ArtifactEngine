@@ -4,7 +4,7 @@
 #include <string>
 #include <unordered_map>
 
-template<typename T> struct Array;
+template<typename T> class Array;
 struct UUID;
 
 struct Class {
