@@ -154,10 +154,10 @@ String ShaderValue::Convert(const String& InExpression, ShaderValueType InFrom, 
 
 String ShaderValue::Literal(const Vec4& InValue, ShaderValueType InType) {
     switch (InType) {
-        case ShaderValueType::Float: return std::format("{:.6}", InValue.x);
-        case ShaderValueType::Vec2:  return std::format("vec2({:.6}, {:.6})", InValue.x, InValue.y);
-        case ShaderValueType::Vec3:  return std::format("vec3({:.6}, {:.6}, {:.6})", InValue.x, InValue.y, InValue.z);
-        case ShaderValueType::Vec4:  return std::format("vec4({:.6}, {:.6}, {:.6}, {:.6})", InValue.x, InValue.y, InValue.z, InValue.w);
+        case ShaderValueType::Float: return std::format("{:#.6}", InValue.x);
+        case ShaderValueType::Vec2:  return std::format("vec2({:#.6}, {:#.6})", InValue.x, InValue.y);
+        case ShaderValueType::Vec3:  return std::format("vec3({:#.6}, {:#.6}, {:#.6})", InValue.x, InValue.y, InValue.z);
+        case ShaderValueType::Vec4:  return std::format("vec4({:#.6}, {:#.6}, {:#.6}, {:#.6})", InValue.x, InValue.y, InValue.z, InValue.w);
         case ShaderValueType::Color: return Literal(ColorSpace::ToLinear(InValue), ShaderValueType::Vec4);
         case ShaderValueType::Bool:  return InValue.x != 0.0f ? "true" : "false";
         case ShaderValueType::Int:   return std::format("{}", (int32_t)glm::round(InValue.x));

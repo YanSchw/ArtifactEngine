@@ -63,8 +63,8 @@ void WebGLAPI::Execute() {
             case RenderCommandType::BindPipeline: {
                 Pipeline* pipeline = std::get<CmdBindPipeline>(command.Data).Pipeline.Get();
                 currentPipeline = pipeline ? pipeline->As<WebGLPipeline>() : nullptr;
-                if (currentPipeline) {
-                    currentPipeline->Apply(m_ShaderDataBuffer);
+                if (currentPipeline && !currentPipeline->Apply(m_ShaderDataBuffer)) {
+                    currentPipeline = nullptr;
                 }
                 break;
             }
@@ -219,7 +219,11 @@ SharedObjectPtr<VertexBuffer> WebGLAPI::CreateDynamicVertexBuffer() {
 }
 
 SharedObjectPtr<Shader> WebGLAPI::CreateShader(const CompiledShader& InCompiledShader) {
-    return new WebGLShader(InCompiledShader);
+    SharedObjectPtr<WebGLShader> shader = new WebGLShader(InCompiledShader);
+    if (shader->GetProgram() == 0) {
+        return nullptr;
+    }
+    return shader;
 }
 
 SharedObjectPtr<Pipeline> WebGLAPI::CreatePipeline(const PipelineDesc& InPipelineDesc) {

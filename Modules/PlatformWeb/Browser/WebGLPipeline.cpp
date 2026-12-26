@@ -13,10 +13,10 @@ WebGLPipeline::WebGLPipeline(const PipelineDesc& InPipelineDesc) {
     }
 }
 
-void WebGLPipeline::Apply(GLuint InShaderDataBuffer) {
+bool WebGLPipeline::Apply(GLuint InShaderDataBuffer) {
     WebGLShader* shader = m_Desc.Shader ? m_Desc.Shader->As<WebGLShader>() : nullptr;
     if (!shader || shader->GetProgram() == 0) {
-        return;
+        return false;
     }
 
     glUseProgram(shader->GetProgram());
@@ -46,4 +46,5 @@ void WebGLPipeline::Apply(GLuint InShaderDataBuffer) {
         glUniform1i(location, unit);
         unit++;
     }
+    return true;
 }

@@ -12,5 +12,5 @@ public:
     // GL resolves its state at draw time, so there is nothing cached to rebuild.
     virtual void Invalidate() override { }
 
-    void Apply(GLuint InShaderDataBuffer);
+    bool Apply(GLuint InShaderDataBuffer);
 };
