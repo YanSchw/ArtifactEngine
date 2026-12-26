@@ -19,6 +19,7 @@ void main() {
 
 #type frag
 layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 outNodeId;
 
 layout(location = 1) in vec4 v_Color;
 layout(location = 2) in vec2 v_UV;
@@ -49,4 +50,5 @@ void main() {
         discard;
     }
     outColor = vec4(v_Color.rgb, v_Color.a * alpha);
+    outNodeId = vec4(0.0);
 }
