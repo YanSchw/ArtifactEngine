@@ -20,6 +20,8 @@ static void AdoptAsBlueprintContent(Node& OutNode, bool InIsRoot) {
 }
 
 Node* Blueprint::CreateInstance() const {
+    const AssetStreamHandle handle = GetStreamHandle();
+
     if (!GetRoot()) {
         AE_WARN("Blueprint '{0}' has no node data", GetDisplayName());
         return nullptr;
