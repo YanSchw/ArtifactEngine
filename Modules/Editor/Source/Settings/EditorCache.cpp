@@ -10,6 +10,8 @@
 #include "Serialization/Json.h"
 #include <filesystem>
 
+static constexpr int32_t s_MaxRecentNodes = 4;
+
 static float DistanceToWorkArea(const MonitorInfo& InMonitor, const Vec2& InPoint) {
     const Vec2 closest = glm::clamp(InPoint, InMonitor.WorkAreaPosition, InMonitor.WorkAreaPosition + InMonitor.WorkAreaSize);
     return glm::length(InPoint - closest);
@@ -124,6 +126,7 @@ void EditorCache::Load() {
     if (FileIO::FileExists(path) && !JsonSerializer::TryDeserializeObject(this, FileIO::ReadFileToString(path))) {
         AE_WARN("Ignoring unreadable editor cache at {0}", path);
         Windows.Clear();
+        RecentNodes.Clear();
     }
 }
 
@@ -134,6 +137,17 @@ void EditorCache::Save() const {
     if (!FileIO::WriteStringToFile(path.string(), JsonSerializer::SerializeObject(this))) {
         AE_WARN("Failed to save the editor cache to {0}", path.string());
     }
+}
+
+void EditorCache::AddRecentNode(const EditorRecentNode& InNode) {
+    RecentNodes.Filter([&](const EditorRecentNode& InRecent) {
+        return InRecent.NodeClass != InNode.NodeClass || InRecent.AssetId != InNode.AssetId;
+    });
+    RecentNodes.Insert(0, InNode);
+    if (RecentNodes.Size() > s_MaxRecentNodes) {
+        RecentNodes.Resize(s_MaxRecentNodes);
+    }
+    Save();
 }
 
 void EditorCache::Capture() {

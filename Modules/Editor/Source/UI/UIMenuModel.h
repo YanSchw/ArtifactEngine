@@ -79,6 +79,11 @@ public:
         return *this;
     }
 
+    UIMenuModel& Append(const UIMenuModel& InOther) {
+        m_Entries += InOther.m_Entries;
+        return *this;
+    }
+
     UIMenuModel& Icon(VectorImage* InIcon) { if (UIMenuEntry* e = Last()) e->Icon = InIcon; return *this; }
     UIMenuModel& Shortcut(const String& InText) { if (UIMenuEntry* e = Last()) e->Shortcut = InText; return *this; }
     UIMenuModel& Tooltip(const String& InText) { if (UIMenuEntry* e = Last()) e->Tooltip = InText; return *this; }

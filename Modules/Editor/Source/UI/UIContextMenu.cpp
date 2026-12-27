@@ -26,6 +26,7 @@ static constexpr float s_CornerRadius = 5.0f;
 static constexpr float s_SearchHeight = 28.0f;
 static constexpr float s_MinPanelWidth = 150.0f;
 static constexpr float s_MaxPanelWidth = 440.0f;
+static constexpr float s_MaxSearchableHeight = 320.0f;
 static constexpr float s_ScreenMargin = 4.0f;
 static constexpr float s_SubmenuDelay = 0.16f;
 static constexpr float s_TooltipDelay = 0.6f;
@@ -505,7 +506,8 @@ void UIMenuPanel::FinishRows(float InContentWidth, float InContentHeight, bool I
     const float chrome = 2.0f + 2.0f * s_PanelPadding + (m_Search ? s_SearchHeight : 0.0f)
                        + (m_Model.GetTitle().empty() ? 0.0f : s_TitleHeight);
     const float maxHeight = std::max(120.0f, GetCanvasRect().Size.y - 2.0f * s_ScreenMargin);
-    const float height = InFixedHeight ? s_TreeHeight : InContentHeight + chrome;
+    const float listHeight = m_Search ? std::min(InContentHeight + chrome, s_MaxSearchableHeight) : InContentHeight + chrome;
+    const float height = InFixedHeight ? s_TreeHeight : listHeight;
     Size = Vec2(std::min(InContentWidth, s_MaxPanelWidth), std::min(height, maxHeight));
     PlaceAt(m_DesiredTopLeft);
 }

@@ -1,4 +1,5 @@
 #include "OutlinerRow.h"
+#include "AddChildMenu.h"
 #include "OutlinerTab.h"
 #include "MajorTab.h"
 #include "EditorWindow.h"
@@ -213,102 +214,6 @@ void OutlinerRow::Paint(UIDrawList& OutDrawList) {
         const UIRectF underline(Vec2(text.Min().x, text.Max().y - 5.0f), Vec2(text.Size.x, 1.0f));
         OutDrawList.AddRect(underline, EditorStyle::TextBright, m_WorldMatrix);
     }
-}
-
-static void AttachChildFromMenu(const WeakObjectPtr<OutlinerTab>& InOwner, const WeakObjectPtr<Node>& InParent,
-                                const Class& InClass, const String& InName) {
-    OutlinerTab* owner = InOwner.Get();
-    Node* parent = InParent.Get();
-    if (!owner || !parent) {
-        return;
-    }
-    owner->RecordEdit("Add Child", parent);
-    Node* child = parent->AttachChild(InClass);
-    if (!child) {
-        return;
-    }
-    child->SetName(InName);
-    if (!owner->IsExpanded(parent)) {
-        owner->ToggleExpanded(parent);
-    }
-    owner->HandleRowClick(child, false, false);
-}
-
-static void AddClassItem(UIMenuModel& OutMenu, const WeakObjectPtr<OutlinerTab>& InOwner, const WeakObjectPtr<Node>& InParent,
-                         const Class& InClass) {
-    OutMenu.Item(InClass.Name, [InOwner, InParent, InClass] {
-        AttachChildFromMenu(InOwner, InParent, InClass, InClass.Name);
-    }).Icon(EditorIcons::GetNodeIcon(InClass));
-}
-
-static void BuildQuickAccessMenu(UIMenuModel& OutMenu, const WeakObjectPtr<OutlinerTab>& InOwner, const WeakObjectPtr<Node>& InParent,
-                                 std::initializer_list<const char*> InClassNames) {
-    for (const char* name : InClassNames) {
-        const Class nodeClass(name);
-        if (nodeClass.IsDefaultConstructable()) {
-            AddClassItem(OutMenu, InOwner, InParent, nodeClass);
-        }
-    }
-}
-
-static void BuildAllClassesMenu(UIMenuModel& OutMenu, const WeakObjectPtr<OutlinerTab>& InOwner, const WeakObjectPtr<Node>& InParent) {
-    OutMenu.Searchable("Search all classes");
-
-    MajorTab* document = InOwner.Get() ? InOwner.Get()->GetMajorTab() : nullptr;
-    Blueprint* edited = document ? Cast<Blueprint>(document->GetEditedAsset()) : nullptr;
-    const UUID editedId = edited ? edited->GetId() : UUID::INVALID;
-
-    Array<Asset*> blueprints = AssetManager::Get().GetAssetsOfClass(Blueprint::StaticClass());
-    blueprints.Sort([](Asset* const& InA, Asset* const& InB) { return InA->GetDisplayName() < InB->GetDisplayName(); });
-
-    if (!blueprints.IsEmpty()) {
-        OutMenu.Section("Blueprints");
-    }
-    for (Asset* asset : blueprints) {
-        Blueprint* blueprint = Cast<Blueprint>(asset);
-        if (!blueprint) {
-            continue;
-        }
-        const String name = blueprint->GetDisplayName();
-        const Class blueprintClass = Class::FromBlueprint(blueprint->GetId());
-        const bool recursive = Blueprint::WouldRecurse(editedId, blueprint->GetId());
-
-        OutMenu.Item(name, [InOwner, InParent, blueprintClass, name] {
-            AttachChildFromMenu(InOwner, InParent, blueprintClass, name);
-        }).Icon(EditorIcons::Node())
-          .Enabled(!recursive)
-          .Tooltip(recursive ? "'" + name + "' already contains this Blueprint" : "");
-    }
-
-    Array<Class> classes = Class::GetSubclassesOf(Node::StaticClass());
-    const String editorModule = OutlinerRow::StaticClass().GetModuleName();
-    classes.Sort([](const Class& InA, const Class& InB) { return InA.Name < InB.Name; }).Filter([&](const Class& InClass) { return InClass.GetModuleName() != editorModule; });
-
-    OutMenu.Section("Classes");
-    for (const Class& nodeClass : classes) {
-        if (nodeClass.IsDefaultConstructable()) {
-            AddClassItem(OutMenu, InOwner, InParent, nodeClass);
-        }
-    }
-}
-
-static void BuildAddChildMenu(UIMenuModel& OutMenu, const WeakObjectPtr<OutlinerTab>& InOwner, const WeakObjectPtr<Node>& InParent) {
-    OutMenu.Submenu("3D", [InOwner, InParent](UIMenuModel& OutSub) {
-        BuildQuickAccessMenu(OutSub, InOwner, InParent,
-                             {"Node3D", "StaticMeshNode", "SkeletonNode", "SkeletalMeshNode", "CameraNode", "CameraController",
-                              "DirectionalLightNode", "PointLightNode", "SpotLightNode", "AmbientLightNode", "SkyboxNode", "DecalNode"});
-    });
-    OutMenu.Submenu("Physics", [InOwner, InParent](UIMenuModel& OutSub) {
-        BuildQuickAccessMenu(OutSub, InOwner, InParent,
-                             {"RigidBodyNode", "CharacterNode", "BoxShapeNode", "SphereShapeNode", "CapsuleShapeNode", "CylinderShapeNode"});
-    });
-    OutMenu.Submenu("UI", [InOwner, InParent](UIMenuModel& OutSub) {
-        BuildQuickAccessMenu(OutSub, InOwner, InParent,
-                             {"UICanvas", "UIVStack", "UIHStack", "UIGrid", "UILabel", "UIButton", "UIImage", "UIRoundedQuad",
-                              "UIScrollArea", "UICheckbox", "UITextArea"});
-    });
-    OutMenu.Separator();
-    OutMenu.Submenu("All Classes", [InOwner, InParent](UIMenuModel& OutSub) { BuildAllClassesMenu(OutSub, InOwner, InParent); });
 }
 
 bool OutlinerRow::OnSecondaryClick(const Vec2& InCursorPos) {

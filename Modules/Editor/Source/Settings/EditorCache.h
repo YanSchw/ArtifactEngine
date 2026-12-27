@@ -52,6 +52,16 @@ struct EditorWindowRecord {
     int32_t ActiveTab = 0;
 };
 
+struct EditorRecentNode {
+    ARTIFACT_STRUCT();
+
+    PROPERTY()
+    String NodeClass;
+
+    PROPERTY()
+    UUID AssetId;
+};
+
 /** The project's last editor session: every editor window with its placement and open tabs.
  *  Kept in the project's Saved directory, which stays out of version control. */
 class EditorCache : public Object {
@@ -63,6 +73,11 @@ public:
 
     PROPERTY()
     Array<EditorWindowRecord> Windows;
+
+    PROPERTY()
+    Array<EditorRecentNode> RecentNodes;
+
+    void AddRecentNode(const EditorRecentNode& InNode);
 
     void Load();
     void Save() const;
