@@ -1,13 +1,18 @@
 #include "JoltShapes.h"
 #include "JoltConversion.h"
+#include "Assets/Mesh.h"
 #include "Core/Log.h"
+#include "RHI/Vertex.h"
+#include "Serialization/Assets/MeshImporter.h"
 #include <Jolt/Physics/PhysicsSettings.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
 #include <Jolt/Physics/Collision/Shape/CylinderShape.h>
+#include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/PlaneShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
+#include <Jolt/Physics/Collision/Shape/ScaledShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
 
@@ -32,7 +37,37 @@ namespace JoltShapes {
         return result.Get();
     }
 
-    static JPH::ShapeRefC CreatePrimitive(const PhysicsShapeDesc& InShape) {
+    static JPH::ShapeRefC BuildMesh(const Mesh& InMesh) {
+        ImportedMesh geometry;
+        if (!InMesh.ReadGeometry(geometry)) {
+            return nullptr;
+        }
+
+        auto corner = [&geometry](int32_t InIndex) {
+            const Vec3& position = geometry.Vertices[geometry.Indices[InIndex]].Position;
+            return JPH::Float3(position.x, position.y, position.z);
+        };
+        JPH::TriangleList triangles;
+        triangles.reserve(geometry.Indices.Size() / 3);
+        for (int32_t i = 0; i + 2 < geometry.Indices.Size(); i += 3) {
+            triangles.push_back(JPH::Triangle(corner(i), corner(i + 1), corner(i + 2)));
+        }
+        return Build(JPH::MeshShapeSettings(triangles));
+    }
+
+    static JPH::ShapeRefC FindOrBuildMesh(const Mesh& InMesh, MeshShapeCache& InOutMeshShapes) {
+        if (!InMesh.GetId().IsValid()) {
+            return BuildMesh(InMesh);
+        }
+        if (const JPH::ShapeRefC* cached = InOutMeshShapes.Find(InMesh.GetId())) {
+            return *cached;
+        }
+        JPH::ShapeRefC shape = BuildMesh(InMesh);
+        InOutMeshShapes[InMesh.GetId()] = shape;
+        return shape;
+    }
+
+    static JPH::ShapeRefC CreatePrimitive(const PhysicsShapeDesc& InShape, MeshShapeCache& InOutMeshShapes) {
         const Vec3 scale = glm::abs(InShape.Scale);
         const float radialScale = glm::max(scale.x, scale.z);
         const float halfHeight = glm::max(InShape.HalfHeight * scale.y, MinExtent);
@@ -62,6 +97,16 @@ namespace JoltShapes {
                 }
                 return Build(JPH::ConvexHullShapeSettings(points));
             }
+            case PhysicsShapeType::ConcaveMesh: {
+                if (InShape.SourceMesh == nullptr) {
+                    return nullptr;
+                }
+                JPH::ShapeRefC mesh = FindOrBuildMesh(*InShape.SourceMesh, InOutMeshShapes);
+                if (mesh == nullptr || InShape.Scale == Vec3(1.0f)) {
+                    return mesh;
+                }
+                return Build(JPH::ScaledShapeSettings(mesh, ToJolt(InShape.Scale)));
+            }
         }
         return nullptr;
     }
@@ -70,19 +115,19 @@ namespace JoltShapes {
         return InShape.LocalPosition != Vec3(0.0f) || InShape.LocalRotation != Quat(1.0f, 0.0f, 0.0f, 0.0f);
     }
 
-    JPH::ShapeRefC Create(const PhysicsShapeDesc& InShape) {
-        JPH::ShapeRefC shape = CreatePrimitive(InShape);
+    JPH::ShapeRefC Create(const PhysicsShapeDesc& InShape, MeshShapeCache& InOutMeshShapes) {
+        JPH::ShapeRefC shape = CreatePrimitive(InShape, InOutMeshShapes);
         if (shape == nullptr || !HasLocalTransform(InShape)) {
             return shape;
         }
         return Build(JPH::RotatedTranslatedShapeSettings(ToJolt(InShape.LocalPosition), ToJolt(InShape.LocalRotation), shape));
     }
 
-    JPH::ShapeRefC CreateCompound(const Array<PhysicsShapeDesc>& InShapes) {
+    JPH::ShapeRefC CreateCompound(const Array<PhysicsShapeDesc>& InShapes, MeshShapeCache& InOutMeshShapes) {
         Array<PhysicsShapeDesc> valid;
         Array<JPH::ShapeRefC> primitives;
         for (const PhysicsShapeDesc& shape : InShapes) {
-            JPH::ShapeRefC primitive = CreatePrimitive(shape);
+            JPH::ShapeRefC primitive = CreatePrimitive(shape, InOutMeshShapes);
             if (primitive != nullptr) {
                 valid.Add(shape);
                 primitives.Add(primitive);

@@ -49,12 +49,12 @@ void PhysicsBodyNode::CreateBody() {
     Array<PhysicsShapeDesc> shapes;
     CollectShapes(shapes);
 
-    JPH::ShapeRefC shape = JoltShapes::CreateCompound(shapes);
+    JPH::ShapeRefC shape = JoltShapes::CreateCompound(shapes, physics->GetImpl().MeshShapes);
     if (shape == nullptr) {
         return;
     }
     if (shape->MustBeStatic() && m_BodyType == PhysicsBodyType::Dynamic) {
-        AE_ERROR("'{0}' is dynamic but has a plane collider, which only static and kinematic bodies support", GetName());
+        AE_ERROR("'{0}' is dynamic but has a plane or concave collider, which only static and kinematic bodies support", GetName());
         return;
     }
 
@@ -69,7 +69,10 @@ void PhysicsBodyNode::CreateBody() {
     settings.mAllowSleeping = m_AllowSleeping;
     settings.mMotionQuality = m_UseContinuousCollision ? JPH::EMotionQuality::LinearCast : JPH::EMotionQuality::Discrete;
     settings.mUserData = GetNodeId();
-    if (m_Mass > 0.0f) {
+    if (shape->MustBeStatic()) {
+        settings.mOverrideMassProperties = JPH::EOverrideMassProperties::MassAndInertiaProvided;
+        settings.mMassPropertiesOverride.SetMassAndInertiaOfSolidBox(JPH::Vec3::sOne(), 1.0f);
+    } else if (m_Mass > 0.0f) {
         settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
         settings.mMassPropertiesOverride.mMass = m_Mass;
     }

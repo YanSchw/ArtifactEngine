@@ -84,6 +84,7 @@ public:
     /** Rebuilds the vertex buffer from the source file, applying the current import transform. */
     void Reimport();
     bool ImportSource(ImportedMesh& OutMesh) const;
+    bool ReadGeometry(ImportedMesh& OutMesh) const;
     bool IsImportStale() const { return CaptureImportState() != m_ImportState; }
 
 private:

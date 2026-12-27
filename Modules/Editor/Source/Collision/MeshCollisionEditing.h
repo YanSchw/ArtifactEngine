@@ -18,5 +18,7 @@ namespace MeshCollisionEditing {
     void RemoveConvexHulls(Mesh& OutMesh);
     void RemoveAll(Mesh& OutMesh);
 
+    void Draw(World* InWorld, const Mesh& InMesh, const Node3D& InNode, const Color& InColor, float InThickness);
+    void DrawConcave(World* InWorld, const Mesh& InMesh, const Node3D& InNode, const Color& InColor, float InThickness);
     void Draw(World* InWorld, const MeshCollision& InCollision, const Node3D& InNode, const Color& InColor, float InThickness);
 }

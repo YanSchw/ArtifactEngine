@@ -8,7 +8,7 @@ struct MeshCollision {
     ARTIFACT_STRUCT();
 
     bool IsEmpty() const {
-        return Boxes.IsEmpty() && Spheres.IsEmpty() && Capsules.IsEmpty() && Planes.IsEmpty() && ConvexHulls.IsEmpty();
+        return Boxes.IsEmpty() && Spheres.IsEmpty() && Capsules.IsEmpty() && Planes.IsEmpty() && ConvexHulls.IsEmpty() && !UseConcaveMesh;
     }
 
     PROPERTY()
@@ -25,6 +25,9 @@ struct MeshCollision {
 
     PROPERTY()
     Array<ConvexCollider> ConvexHulls;
+
+    PROPERTY()
+    bool UseConcaveMesh = false;
 };
 
 struct ConvexDecompositionSettings {

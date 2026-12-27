@@ -25,7 +25,7 @@ MeshEditorTab::MeshEditorTab() {
 
     m_Preview->DrawOverlay = [this](World* InWorld, const StaticMeshNode& InNode) {
         if (m_ShowCollision && InNode.GetMesh()) {
-            MeshCollisionEditing::Draw(InWorld, InNode.GetMesh()->GetCollision(), InNode, s_CollisionColor, s_CollisionThickness);
+            MeshCollisionEditing::Draw(InWorld, *InNode.GetMesh(), InNode, s_CollisionColor, s_CollisionThickness);
         }
     };
 }

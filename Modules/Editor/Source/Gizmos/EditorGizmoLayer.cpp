@@ -105,6 +105,11 @@ void EditorGizmoLayer::DrawShapeOutline(World* InWorld, Node3D* InNode) const {
             collision.ConvexHulls.Add(hull);
             MeshCollisionEditing::Draw(InWorld, collision, *InNode, color, s_GizmoThickness);
         }
+    } else if (nodeClass.IsSubclassOf(Class("ConcaveShapeNode"))) {
+        WeakObjectPtr<Mesh> mesh;
+        if (InNode->GetPropertyValue("m_Mesh", mesh) && mesh) {
+            MeshCollisionEditing::DrawConcave(InWorld, *mesh, *InNode, color, s_GizmoThickness);
+        }
     }
 }
 
@@ -347,7 +352,7 @@ void EditorGizmoLayer::CollectNode(World* InWorld, Node3D* InNode, CameraNode* I
         }
     } else if (StaticMeshNode* meshNode = InNode->As<StaticMeshNode>()) {
         if (InSelected && InSettings.Colliders && meshNode->DoesSpawnColliderShapes() && meshNode->GetMesh() && !meshNode->WasBeginPlayCalled()) {
-            MeshCollisionEditing::Draw(InWorld, meshNode->GetMesh()->GetCollision(), *meshNode, s_ColliderColor, s_GizmoThickness);
+            MeshCollisionEditing::Draw(InWorld, *meshNode->GetMesh(), *meshNode, s_ColliderColor, s_GizmoThickness);
         }
     }
 

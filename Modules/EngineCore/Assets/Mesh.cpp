@@ -80,8 +80,7 @@ void Mesh::SetGeometry(const Array<Vertex>& InVertices, const Array<uint32_t>& I
     m_VertexBuffer->Update(InVertices.Data(), (uint32_t)(sizeof(Vertex) * InVertices.Size()), InIndices);
 }
 
-void Mesh::Load() {
-    ImportedMesh imported;
+bool Mesh::ReadGeometry(ImportedMesh& OutMesh) const {
 #if defined(AE_PACKAGED)
     int32_t vertexSize, indexSize, subMeshCount;
     MeshCompression compression;
@@ -94,26 +93,31 @@ void Mesh::Load() {
             SubMesh subMesh;
             chunkReader >> subMesh.FirstIndex;
             chunkReader >> subMesh.IndexCount;
-            imported.SubMeshes.Add(subMesh);
+            OutMesh.SubMeshes.Add(subMesh);
         }
         chunkReader >> compression;
     }
-    imported.Vertices.Resize(vertexSize);
-    imported.Indices.Resize(indexSize);
+    OutMesh.Vertices.Resize(vertexSize);
+    OutMesh.Indices.Resize(indexSize);
     ChunkReader vertexReader = GetChunkedBinary()->GetChunk(2);
     ChunkReader indexReader = GetChunkedBinary()->GetChunk(3);
     if (compression == MeshCompression::Quantized) {
-        MeshQuantizer::DecodeVertices(vertexReader, imported.Vertices);
-        MeshQuantizer::DecodeIndices(indexReader, imported.Indices);
+        MeshQuantizer::DecodeVertices(vertexReader, OutMesh.Vertices);
+        MeshQuantizer::DecodeIndices(indexReader, OutMesh.Indices);
     } else {
-        vertexReader.ReadBytes(imported.Vertices.Data(), sizeof(Vertex) * vertexSize);
-        indexReader.ReadBytes(imported.Indices.Data(), sizeof(uint32_t) * indexSize);
+        vertexReader.ReadBytes(OutMesh.Vertices.Data(), sizeof(Vertex) * vertexSize);
+        indexReader.ReadBytes(OutMesh.Indices.Data(), sizeof(uint32_t) * indexSize);
     }
+    return true;
 #else
-    m_ImportState = CaptureImportState();
-    ImportAsCooked(imported);
+    return ImportAsCooked(OutMesh);
 #endif
+}
 
+void Mesh::Load() {
+    m_ImportState = CaptureImportState();
+    ImportedMesh imported;
+    ReadGeometry(imported);
     BuildVertexBuffer(imported);
 }
 

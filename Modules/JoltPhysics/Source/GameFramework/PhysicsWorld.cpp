@@ -202,7 +202,7 @@ Array<PhysicsHit> PhysicsWorld::RayCastAll(const Vec3& InOrigin, const Vec3& InD
 }
 
 bool PhysicsWorld::ShapeCast(const PhysicsShapeDesc& InShape, const Vec3& InOrigin, const Quat& InRotation, const Vec3& InDirection, float InMaxDistance, PhysicsHit& OutHit, const PhysicsQueryFilter& InFilter) const {
-    JPH::ShapeRefC shape = JoltShapes::Create(InShape);
+    JPH::ShapeRefC shape = JoltShapes::Create(InShape, m_Impl->MeshShapes);
     if (shape == nullptr) {
         return false;
     }
@@ -249,7 +249,7 @@ bool PhysicsWorld::CapsuleCast(float InRadius, float InHalfHeight, const Vec3& I
 Array<Node3D*> PhysicsWorld::OverlapShape(const PhysicsShapeDesc& InShape, const Vec3& InCenter, const Quat& InRotation, const PhysicsQueryFilter& InFilter) const {
     Array<Node3D*> nodes;
 
-    JPH::ShapeRefC shape = JoltShapes::Create(InShape);
+    JPH::ShapeRefC shape = JoltShapes::Create(InShape, m_Impl->MeshShapes);
     if (shape == nullptr) {
         return nodes;
     }

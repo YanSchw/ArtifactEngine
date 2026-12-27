@@ -11,6 +11,7 @@
 #include "Property.gen.h"
 
 template<typename... Args> class Delegate;
+template<class T, bool R> struct TObjectPtr;
 struct DelegateHandle;
 struct Function;
 
@@ -264,6 +265,8 @@ namespace PropertyTypes {
     template<typename T> struct IsSubclassOf<SubclassOf<T>> : std::true_type {};
     template<typename T> struct IsDelegate : std::false_type {};
     template<typename... Args> struct IsDelegate<Delegate<Args...>> : std::true_type {};
+    template<typename T> struct IsWeakObjectPtr : std::false_type {};
+    template<typename T> struct IsWeakObjectPtr<TObjectPtr<T, false>> : std::true_type { using Target = T; };
 
     template<typename T>
     inline bool Matches(Property* InProperty) {
@@ -293,6 +296,9 @@ namespace PropertyTypes {
             return property && property->BaseClass.IsSubclassOf(T::GetBaseClass());
         } else if constexpr (IsDelegate<T>::value) {
             return Cast<DelegateProperty>(InProperty) != nullptr;
+        } else if constexpr (IsWeakObjectPtr<T>::value) {
+            WeakObjectPtrProperty* property = Cast<WeakObjectPtrProperty>(InProperty);
+            return property && property->InnerClass.IsSubclassOf(IsWeakObjectPtr<T>::Target::StaticClass());
         } else {
             return Cast<StructProperty>(InProperty) != nullptr;
         }

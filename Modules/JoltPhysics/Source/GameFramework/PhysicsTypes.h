@@ -4,6 +4,7 @@
 #include "Object/Enum.h"
 #include "PhysicsTypes.gen.h"
 
+class Mesh;
 class Node;
 class Node3D;
 
@@ -21,7 +22,8 @@ enum class PhysicsShapeType : uint8_t {
     Capsule = 2,
     Cylinder = 3,
     Plane = 4,
-    ConvexHull = 5
+    ConvexHull = 5,
+    ConcaveMesh = 6
 };
 
 struct PhysicsShapeDesc {
@@ -30,6 +32,7 @@ struct PhysicsShapeDesc {
     float Radius = 0.5f;
     float HalfHeight = 0.5f;
     Array<Vec3> Points;
+    Mesh* SourceMesh = nullptr;
     Vec3 Scale = Vec3(1.0f);
     Vec3 LocalPosition = Vec3(0.0f);
     Quat LocalRotation = Quat(1.0f, 0.0f, 0.0f, 0.0f);

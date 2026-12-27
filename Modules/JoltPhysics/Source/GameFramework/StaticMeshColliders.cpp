@@ -1,6 +1,7 @@
 #include "StaticMeshColliders.h"
 #include "BoxShapeNode.h"
 #include "CapsuleShapeNode.h"
+#include "ConcaveShapeNode.h"
 #include "ConvexShapeNode.h"
 #include "PlaneShapeNode.h"
 #include "RigidBodyNode.h"
@@ -56,6 +57,9 @@ namespace StaticMeshColliders {
         for (int32_t i = 0; i < collision.ConvexHulls.Size(); i++) {
             const ConvexCollider& hull = collision.ConvexHulls[i];
             SpawnShape<ConvexShapeNode>(InNode, "ConvexCollider", i, Vec3(0.0f), Quat(1.0f, 0.0f, 0.0f, 0.0f)).SetHull(hull.Vertices, hull.Indices);
+        }
+        if (collision.UseConcaveMesh) {
+            SpawnShape<ConcaveShapeNode>(InNode, "ConcaveCollider", 0, Vec3(0.0f), Quat(1.0f, 0.0f, 0.0f, 0.0f)).SetMesh(mesh);
         }
 
         RefreshOwningRigidBody(InNode);
