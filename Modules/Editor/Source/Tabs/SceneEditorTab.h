@@ -4,6 +4,7 @@
 #include "Common/UUID.h"
 #include "SceneEditorTab.gen.h"
 
+class EditorPlayFromHereHook;
 class Scene;
 class SceneRootNode;
 class Node;
@@ -22,7 +23,7 @@ public:
 
     Node* GetAuthoringRootNode() const;
 
-    void PlayInEditor(PlayState InState);
+    void PlayInEditor(PlayState InState, EditorPlayFromHereHook* InHook = nullptr, const Vec3& InHookPosition = Vec3(0.0f));
     void StopPlayInEditor();
     void SetPlayState(PlayState InState);
 
@@ -46,5 +47,6 @@ private:
     WeakObjectPtr<SceneRootNode> m_Root;
     WeakObjectPtr<World> m_PlayWorld;
     WeakObjectPtr<Node> m_PlayRoot;
+    SharedObjectPtr<EditorPlayFromHereHook> m_PlayHook;
     PlayState m_PlayState = PlayState::Editor;
 };

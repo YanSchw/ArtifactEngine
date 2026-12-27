@@ -23,26 +23,40 @@
 static constexpr float s_TransactionTimeout = 0.35f;
 static constexpr int32_t s_HistoryDepth = 256;
 
-static void AssignWorldToTabs(UIDockNode* InNode, World* InWorld) {
+static void CollectDockedTabs(UIDockNode* InNode, Array<MinorTab*>& OutTabs) {
     if (!InNode) {
         return;
     }
-    for (MinorTab* tab : InNode->GetTabs()) {
-        tab->SetEditedWorld(InWorld);
+    OutTabs += InNode->GetTabs();
+    CollectDockedTabs(InNode->GetChildA(), OutTabs);
+    CollectDockedTabs(InNode->GetChildB(), OutTabs);
+}
+
+Array<MinorTab*> MajorTab::GetMinorTabs() const {
+    Array<MinorTab*> tabs;
+    CollectDockedTabs(m_DockArea->GetRoot(), tabs);
+    for (const WeakObjectPtr<MinorTabStandaloneWindow>& weak : m_FloatingWindows) {
+        MinorTabStandaloneWindow* window = weak.Get();
+        if (MinorTab* tab = window ? window->GetTab() : nullptr) {
+            tabs.Add(tab);
+        }
     }
-    AssignWorldToTabs(InNode->GetChildA(), InWorld);
-    AssignWorldToTabs(InNode->GetChildB(), InWorld);
+    return tabs;
+}
+
+MinorTab* MajorTab::FindMinorTab(const Class& InClass) const {
+    for (MinorTab* tab : GetMinorTabs()) {
+        if (tab->IsA(InClass)) {
+            return tab;
+        }
+    }
+    return nullptr;
 }
 
 void MajorTab::SetEditedWorld(World* InWorld) {
     m_World = InWorld;
-    AssignWorldToTabs(m_DockArea->GetRoot(), InWorld);
-    for (WeakObjectPtr<MinorTabStandaloneWindow>& weak : m_FloatingWindows) {
-        if (MinorTabStandaloneWindow* window = weak.Get()) {
-            if (MinorTab* tab = window->GetTab()) {
-                tab->SetEditedWorld(InWorld);
-            }
-        }
+    for (MinorTab* tab : GetMinorTabs()) {
+        tab->SetEditedWorld(InWorld);
     }
 }
 

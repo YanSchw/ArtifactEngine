@@ -22,6 +22,7 @@ public:
     static constexpr SampleCount SceneSampleCount = SampleCount::X8;
 
     virtual uint32_t PickNodeId(uint32_t InX, uint32_t InY) const override;
+    virtual float PickDepth(uint32_t InX, uint32_t InY) const override;
     virtual Array<RenderBufferView> GetBufferViews() const override;
 
 protected:

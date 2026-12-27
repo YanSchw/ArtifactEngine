@@ -31,6 +31,7 @@ public:
 
     virtual void OnUIUpdate(const UIFrameContext& InContext) override;
     virtual bool OnScroll(const Vec2& InDelta) override;
+    virtual bool OnSecondaryClick(const Vec2& InCursorPos) override;
 
     EditorCamera* GetCamera() const { return m_Camera.Get(); }
 
@@ -70,7 +71,8 @@ private:
     void UpdateGizmoDrag(const UIFrameContext& InContext);
     void PickAt(const Vec2& InRenderPixel);
     void PickUIAt(const Vec2& InCanvasPoint);
-    Vec3 DropPointAt(const Vec2& InRenderPixel) const;
+    Node* FindNodeAt(const Vec2& InRenderPixel) const;
+    Vec3 GetWorldPositionAt(const Vec2& InRenderPixel) const;
     bool AcceptsDroppedAsset(class Asset* InAsset) const;
     void SpawnDroppedAsset(class Asset* InAsset, const Vec2& InCursorPos);
 

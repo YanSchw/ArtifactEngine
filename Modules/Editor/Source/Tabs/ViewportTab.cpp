@@ -1,6 +1,7 @@
 #include "ViewportTab.h"
 #include "EditorCamera.h"
 #include "MajorTab.h"
+#include "NodeContextMenu.h"
 #include "UI/EditorStyle.h"
 #include "UI/EditorIcons.h"
 #include "UI/UIDropdown.h"
@@ -46,8 +47,7 @@ static constexpr float s_GizmoArrowWidth = 18.0f;
 static constexpr float s_DragReadoutOffset = 136.0f;
 static constexpr float s_DragReadoutHeight = 22.0f;
 static constexpr float s_DragReadoutPadding = 8.0f;
-static constexpr float s_DefaultDropDistance = 8.0f;
-static constexpr float s_MaxDropDistance = 200.0f;
+static constexpr float s_EmptySpaceDistance = 8.0f;
 static const Vec4 s_DesignClearColor = HexColor(0x1B1B1E);
 
 VectorImage* ViewportTab::GetTabIcon() const {
@@ -786,11 +786,11 @@ void ViewportTab::PickUIAt(const Vec2& InCanvasPoint) {
 
 void ViewportTab::PickAt(const Vec2& InRenderPixel) {
     MajorTab* major = GetMajorTab();
-    if (!major || !m_Pipeline.Get() || InRenderPixel.x < 0.0f || InRenderPixel.y < 0.0f) {
+    if (!major) {
         return;
     }
 
-    Node* picked = Node::FindById(m_Pipeline->PickNodeId((uint32_t)InRenderPixel.x, (uint32_t)InRenderPixel.y));
+    Node* picked = FindNodeAt(InRenderPixel);
     const bool toggle = IsToggleModifierHeld();
 
     if (!picked) {
@@ -806,22 +806,48 @@ void ViewportTab::PickAt(const Vec2& InRenderPixel) {
     }
 }
 
-Vec3 ViewportTab::DropPointAt(const Vec2& InRenderPixel) const {
+Node* ViewportTab::FindNodeAt(const Vec2& InRenderPixel) const {
+    if (InRenderPixel.x < 0.0f || InRenderPixel.y < 0.0f) {
+        return nullptr;
+    }
+    return Node::FindById(m_Pipeline->PickNodeId((uint32_t)InRenderPixel.x, (uint32_t)InRenderPixel.y));
+}
+
+Vec3 ViewportTab::GetWorldPositionAt(const Vec2& InRenderPixel) const {
     const Vec2 size = m_ViewportArea->GetGeometry().Size;
     if (size.x <= 0.0f || size.y <= 0.0f) {
         return Vec3(0.0f);
     }
 
-    const Vec2 ndc = Vec2(InRenderPixel.x / size.x, InRenderPixel.y / size.y) * 2.0f - 1.0f;
+    const Vec2 pixel = glm::floor(glm::clamp(InRenderPixel, Vec2(0.0f), glm::max(size - 1.0f, Vec2(0.0f))));
+    const Vec2 ndc = (pixel + 0.5f) / size * 2.0f - 1.0f;
     const Mat4 inverseViewProjection = glm::inverse(GetViewCamera()->GetViewProjectionMatrix());
-    const Vec4 nearPoint = inverseViewProjection * Vec4(ndc.x, ndc.y, 0.0f, 1.0f);
-    const Vec4 farPoint = inverseViewProjection * Vec4(ndc.x, ndc.y, 1.0f, 1.0f);
-    const Vec3 origin = Vec3(nearPoint) / nearPoint.w;
-    const Vec3 direction = glm::normalize(Vec3(farPoint) / farPoint.w - origin);
+    const auto unproject = [&](float InDepth) {
+        const Vec4 world = inverseViewProjection * Vec4(ndc, InDepth, 1.0f);
+        return Vec3(world) / world.w;
+    };
 
-    const float toGround = (std::abs(direction.y) > 1e-4f) ? (-origin.y / direction.y) : -1.0f;
-    const float distance = (toGround > 0.0f) ? std::min(toGround, s_MaxDropDistance) : s_DefaultDropDistance;
-    return origin + direction * distance;
+    const float depth = m_Pipeline->PickDepth((uint32_t)pixel.x, (uint32_t)pixel.y);
+    if (depth < 1.0f) {
+        return unproject(depth);
+    }
+    const Vec3 origin = unproject(0.0f);
+    return origin + glm::normalize(unproject(1.0f) - origin) * s_EmptySpaceDistance;
+}
+
+bool ViewportTab::OnSecondaryClick(const Vec2& InCursorPos) {
+    MajorTab* major = GetMajorTab();
+    if (!major || !m_Camera->IsClickPossible()) {
+        return false;
+    }
+    const Vec2 pixel = m_ViewportArea->ToRenderPixel(InCursorPos);
+    Node* node = FindNodeAt(pixel);
+    if (node && !major->IsSelected(node)) {
+        major->SetSelection(node);
+    }
+    OpenNodeContextMenu(*this, InCursorPos, *major, node, GetWorldPositionAt(pixel));
+    m_Camera->RestorePressAngle();
+    return true;
 }
 
 bool ViewportTab::AcceptsDroppedAsset(Asset* InAsset) const {
@@ -842,7 +868,7 @@ void ViewportTab::SpawnDroppedAsset(Asset* InAsset, const Vec2& InCursorPos) {
         return;
     }
     if (Node3D* placed = Cast<Node3D>(spawned)) {
-        placed->SetPosition(DropPointAt(m_ViewportArea->ToRenderPixel(InCursorPos)));
+        placed->SetPosition(GetWorldPositionAt(m_ViewportArea->ToRenderPixel(InCursorPos)));
     }
     major->SetSelection(spawned);
 }

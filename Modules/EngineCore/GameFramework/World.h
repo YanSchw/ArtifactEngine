@@ -37,6 +37,7 @@ public:
         return Cast<T>(GetSubsystem(T::StaticClass()));
     }
 
+    void ResolveAllBeginPlayIssues();
     void ResolvePendingKills();
 
     /** Every Node registered in this World */
@@ -69,7 +70,6 @@ private:
     void UnregisterNode(Node* node);
     void ReregisterNode(Node* node);
 
-    void ResolveAllBeginPlayIssues();
     void NotifyEndPlay(Node& InNode);
 
     void WorldUpdate(float deltaTime);

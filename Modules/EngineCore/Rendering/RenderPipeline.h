@@ -51,6 +51,7 @@ public:
     SharedObjectPtr<FrameBuffer> GetFrameBuffer() const;
     SharedObjectPtr<ImageView> GetFinalImageView() const;
     virtual uint32_t PickNodeId(uint32_t InX, uint32_t InY) const { (void)InX; (void)InY; return 0; }
+    virtual float PickDepth(uint32_t InX, uint32_t InY) const { (void)InX; (void)InY; return 1.0f; }
 
 protected:
     /** Defines the stages. There has to be at least one. */

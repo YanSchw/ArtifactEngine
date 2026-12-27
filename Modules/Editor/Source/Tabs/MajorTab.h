@@ -73,6 +73,8 @@ public:
     void ClearSelection();
 
     UIDockArea* GetDockArea() const { return m_DockArea; }
+    Array<MinorTab*> GetMinorTabs() const;
+    MinorTab* FindMinorTab(const Class& InClass) const;
 
     void SetOwnerWindow(EditorWindow* InWindow) { m_OwnerWindow = InWindow; }
     EditorWindow* GetOwnerWindow() const { return m_OwnerWindow; }

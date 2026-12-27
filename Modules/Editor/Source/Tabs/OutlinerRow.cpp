@@ -1,11 +1,10 @@
 #include "OutlinerRow.h"
-#include "AddChildMenu.h"
+#include "NodeContextMenu.h"
 #include "OutlinerTab.h"
 #include "MajorTab.h"
 #include "EditorWindow.h"
 #include "UI/EditorIcons.h"
 #include "UI/EditorStyle.h"
-#include "UI/UIContextMenu.h"
 #include "GameFramework/UISvg.h"
 #include "GameFramework/UILabel.h"
 #include "GameFramework/UITextArea.h"
@@ -13,8 +12,6 @@
 #include "GameFramework/Node3D.h"
 #include "Assets/AssetManager.h"
 #include "Assets/Blueprint.h"
-#include "Core/EngineConfig.h"
-#include "Core/Log.h"
 #include "InputSystem/KeyboardDevice.h"
 #include "Rendering/UIDrawList.h"
 #include "Assets/Font.h"
@@ -220,97 +217,21 @@ bool OutlinerRow::OnSecondaryClick(const Vec2& InCursorPos) {
     if (!Owner) {
         return false;
     }
+    MajorTab* major = Owner->GetMajorTab();
+    if (!major) {
+        return false;
+    }
     Node* node = m_Node.Get();
     if (!node) {
-        node = Owner->GetMajorTab() ? Owner->GetMajorTab()->GetAssetRootNode() : nullptr;
+        node = major->GetAssetRootNode();
     } else if (!Owner->IsSelected(node)) {
         Owner->HandleRowClick(node, false, false);
     }
     if (!node) {
         return false;
     }
-    const bool isAssetRoot = Owner->GetMajorTab() && Owner->GetMajorTab()->IsAssetRootNode(node);
-
-    const WeakObjectPtr<OutlinerTab> owner = Owner;
-    const WeakObjectPtr<Node> target = node;
-
-    UIMenuModel menu;
-    menu.Section(node->GetName());
-    menu.Item("Rename", [owner, target] {
-        if (owner.Get() && target.Get()) {
-            owner.Get()->BeginRename(target.Get());
-        }
-    }).Shortcut("F2").Icon(EditorIcons::GetNodeIcon(node->GetClass()));
-    menu.Item("Enabled", [owner, target] {
-        if (owner.Get() && target.Get()) {
-            owner.Get()->RecordEdit("Edit Enabled", target.Get());
-            target.Get()->SetEnabled(!target.Get()->IsSelfEnabled());
-        }
-    }).Checked(node->IsSelfEnabled()).Tooltip("Disabled nodes and their children stop updating and rendering");
-    if (node->HasChildren()) {
-        const bool expanded = Owner->IsExpanded(node);
-        menu.Item(expanded ? "Collapse" : "Expand", [owner, target] {
-            if (owner.Get() && target.Get()) {
-                owner.Get()->ToggleExpanded(target.Get());
-            }
-        }).Icon(Owner->GetArrowIcon(expanded));
-    }
-    if (Owner->GetMode() == OutlinerMode::Animation) {
-        menu.Item("Root of Animation", [owner, target] {
-            if (owner.Get() && target.Get()) {
-                owner.Get()->SetAnimationRoot(target.Get());
-            }
-        }).Checked(Owner->IsAnimationRoot(node))
-          .Icon(EditorIcons::Animation())
-          .Tooltip("Keyframe paths are stored relative to this node");
-    }
-
-    menu.Separator();
-    menu.Item("Copy", [owner] {
-        if (owner.Get()) {
-            owner.Get()->CopySelection();
-        }
-    }).Shortcut(EditorStyle::CommandKey + "+C").Enabled(Owner->HasCopyableSelection());
-    menu.Item("Paste", [owner, target] {
-        if (owner.Get() && target.Get()) {
-            owner.Get()->PasteInto(target.Get()->GetParent());
-        }
-    }).Shortcut(EditorStyle::CommandKey + "+V")
-      .Enabled(OutlinerTab::ClipboardHasNodes())
-      .Tooltip("Pastes the copied nodes next to " + node->GetName());
-    menu.Item("Duplicate", [owner] {
-        if (owner.Get()) {
-            owner.Get()->DuplicateSelection();
-        }
-    }).Shortcut(EditorStyle::CommandKey + "+D").Enabled(Owner->HasCopyableSelection());
-
-    menu.Separator();
-    menu.Submenu("Add Child", [owner, target](UIMenuModel& OutSub) { BuildAddChildMenu(OutSub, owner, target); })
-        .Tooltip("Attach a new node to " + node->GetName());
-    menu.Item("Create Blueprint...", [owner, target] {
-        Node* bound = target.Get();
-        if (!bound) {
-            return;
-        }
-        Blueprint* blueprint = Blueprint::CreateFromNode(*bound, EngineConfig::GetProjectContentDir() + "/Blueprints",
-                                                         bound->GetName());
-        if (blueprint) {
-            AE_INFO("Created blueprint '{0}'", blueprint->GetDisplayName());
-        }
-    }).Enabled(!node->IsInherited() && node->GetParent() != nullptr)
-      .Tooltip("Saves this node and its children as a reusable Blueprint asset");
-    menu.Separator();
-    menu.Item("Delete", [owner, target] {
-        if (owner.Get() && target.Get()) {
-            owner.Get()->RecordEdit("Delete", target.Get()->GetParent());
-            target.Get()->Destroy();
-        }
-    }).Enabled(!node->IsInherited() && !isAssetRoot)
-      .Tooltip(isAssetRoot           ? "The root node cannot be deleted"
-               : node->IsInherited() ? "Inherited nodes are owned by the class or Blueprint that creates them"
-                                     : "Destroys the node and everything under it");
-
-    UIContextMenu::OpenAt(*this, InCursorPos, menu);
+    const Node3D* spatial = node->As<Node3D>();
+    OpenNodeContextMenu(*this, InCursorPos, *major, node, spatial ? spatial->GetPosition() : Vec3(0.0f));
     return true;
 }
 

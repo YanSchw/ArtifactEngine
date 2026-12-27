@@ -63,7 +63,7 @@ void ArtifactRenderPipeline::CreateTargets(uint32_t InWidth, uint32_t InHeight) 
     sceneDesc.ColorAttachments.Add(ImageView::CreateAttachment(InWidth, InHeight, ImageFormat::RGBA8,
                                                     ImageUsage::ColorAttachment | ImageUsage::TransferSrc | ImageUsage::Sampled));
     sceneDesc.DepthAttachment = ImageView::CreateAttachment(InWidth, InHeight, ImageFormat::Depth32F,
-                                                           ImageUsage::DepthStencil | ImageUsage::Sampled);
+                                                           ImageUsage::DepthStencil | ImageUsage::Sampled | ImageUsage::TransferSrc);
     sceneDesc.ClearColor = s_BackgroundColor;
     sceneDesc.ClearColors.Add(s_BackgroundColor);
     sceneDesc.ClearColors.Add(Vec4(0.0f));
@@ -361,4 +361,8 @@ Array<RenderBufferView> ArtifactRenderPipeline::GetBufferViews() const {
 uint32_t ArtifactRenderPipeline::PickNodeId(uint32_t InX, uint32_t InY) const {
     FrameBuffer* scene = GetFrameBuffer().Get();
     return scene ? scene->ReadPixelUint(NodeIdAttachment, InX, InY) : 0;
+}
+
+float ArtifactRenderPipeline::PickDepth(uint32_t InX, uint32_t InY) const {
+    return m_SceneTarget->ReadDepth(InX, InY);
 }

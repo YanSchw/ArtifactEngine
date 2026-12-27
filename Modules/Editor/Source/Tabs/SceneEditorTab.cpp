@@ -23,6 +23,7 @@
 #include "Assets/NodeRecord.h"
 #include "GameFramework/GameInstance.h"
 #include "EditorWindow.h"
+#include "EditorPlayFromHereHook.h"
 #include "Core/EngineConfig.h"
 #include "Core/Log.h"
 
@@ -118,7 +119,8 @@ Node* SceneEditorTab::GetAuthoringRootNode() const {
     return m_Root.Get();
 }
 
-void SceneEditorTab::PlayInEditor(PlayState InState) {
+void SceneEditorTab::PlayInEditor(PlayState InState, EditorPlayFromHereHook* InHook, const Vec3& InHookPosition) {
+    const SharedObjectPtr<EditorPlayFromHereHook> hook = InHook;
     Node* source = m_Root.Get();
     if (!source) {
         AE_WARN("Play In Editor needs an open scene");
@@ -134,7 +136,13 @@ void SceneEditorTab::PlayInEditor(PlayState InState) {
     ClearSelection();
 
     GameInstance* game = engine->CreatePlayInstance(this);
+    if (hook) {
+        hook->OnGameInstanceCreated(*game, InHookPosition);
+    }
     World* world = game->CreateNewWorld(true);
+    if (hook) {
+        hook->OnWorldCreated(*world, InHookPosition);
+    }
 
     const SharedObjectPtr<NodeRecord> state = NodeRecord::Capture(*source);
     SceneRootNode* root = world->Spawn<SceneRootNode>();
@@ -146,8 +154,15 @@ void SceneEditorTab::PlayInEditor(PlayState InState) {
 
     m_PlayWorld = world;
     m_PlayRoot = root;
+    m_PlayHook = hook;
     m_PlayState = InState;
     EditorWindow::MarkAllChromeDirty();
+
+    if (hook) {
+        hook->OnPreBeginPlay(*world, InHookPosition);
+        world->ResolveAllBeginPlayIssues();
+        hook->OnPostBeginPlay(*world, InHookPosition);
+    }
 }
 
 void SceneEditorTab::StopPlayInEditor() {
@@ -162,6 +177,7 @@ void SceneEditorTab::StopPlayInEditor() {
     if (EditorEngine* engine = EditorEngine::Get()) {
         engine->DisposePlayInstance();
     }
+    m_PlayHook = nullptr;
     EditorWindow::MarkAllChromeDirty();
 }
 

@@ -10,6 +10,8 @@ static constexpr float s_SpeedStepFactor = 1.25f;
 static constexpr float s_DollyStepFactor = 0.25f;
 static constexpr float s_PanUnitsPerPixel = 0.002f;
 static constexpr float s_MaxLookPixelsPerFrame = 60.0f;
+static constexpr float s_ClickMaxSeconds = 0.2f;
+static constexpr float s_ClickMaxPixels = 4.0f;
 static constexpr float s_OrthoZoomStepFactor = 0.85f;
 static constexpr float s_OrthoPanPerPixel = 0.0015f;
 static constexpr float s_OrthoMinSize = 0.1f;
@@ -33,6 +35,7 @@ void EditorCamera::UpdateNavigation(float InDeltaTime, Window& InWindow, bool In
             BeginNavigation(NavMode::Fly, InWindow);
         } else if (middleDown && !m_WasMiddleDown) {
             BeginNavigation(NavMode::Pan, InWindow);
+            LockCursor();
         }
     }
     m_WasRightDown = rightDown;
@@ -58,6 +61,10 @@ void EditorCamera::UpdateNavigation(float InDeltaTime, Window& InWindow, bool In
 
     if (m_Mode == NavMode::Fly) {
         UpdateFly(InDeltaTime, cursorDelta);
+        m_HeldSeconds += InDeltaTime;
+        if (m_ClickPossible && (m_HeldSeconds > s_ClickMaxSeconds || glm::length(cursor - m_PressCursor) > s_ClickMaxPixels)) {
+            LockCursor();
+        }
     } else {
         UpdatePan(cursorDelta);
     }
@@ -66,8 +73,25 @@ void EditorCamera::UpdateNavigation(float InDeltaTime, Window& InWindow, bool In
 void EditorCamera::BeginNavigation(NavMode InMode, Window& InWindow) {
     m_Mode = InMode;
     m_NavWindow = &InWindow;
-    InWindow.SetCursorLocked(true);
-    m_LastCursor = InWindow.GetCursorPosition();
+    m_PressCursor = m_LastCursor = InWindow.GetCursorPosition();
+    m_PressYaw = m_Yaw;
+    m_PressPitch = m_Pitch;
+    m_HeldSeconds = 0.0f;
+    m_ClickPossible = InMode == NavMode::Fly;
+}
+
+void EditorCamera::LockCursor() {
+    m_ClickPossible = false;
+    if (Window* window = m_NavWindow.Get()) {
+        window->SetCursorLocked(true);
+        m_LastCursor = window->GetCursorPosition();
+    }
+}
+
+void EditorCamera::RestorePressAngle() {
+    m_Yaw = m_PressYaw;
+    m_Pitch = m_PressPitch;
+    ApplyYawPitch();
 }
 
 void EditorCamera::CancelNavigation() {
@@ -76,6 +100,7 @@ void EditorCamera::CancelNavigation() {
     }
     m_NavWindow = nullptr;
     m_Mode = NavMode::None;
+    m_ClickPossible = false;
 }
 
 void EditorCamera::UpdateFly(float InDeltaTime, const Vec2& InCursorDelta) {
