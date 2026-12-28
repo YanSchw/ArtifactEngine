@@ -19,6 +19,7 @@ public:
     Array<SharedObjectPtr<NodeRecord>> Children;
 
     static SharedObjectPtr<NodeRecord> Capture(Node& InNode);
+    static SharedObjectPtr<NodeRecord> CaptureStandalone(Node& InNode);
 
     Node* Instantiate(Node* InParent) const;
     void Apply(Node& OutNode) const;

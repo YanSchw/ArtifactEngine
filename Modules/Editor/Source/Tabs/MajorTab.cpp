@@ -12,6 +12,7 @@
 #include "GameFramework/SkeletonNode.h"
 #include "GameFramework/World.h"
 #include "Assets/Blueprint.h"
+#include "Assets/NodeRecord.h"
 #include "GameFramework/StaticMeshNode.h"
 #include "GameFramework/ParticleSystemEmitterNode.h"
 #include "Assets/ParticleSystemAsset.h"
@@ -176,6 +177,24 @@ Node* MajorTab::SpawnFromAsset(Asset* InAsset, Node& InParent) {
         return node;
     }
     return nullptr;
+}
+
+Array<Node*> MajorTab::DuplicateNodes(const Array<Node*>& InNodes) {
+    Array<SharedObjectPtr<NodeRecord>> records;
+    for (Node* node : InNodes) {
+        records.Add(NodeRecord::CaptureStandalone(*node));
+    }
+    for (Node* node : InNodes) {
+        BeginTransaction("Duplicate", node->GetParent());
+    }
+
+    Array<Node*> duplicates;
+    for (int32_t i = 0; i < records.Size(); i++) {
+        if (Node* duplicate = records[i]->Instantiate(InNodes[i]->GetParent())) {
+            duplicates.Add(duplicate);
+        }
+    }
+    return duplicates;
 }
 
 void MajorTab::OnBind() {

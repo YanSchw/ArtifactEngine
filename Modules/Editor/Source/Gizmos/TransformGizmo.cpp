@@ -348,16 +348,9 @@ bool TransformGizmo::BeginDrag(const Vec2& InViewportPixel) {
 
     m_DragTargets.Clear();
     for (const WeakObjectPtr<Node3D>& weak : m_Targets) {
-        Node3D* node = weak.Get();
-        if (!node) {
-            continue;
+        if (Node3D* node = weak.Get()) {
+            AddDragTarget(*node);
         }
-        DragTarget target;
-        target.Node = node;
-        target.StartPosition = node->GetPosition();
-        target.StartRotation = node->GetRotation();
-        target.StartLocalScale = node->GetLocalScale();
-        m_DragTargets.Add(target);
     }
     if (m_DragTargets.IsEmpty()) {
         return false;
@@ -531,6 +524,34 @@ void TransformGizmo::CancelDrag() {
         default: break;
     }
     EndDrag();
+}
+
+Array<Node*> TransformGizmo::GetDragNodes() const {
+    Array<Node*> nodes;
+    for (const DragTarget& target : m_DragTargets) {
+        if (Node3D* node = target.Node.Get()) {
+            nodes.Add(node);
+        }
+    }
+    return nodes;
+}
+
+void TransformGizmo::RetargetDrag(const Array<Node*>& InNodes) {
+    m_DragTargets.Clear();
+    for (Node* node : InNodes) {
+        if (Node3D* spatial = Cast<Node3D>(node)) {
+            AddDragTarget(*spatial);
+        }
+    }
+}
+
+void TransformGizmo::AddDragTarget(Node3D& InNode) {
+    DragTarget target;
+    target.Node = &InNode;
+    target.StartPosition = InNode.GetPosition();
+    target.StartRotation = InNode.GetRotation();
+    target.StartLocalScale = InNode.GetLocalScale();
+    m_DragTargets.Add(target);
 }
 
 Vec2 TransformGizmo::GetPivotPixel() const {

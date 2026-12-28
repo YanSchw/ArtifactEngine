@@ -90,6 +90,49 @@ SharedObjectPtr<NodeRecord> NodeRecord::Capture(Node& InNode) {
     return SharedObjectPtr<NodeRecord>(record);
 }
 
+static void CaptureDifferences(Node& InNode, Node& InDefaults, NodeRecord& OutRecord) {
+    OutRecord.Name = InNode.GetName();
+    OutRecord.ClassName = InNode.GetSerializedClass().Name;
+
+    for (Property* property : Property::GetAllTypeProperties(InNode.GetClass())) {
+        if (property->IsTransient()) {
+            continue;
+        }
+        const json value = JsonSerializer::SerializeProperty(property, property->GetValuePtr(&InNode));
+        if (value != JsonSerializer::SerializeProperty(property, property->GetValuePtr(&InDefaults))) {
+            OutRecord.Values[property->Name] = value;
+            JsonSerializer::DeserializeProperty(property, property->GetValuePtr(&InDefaults), value);
+            property->NotifyChanged(&InDefaults);
+        }
+    }
+
+    for (uint32_t i = 0; i < InNode.GetChildCount(); i++) {
+        Node* child = InNode.GetChild((int)i);
+        Node* defaults = child->IsInherited() ? InDefaults.GetDirectChildByName(child->GetName()) : nullptr;
+        if (!defaults || defaults->GetClass() != child->GetClass()) {
+            OutRecord.Children.Add(NodeRecord::CaptureStandalone(*child));
+            continue;
+        }
+        SharedObjectPtr<NodeRecord> patch(new NodeRecord());
+        patch->Inherited = true;
+        CaptureDifferences(*child, *defaults, *patch);
+        if (!patch->IsEmptyPatch()) {
+            OutRecord.Children.Add(patch);
+        }
+    }
+}
+
+SharedObjectPtr<NodeRecord> NodeRecord::CaptureStandalone(Node& InNode) {
+    Node* defaults = InNode.IsInherited() ? Cast<Node>(Object::Create(InNode.GetSerializedClass())) : nullptr;
+    if (!defaults) {
+        return Capture(InNode);
+    }
+    SharedObjectPtr<NodeRecord> record(new NodeRecord());
+    CaptureDifferences(InNode, *defaults, *record);
+    delete defaults;
+    return record;
+}
+
 Node* NodeRecord::Instantiate(Node* InParent) const {
     const Class nodeClass(ClassName);
 

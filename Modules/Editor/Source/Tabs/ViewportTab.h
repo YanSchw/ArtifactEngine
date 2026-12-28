@@ -70,6 +70,8 @@ private:
     void OnViewportReleased();
     bool IsGizmoDragging() const;
     void UpdateGizmoDrag(const UIFrameContext& InContext);
+    void DuplicateDragTargets();
+    void DiscardDragDuplicates();
     void PickAt(const Vec2& InRenderPixel);
     void PickUIAt(const Vec2& InCanvasPoint);
     Node* FindNodeAt(const Vec2& InRenderPixel) const;
@@ -85,6 +87,10 @@ private:
     SharedObjectPtr<SelectionOutline> m_SelectionOutline;
     SharedObjectPtr<TransformGizmo> m_TransformGizmo;
     UIViewportSurface* m_ViewportArea = nullptr;
+
+    bool m_DuplicateOnDrag = false;
+    Array<WeakObjectPtr<Node>> m_DragDuplicates;
+    Array<WeakObjectPtr<Object>> m_SelectionBeforeDrag;
 
     SharedObjectPtr<UILayoutGizmo> m_LayoutGizmo;
     SharedObjectPtr<UICanvas> m_DesignCanvas;

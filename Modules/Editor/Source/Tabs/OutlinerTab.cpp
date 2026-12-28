@@ -457,28 +457,16 @@ void OutlinerTab::PasteInto(Node* InParent) {
 
 void OutlinerTab::DuplicateSelection() {
     MajorTab* major = GetMajorTab();
-    const Array<Node*> nodes = GetCopyableSelection();
+    Array<Node*> nodes = GetCopyableSelection();
+    nodes.Filter([](Node* InNode) { return InNode->GetParent() != nullptr; });
     if (!major || nodes.IsEmpty()) {
         return;
     }
 
-    Array<SharedObjectPtr<NodeRecord>> records;
-    Array<Node*> parents;
-    for (Node* node : nodes) {
-        if (Node* parent = node->GetParent()) {
-            records.Add(NodeRecord::Capture(*node));
-            parents.Add(parent);
-        }
-    }
-    for (Node* parent : parents) {
-        RecordEdit("Duplicate", parent);
-    }
-
     Array<Object*> duplicates;
-    for (int32_t i = 0; i < records.Size(); i++) {
-        if (Node* node = PasteRecord(*records[i], *parents[i])) {
-            duplicates.Add(node);
-        }
+    for (Node* duplicate : major->DuplicateNodes(nodes)) {
+        SetExpanded(duplicate->GetParent(), true);
+        duplicates.Add(duplicate);
     }
     if (!duplicates.IsEmpty()) {
         major->SetSelection(duplicates);

@@ -34,6 +34,8 @@ public:
     void Drag(const Vec2& InViewportPixel);
     void EndDrag();
     void CancelDrag();
+    Array<Node*> GetDragNodes() const;
+    void RetargetDrag(const Array<Node*>& InNodes);
 
     const String& GetDragReadout() const { return m_DragReadout; }
     Vec2 GetPivotPixel() const;
@@ -49,6 +51,7 @@ private:
     };
 
     void CollectTargets(MajorTab* InMajorTab);
+    void AddDragTarget(Node3D& InNode);
     void ComputeFrame();
     void MarkEdited(Node3D& OutNode, const String& InPropertyName);
 

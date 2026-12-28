@@ -22,6 +22,7 @@
 #include "Rendering/UIRenderer.h"
 #include "GameFramework/Node.h"
 #include "GameFramework/Node3D.h"
+#include "GameFramework/SkeletonBoneNode.h"
 #include "GameFramework/World.h"
 #include "GameFramework/CameraNode.h"
 #include "Assets/Asset.h"
@@ -694,6 +695,11 @@ static bool IsToggleModifierHeld() {
                      || keyboard->IsPressed(KeyCode::LeftSuper) || keyboard->IsPressed(KeyCode::RightSuper));
 }
 
+static bool IsDuplicateModifierHeld() {
+    KeyboardDevice* keyboard = KeyboardDevice::Instance();
+    return keyboard && (keyboard->IsPressed(KeyCode::LeftAlt) || keyboard->IsPressed(KeyCode::RightAlt));
+}
+
 void ViewportTab::OnViewportPressed(const Vec2& InRenderPixel) {
     if (IsPossessedByPlay()) {
         return;
@@ -708,6 +714,7 @@ void ViewportTab::OnViewportPressed(const Vec2& InRenderPixel) {
         }
         return;
     }
+    m_DuplicateOnDrag = IsDuplicateModifierHeld();
     if (!m_TransformGizmo->BeginDrag(InRenderPixel)) {
         PickAt(InRenderPixel);
     }
@@ -723,7 +730,54 @@ void ViewportTab::OnViewportDragged(const Vec2& InRenderPixel) {
         }
         return;
     }
+    if (m_DuplicateOnDrag && m_TransformGizmo->IsDragging()) {
+        m_DuplicateOnDrag = false;
+        DuplicateDragTargets();
+    }
     m_TransformGizmo->Drag(InRenderPixel);
+}
+
+void ViewportTab::DuplicateDragTargets() {
+    MajorTab* major = GetMajorTab();
+    const Array<Node*> originals = m_TransformGizmo->GetDragNodes();
+    for (Node* node : originals) {
+        if (!node->GetParent() || major->IsAssetRootNode(node) || node->IsA<SkeletonBoneNode>()) {
+            return;
+        }
+    }
+
+    major->EndTransaction();
+    const Array<Node*> duplicates = major->DuplicateNodes(originals);
+    m_TransformGizmo->RetargetDrag(duplicates);
+
+    m_SelectionBeforeDrag.Clear();
+    for (Object* selected : major->GetSelection()) {
+        m_SelectionBeforeDrag.Add(selected);
+    }
+    major->ClearSelection();
+    for (Node* duplicate : duplicates) {
+        m_DragDuplicates.Add(duplicate);
+        major->AddToSelection(duplicate);
+    }
+}
+
+void ViewportTab::DiscardDragDuplicates() {
+    if (m_DragDuplicates.IsEmpty()) {
+        return;
+    }
+    for (const WeakObjectPtr<Node>& duplicate : m_DragDuplicates) {
+        if (Node* node = duplicate.Get()) {
+            node->Destroy();
+        }
+    }
+    m_DragDuplicates.Clear();
+    GetEditedWorld()->ResolvePendingKills();
+
+    MajorTab* major = GetMajorTab();
+    major->ClearSelection();
+    for (const WeakObjectPtr<Object>& selected : m_SelectionBeforeDrag) {
+        major->AddToSelection(selected.Get());
+    }
 }
 
 void ViewportTab::RecordSelectionEdit(const String& InTitle) {
@@ -740,6 +794,7 @@ void ViewportTab::OnViewportReleased() {
     }
     m_LayoutGizmo->EndDrag();
     m_TransformGizmo->EndDrag();
+    m_DragDuplicates.Clear();
     if (MajorTab* major = GetMajorTab()) {
         major->EndTransaction();
     }
@@ -754,11 +809,14 @@ void ViewportTab::UpdateGizmoDrag(const UIFrameContext& InContext) {
         return;
     }
     if (!InContext.SecondaryPressedThisFrame && !InContext.NavBack) {
-        RecordSelectionEdit(m_DesignMode ? "Layout" : "Transform");
+        if (m_DragDuplicates.IsEmpty()) {
+            RecordSelectionEdit(m_DesignMode ? "Layout" : "Transform");
+        }
         return;
     }
     m_LayoutGizmo->EndDrag();
     m_TransformGizmo->CancelDrag();
+    DiscardDragDuplicates();
     if (MajorTab* major = GetMajorTab()) {
         major->CancelTransaction();
     }

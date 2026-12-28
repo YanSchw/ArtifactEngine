@@ -54,6 +54,7 @@ public:
 
     static bool IsSpawnableAsset(Asset* InAsset);
     static Node* SpawnFromAsset(Asset* InAsset, Node& InParent);
+    Array<Node*> DuplicateNodes(const Array<Node*>& InNodes);
 
     virtual World* GetEditedWorld() const { return m_World.Get(); }
     World* GetAuthoringWorld() const { return m_World.Get(); }
