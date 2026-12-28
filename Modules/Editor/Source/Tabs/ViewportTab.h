@@ -37,6 +37,7 @@ public:
 
     void SetDesignMode(bool InDesignMode) { m_DesignMode = InDesignMode; }
     bool IsDesignMode() const { return m_DesignMode; }
+    bool IsPreviewingInput() const { return m_DesignMode && m_PreviewInput; }
 
 private:
     void RecordSelectionEdit(const String& InTitle);

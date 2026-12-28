@@ -64,6 +64,10 @@ public:
     bool HasCopyableSelection() const { return !GetCopyableSelection().IsEmpty(); }
     static bool ClipboardHasNodes();
 
+    void DeleteSelection();
+    static bool ClaimsDeleteKey(const MajorTab* InDocument);
+    bool HasDeletableSelection() const { return !GetDeletableSelection().IsEmpty(); }
+
     Node* GetRenamingNode() const { return m_Renaming.Get(); }
     void BeginRename(Node* InNode);
     void CommitRename(const String& InName);
@@ -83,6 +87,7 @@ public:
 
 private:
     Array<Node*> GetCopyableSelection() const;
+    Array<Node*> GetDeletableSelection() const;
     Node* GetPasteParent() const;
     Node* PasteRecord(const NodeRecord& InRecord, Node& InParent);
     void SpawnDroppedAsset(class Asset* InAsset, const Vec2& InCursorPos);
@@ -93,6 +98,7 @@ private:
     bool SubtreeMatches(Node* InNode) const;
     void AppendFilteredSubtree(Node* InNode, int InDepth);
     void RefreshFooter();
+    void UpdateDeleteFocus();
 
     OutlinerMode m_Mode = OutlinerMode::Scene;
 
@@ -111,6 +117,7 @@ private:
     WeakObjectPtr<Node> m_DragSource;
     WeakObjectPtr<Node> m_DropRef;
     DropMode m_DropMode = DropMode::None;
+    bool m_HasDeleteFocus = false;
 
     VectorImage* m_ArrowExpanded = nullptr;
     VectorImage* m_ArrowCollapsed = nullptr;

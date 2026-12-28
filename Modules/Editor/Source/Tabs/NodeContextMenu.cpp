@@ -83,15 +83,16 @@ static void AddNodeItems(UIMenuModel& OutMenu, OutlinerTab& InOutliner, Node& In
     }).Enabled(!InNode.IsInherited() && InNode.GetParent() != nullptr)
       .Tooltip("Saves this node and its children as a reusable Blueprint asset");
     OutMenu.Separator();
-    OutMenu.Item("Delete", [owner, target] {
-        if (owner.Get() && target.Get()) {
-            owner.Get()->RecordEdit("Delete", target.Get()->GetParent());
-            target.Get()->Destroy();
+    const bool canDelete = InOutliner.IsSelected(&InNode) && InOutliner.HasDeletableSelection();
+    OutMenu.Item("Delete", [owner] {
+        if (owner.Get()) {
+            owner.Get()->DeleteSelection();
         }
-    }).Enabled(!InNode.IsInherited() && !isAssetRoot)
-      .Tooltip(isAssetRoot            ? "The root node cannot be deleted"
-               : InNode.IsInherited() ? "Inherited nodes are owned by the class or Blueprint that creates them"
-                                      : "Destroys the node and everything under it");
+    }).Shortcut("Del")
+      .Enabled(canDelete)
+      .Tooltip(canDelete     ? "Destroys the selected nodes and everything under them"
+               : isAssetRoot ? "The root node cannot be deleted"
+                             : "Inherited nodes are owned by the class or Blueprint that creates them");
 }
 
 static void AddPlayFromHereItem(UIMenuModel& OutMenu, MajorTab& InDocument, const Vec3& InWorldPosition) {

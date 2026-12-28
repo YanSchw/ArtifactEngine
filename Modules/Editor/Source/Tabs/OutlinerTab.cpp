@@ -3,10 +3,12 @@
 #include "OutlinerRow.h"
 #include "MajorTab.h"
 #include "AnimationEditorTab.h"
+#include "ViewportTab.h"
 #include "ThemedWindow.h"
 #include "UI/EditorStyle.h"
 #include "UI/EditorIcons.h"
 #include "UI/EditorDragDrop.h"
+#include "UI/UIContextMenu.h"
 #include "GameFramework/UIScrollArea.h"
 #include "GameFramework/UIVStack.h"
 #include "GameFramework/UIQuad.h"
@@ -318,28 +320,81 @@ void OutlinerTab::SpawnDroppedAsset(Asset* InAsset, const Vec2& InCursorPos) {
     major->SetSelection(spawned);
 }
 
-Array<Node*> OutlinerTab::GetCopyableSelection() const {
+static Array<Node*> GetSelectedNonRootNodes(const MajorTab* InMajor) {
     Array<Node*> nodes;
-    MajorTab* major = GetMajorTab();
-    if (!major) {
+    if (!InMajor) {
         return nodes;
     }
-    for (Object* selected : major->GetSelection()) {
+    for (Object* selected : InMajor->GetSelection()) {
         Node* node = Cast<Node>(selected);
-        if (node && !major->IsAssetRootNode(node)) {
+        if (node && !InMajor->IsAssetRootNode(node)) {
             nodes.Add(node);
         }
     }
-    // A node a selected ancestor already brings along must not be copied a second time.
-    for (int32_t i = nodes.Size() - 1; i >= 0; i--) {
-        for (Node* other : nodes) {
-            if (other != nodes[i] && nodes[i]->IsChildOf(other)) {
-                nodes.RemoveAt(i);
+    return nodes;
+}
+
+static void RemoveNestedNodes(Array<Node*>& OutNodes) {
+    for (int32_t i = OutNodes.Size() - 1; i >= 0; i--) {
+        for (Node* other : OutNodes) {
+            if (other != OutNodes[i] && OutNodes[i]->IsChildOf(other)) {
+                OutNodes.RemoveAt(i);
                 break;
             }
         }
     }
+}
+
+Array<Node*> OutlinerTab::GetCopyableSelection() const {
+    Array<Node*> nodes = GetSelectedNonRootNodes(GetMajorTab());
+    RemoveNestedNodes(nodes);
     return nodes;
+}
+
+Array<Node*> OutlinerTab::GetDeletableSelection() const {
+    Array<Node*> nodes = GetSelectedNonRootNodes(GetMajorTab());
+    nodes.Filter([](Node* InNode) { return !InNode->IsInherited(); });
+    RemoveNestedNodes(nodes);
+    return nodes;
+}
+
+bool OutlinerTab::ClaimsDeleteKey(const MajorTab* InDocument) {
+    OutlinerTab* outliner = InDocument ? Cast<OutlinerTab>(InDocument->FindMinorTab(StaticClass())) : nullptr;
+    return outliner && outliner->m_HasDeleteFocus && outliner->IsEnabled() && outliner->AcceptsShortcuts()
+        && InDocument->GetPlayState() != PlayState::Playing;
+}
+
+void OutlinerTab::UpdateDeleteFocus() {
+    UICanvas* canvas = GetCanvas();
+    Node* focused = canvas ? canvas->GetFocusedNode() : nullptr;
+    if (!focused) {
+        return;
+    }
+    Node* panel = focused;
+    while (panel && !panel->IsA<MinorTab>()) {
+        if (panel->IsA<UIContextMenu>()) {
+            return;
+        }
+        panel = panel->GetParent();
+    }
+    ViewportTab* viewport = Cast<ViewportTab>(panel);
+    m_HasDeleteFocus = panel == this || (viewport && !viewport->IsPreviewingInput());
+}
+
+void OutlinerTab::DeleteSelection() {
+    const Array<Node*> nodes = GetDeletableSelection();
+    if (nodes.IsEmpty()) {
+        return;
+    }
+
+    for (Node* node : nodes) {
+        RecordEdit("Delete", node->GetParent());
+    }
+    for (Node* node : nodes) {
+        node->Destroy();
+    }
+    GetEditedWorld()->ResolvePendingKills();
+    GetMajorTab()->EndTransaction();
 }
 
 void OutlinerTab::CopySelection() {
@@ -432,8 +487,14 @@ void OutlinerTab::DuplicateSelection() {
 
 void OutlinerTab::OnUIUpdate(const UIFrameContext& InContext) {
     (void)InContext;
+    UpdateDeleteFocus();
     KeyboardDevice* keyboard = KeyboardDevice::Instance();
     if (!keyboard || !AcceptsShortcuts()) {
+        return;
+    }
+
+    if ((keyboard->IsDown(KeyCode::Delete) || keyboard->IsDown(KeyCode::Backspace)) && ClaimsDeleteKey(GetMajorTab())) {
+        DeleteSelection();
         return;
     }
 

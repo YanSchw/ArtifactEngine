@@ -4,6 +4,7 @@
 #include "GraphEditorStyle.h"
 #include "ThemedWindow.h"
 #include "Tabs/MajorTab.h"
+#include "Tabs/OutlinerTab.h"
 #include "UI/UIContextMenu.h"
 #include "GameFramework/UICanvas.h"
 #include "GameFramework/UITextArea.h"
@@ -763,7 +764,8 @@ void GraphEditorView::UpdateShortcuts() {
         return;
     }
 
-    if (keyboard->IsDown(KeyCode::Delete) || keyboard->IsDown(KeyCode::Backspace)) {
+    if ((keyboard->IsDown(KeyCode::Delete) || keyboard->IsDown(KeyCode::Backspace))
+        && !OutlinerTab::ClaimsDeleteKey(MajorTab::FindFor(*this))) {
         DeleteSelection();
     }
     if (keyboard->IsDown(KeyCode::F)) {

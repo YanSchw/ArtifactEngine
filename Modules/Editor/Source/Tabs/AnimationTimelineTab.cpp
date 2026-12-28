@@ -1,6 +1,7 @@
 #include "AnimationTimelineTab.h"
 #include "AnimationTimelineWidgets.h"
 #include "AnimationEditorTab.h"
+#include "OutlinerTab.h"
 #include "Details/DetailsCustomization.h"
 #include "UI/EditorStyle.h"
 #include "UI/EditorIcons.h"
@@ -97,7 +98,7 @@ void AnimationTimelineTab::HandleShortcuts() {
     if (keyboard->IsDown(KeyCode::Space)) {
         editor->SetPlaying(!editor->IsPlaying());
     }
-    if (keyboard->IsDown(KeyCode::Delete) || keyboard->IsDown(KeyCode::Backspace)) {
+    if ((keyboard->IsDown(KeyCode::Delete) || keyboard->IsDown(KeyCode::Backspace)) && !OutlinerTab::ClaimsDeleteKey(editor)) {
         if (m_SelectedEvent >= 0) {
             DeleteSelectedEvent();
         } else {
