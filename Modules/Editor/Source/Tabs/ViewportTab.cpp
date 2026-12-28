@@ -2,6 +2,7 @@
 #include "EditorCamera.h"
 #include "MajorTab.h"
 #include "NodeContextMenu.h"
+#include "NodePicking.h"
 #include "UI/EditorStyle.h"
 #include "UI/EditorIcons.h"
 #include "UI/UIDropdown.h"
@@ -785,24 +786,8 @@ void ViewportTab::PickUIAt(const Vec2& InCanvasPoint) {
 }
 
 void ViewportTab::PickAt(const Vec2& InRenderPixel) {
-    MajorTab* major = GetMajorTab();
-    if (!major) {
-        return;
-    }
-
-    Node* picked = FindNodeAt(InRenderPixel);
-    const bool toggle = IsToggleModifierHeld();
-
-    if (!picked) {
-        if (!toggle) {
-            major->ClearSelection();
-        }
-        return;
-    }
-    if (toggle) {
-        major->ToggleSelection(picked);
-    } else {
-        major->SetSelection(picked);
+    if (MajorTab* major = GetMajorTab()) {
+        SelectPickedNode(*major, FindNodeAt(InRenderPixel), IsToggleModifierHeld());
     }
 }
 
@@ -841,9 +826,14 @@ bool ViewportTab::OnSecondaryClick(const Vec2& InCursorPos) {
         return false;
     }
     const Vec2 pixel = m_ViewportArea->ToRenderPixel(InCursorPos);
-    Node* node = FindNodeAt(pixel);
+    Node* node = ResolvePickedNode(*major, FindNodeAt(pixel));
     if (node && !major->IsSelected(node)) {
-        major->SetSelection(node);
+        Node* blueprint = FindOwningBlueprint(*major, *node);
+        if (major->IsSelected(blueprint)) {
+            node = blueprint;
+        } else {
+            major->SetSelection(node);
+        }
     }
     OpenNodeContextMenu(*this, InCursorPos, *major, node, GetWorldPositionAt(pixel));
     m_Camera->RestorePressAngle();
