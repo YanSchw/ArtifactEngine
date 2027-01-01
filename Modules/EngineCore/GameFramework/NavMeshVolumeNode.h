@@ -5,6 +5,7 @@
 
 class NavMeshData;
 class Scene;
+class StaticMeshNode;
 
 class NavMeshVolumeNode : public Node3D {
 public:
@@ -30,9 +31,14 @@ public:
     void SetExtents(const Vec3& InExtents) { m_Extents = InExtents; }
 
     const NavMeshAgentParams& GetAgent() const { return m_Agent; }
+    void SetAgent(const NavMeshAgentParams& InAgent) { m_Agent = InAgent; }
+    void SetBuildSettings(const NavMeshBuildSettings& InSettings) { m_BuildSettings = InSettings; }
     const NavMesh* GetNavMesh() const;
     Mat4 GetNavMeshTransform() const;
     void DrawNavMesh(World* InWorld, const Color& InColor, float InThickness = 1.0f) const;
+
+protected:
+    virtual bool IncludesMesh(const StaticMeshNode& InMesh) const { (void)InMesh; return true; }
 
 private:
     Scene* FindScene() const;

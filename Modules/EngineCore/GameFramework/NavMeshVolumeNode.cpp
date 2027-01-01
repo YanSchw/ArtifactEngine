@@ -64,7 +64,7 @@ void NavMeshVolumeNode::Bake() {
     for (Node* node : world->GetAllNodes()) {
         StaticMeshNode* meshNode = node->As<StaticMeshNode>();
         Mesh* mesh = meshNode ? meshNode->GetMesh() : nullptr;
-        if (!mesh) {
+        if (!mesh || !IncludesMesh(*meshNode)) {
             continue;
         }
 
